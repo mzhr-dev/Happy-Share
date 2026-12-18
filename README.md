@@ -14,12 +14,15 @@ Hisaab shows who has paid more, who owes, and the **fewest payments** that settl
 - Installs on a phone home screen like an app
 
 ## Run it on your computer
-You need [Node.js](https://nodejs.org) 20 or newer.
+You need [Node.js](https://nodejs.org) 20 or newer and a PostgreSQL database (a free Supabase project works).
 
 ```bash
 npm install
 cp .env.example .env
-npx prisma migrate dev
+```
+Fill in `.env` with your database details, then:
+```bash
+npx prisma migrate deploy
 npm run dev
 ```
 Then open http://localhost:3000.
@@ -40,8 +43,13 @@ These check the money math: splitting, rounding, balances and settle-up.
 | `src/app/` | The pages |
 | `prisma/schema.prisma` | Database tables |
 
-## Going live (later)
-1. Create a free Postgres database on Supabase.
-2. In `prisma/schema.prisma` change `provider = "sqlite"` to `provider = "postgresql"`.
-3. Set `DATABASE_URL` to the Supabase connection string, delete `prisma/migrations`, and run `npx prisma migrate dev --name init`.
-4. Push to GitHub and import the repo on Vercel, adding `DATABASE_URL` in Vercel's settings.
+## Going live (Supabase + Vercel)
+1. **Supabase:** create a project. Click **Connect** and copy two connection strings:
+   - *Transaction pooler* (port 6543): add `?pgbouncer=true` at the end. This is `DATABASE_URL`.
+   - *Session pooler* (port 5432). This is `DIRECT_URL`.
+   Replace `[YOUR-PASSWORD]` in both with your database password.
+2. **Vercel:** import this GitHub repository. Under *Environment Variables*, add `DATABASE_URL` and `DIRECT_URL`, then click **Deploy**.
+   The build creates the database tables automatically (`prisma migrate deploy`).
+
+Security notes: sessions use secure, HTTP-only cookies; passwords are hashed with bcrypt;
+10 wrong passwords lock that email for 15 minutes; every group page checks membership.

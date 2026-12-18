@@ -39,13 +39,27 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
   redirect(safeNext(formData.get("next")));
 }
 
+const MAX_FAILED_LOGINS = 10;
+const LOCKOUT_MINUTES = 15;
+
 export async function login(_: FormState, formData: FormData): Promise<FormState> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 200);
   const password = String(formData.get("password") ?? "");
-  const user = email ? await db.user.findUnique({ where: { email } }) : null;
+  if (!email || !password) return { error: "Enter your email and password." };
+
+  // Slow down password guessing: too many wrong tries locks this email for a while.
+  const since = new Date(Date.now() - LOCKOUT_MINUTES * 60 * 1000);
+  const recentFailures = await db.loginAttempt.count({ where: { email, createdAt: { gte: since } } });
+  if (recentFailures >= MAX_FAILED_LOGINS)
+    return { error: `Too many wrong attempts. Please wait ${LOCKOUT_MINUTES} minutes and try again.` };
+
+  const user = await db.user.findUnique({ where: { email } });
   // Same message either way, so nobody can test which emails have accounts.
-  if (!user || !(await bcrypt.compare(password, user.passwordHash)))
+  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    await db.loginAttempt.create({ data: { email } });
     return { error: "Wrong email or password." };
+  }
+  await db.loginAttempt.deleteMany({ where: { email } });
   await createSession(user.id);
   redirect(safeNext(formData.get("next")));
 }

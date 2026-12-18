@@ -1,14 +1,15 @@
-// Database layout for Hisaab.
-// Locally this uses a SQLite file. To go live, switch provider to "postgresql"
-// and point DATABASE_URL at a Supabase (or any Postgres) database.
+// Database layout for Hisaab (PostgreSQL, e.g. a free Supabase database).
+// DATABASE_URL: the pooled connection the app uses while running.
+// DIRECT_URL:   the direct connection used to create/update tables.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -137,4 +138,13 @@ model Activity {
   createdAt DateTime @default(now())
 
   @@index([groupId, createdAt])
+}
+
+// Failed logins, used to slow down password guessing.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
 }
