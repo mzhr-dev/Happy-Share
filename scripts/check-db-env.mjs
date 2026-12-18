@@ -2,6 +2,13 @@
 // DIRECT_URL for common mistakes and explains how to fix them in plain words.
 // It never prints the password.
 
+// On your own computer the settings live in .env (on Vercel they are real environment variables).
+try {
+  process.loadEnvFile(".env");
+} catch {
+  // no .env file: fine on Vercel
+}
+
 const problems = [];
 const warnings = [];
 
