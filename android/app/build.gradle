@@ -1,0 +1,56 @@
+plugins {
+    id "com.android.application"
+}
+
+// The web address the app opens. Change it here if the site moves.
+def siteHost = "happy-share-smoky.vercel.app"
+def siteUrl = "https://" + siteHost + "/"
+
+android {
+    namespace "app.happyshare.hisaab"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "app.happyshare.hisaab"
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+
+        manifestPlaceholders = [hostName: siteHost, defaultUrl: siteUrl]
+        resValue "string", "app_name", "Hisaab"
+        resValue "string", "asset_statements",
+            '[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "web", "site": "https://' + siteHost + '" } }]'
+    }
+
+    // The signing key is never kept in git. Pass its location and password
+    // when building:  HISAAB_KEYSTORE=... HISAAB_KEYSTORE_PASSWORD=... gradle assembleRelease
+    signingConfigs {
+        release {
+            if (System.getenv("HISAAB_KEYSTORE")) {
+                storeFile file(System.getenv("HISAAB_KEYSTORE"))
+                storePassword System.getenv("HISAAB_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("HISAAB_KEY_ALIAS") ?: "hisaab"
+                keyPassword System.getenv("HISAAB_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv("HISAAB_KEYSTORE")) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+}
