@@ -10,6 +10,7 @@ Hisaab shows who has paid more, who owes, and the **fewest payments** that settl
 - Expenses with category and date, paid by one person or several
 - Split equally, by exact amounts, by percent, or by shares
 - Balances, settle-up suggestions and "Mark paid"
+- Repeating bills (rent, WiFi…): added automatically every week or month, with pause/resume/stop
 - Change history: every add, edit and delete is logged
 - Installs on a phone home screen like an app
 
@@ -40,6 +41,7 @@ These check the money math: splitting, rounding, balances and settle-up.
 | `src/lib/balances.ts` | Balances and the fewest-payments settle-up calculation |
 | `src/lib/money.ts` | Parsing and formatting amounts (stored as whole paisa) |
 | `src/lib/auth.ts` | Who is signed in (Clerk), linked to our own User row |
+| `src/lib/recurring.ts`, `schedule.ts` | Repeating bills: dates, and adding due copies (no scheduler needed) |
 | `src/app/actions/` | Everything that changes data (with permission checks) |
 | `src/app/` | The pages |
 | `prisma/schema.prisma` | Database tables |

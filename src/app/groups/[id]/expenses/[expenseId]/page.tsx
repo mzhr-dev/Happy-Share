@@ -49,7 +49,9 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
               <div className="text-sm text-stone-500">
                 {expense.date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} · {categoryOf(expense.category).label}
               </div>
-              <div className="mt-0.5 text-xs text-stone-400">Added by {creator?.name ?? "someone"}</div>
+              <div className="mt-0.5 text-xs text-stone-400">
+                {expense.recurringBillId ? "Added automatically by a repeating bill" : `Added by ${creator?.name ?? "someone"}`}
+              </div>
             </div>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -70,6 +72,12 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
               ))}
             </div>
           </div>
+          {expense.recurringBillId && (
+            <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+              🔁 This repeats. Changes here only affect this one.{" "}
+              <a href={`/groups/${id}/recurring`} className="font-semibold underline">Manage repeating bills</a>
+            </p>
+          )}
         </section>
 
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Edit</h2>

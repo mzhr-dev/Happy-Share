@@ -7,6 +7,7 @@ import { requireMembership, logActivity } from "@/lib/access";
 import { CATEGORIES } from "@/lib/categories";
 import { db } from "@/lib/db";
 import { formatMoney, toMinor } from "@/lib/money";
+import { FREQUENCIES, nextOccurrence, type Frequency } from "@/lib/schedule";
 import { computeSplit, SPLIT_TYPES, type SplitType } from "@/lib/split";
 
 export type ExpenseInput = {
@@ -17,6 +18,7 @@ export type ExpenseInput = {
   splitType: SplitType;
   payers: { memberId: string; amount: string }[];
   splits: { memberId: string; value: string }[];
+  repeat?: "none" | Frequency; // only when adding a new expense
 };
 
 const schema = z.object({
@@ -27,6 +29,7 @@ const schema = z.object({
   splitType: z.enum(SPLIT_TYPES as [SplitType, ...SplitType[]]),
   payers: z.array(z.object({ memberId: z.string(), amount: z.string() })).min(1, "Who paid?").max(100),
   splits: z.array(z.object({ memberId: z.string(), value: z.string() })).max(100),
+  repeat: z.enum(["none", ...FREQUENCIES]).optional(),
 });
 
 export async function saveExpense(
@@ -108,6 +111,35 @@ export async function saveExpense(
         ? ` (${formatMoney(old.amount, group.currency)} → ${formatMoney(total, group.currency)})`
         : "";
     await logActivity(groupId, user, `edited "${data.description}"${change}`);
+  } else if (data.repeat && data.repeat !== "none") {
+    // Save the repeating bill and this first copy together.
+    const frequency = data.repeat;
+    const dayOfMonth = frequency === "monthly" ? date.getUTCDate() : null;
+    await db.$transaction(async (tx) => {
+      const bill = await tx.recurringBill.create({
+        data: {
+          groupId,
+          description: data.description,
+          amount: total,
+          category: data.category,
+          splitType: data.splitType,
+          frequency,
+          dayOfMonth,
+          nextDate: nextOccurrence(date, frequency, dayOfMonth),
+          payers,
+          splits,
+          createdById: user.id,
+        },
+      });
+      await tx.expense.create({
+        data: { ...fields, groupId, createdById: user.id, recurringBillId: bill.id, payers: { create: payers }, splits: { create: splits } },
+      });
+    });
+    await logActivity(
+      groupId,
+      user,
+      `added "${data.description}" for ${formatMoney(total, group.currency)}, repeating every ${frequency === "weekly" ? "week" : "month"}`,
+    );
   } else {
     await db.expense.create({
       data: { ...fields, groupId, createdById: user.id, payers: { create: payers }, splits: { create: splits } },

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { allocate, computeSplit } from "../src/lib/split";
 import { computeBalances, simplifyDebts } from "../src/lib/balances";
 import { formatMoney, toMinor, toMajorString } from "../src/lib/money";
+import { atNoonUTC, firstDueFrom, isDue, nextOccurrence } from "../src/lib/schedule";
 
 describe("money", () => {
   it("parses amounts to paisa", () => {
@@ -90,5 +91,31 @@ describe("balances", () => {
       }
       expect([...bal.values()].every((v) => v === 0)).toBe(true);
     }
+  });
+});
+
+
+describe("repeating bill dates", () => {
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  it("monthly keeps the day, and the 31st falls on the last day of short months", () => {
+    let d = atNoonUTC(2026, 0, 31);
+    const seen = [];
+    for (let i = 0; i < 4; i++) { d = nextOccurrence(d, "monthly", 31); seen.push(iso(d)); }
+    expect(seen).toEqual(["2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31"]);
+    expect(iso(nextOccurrence(atNoonUTC(2028, 0, 30), "monthly", 30))).toBe("2028-02-29");
+    expect(iso(nextOccurrence(atNoonUTC(2026, 11, 1), "monthly", 1))).toBe("2027-01-01");
+  });
+  it("weekly adds 7 days", () => {
+    expect(iso(nextOccurrence(atNoonUTC(2026, 11, 28), "weekly", null))).toBe("2027-01-04");
+  });
+  it("is due from the start of its day", () => {
+    const bill = atNoonUTC(2026, 5, 1);
+    expect(isDue(bill, new Date("2026-05-31T23:59:00Z"))).toBe(false);
+    expect(isDue(bill, new Date("2026-06-01T00:00:00Z"))).toBe(true);
+  });
+  it("resuming skips missed dates", () => {
+    const d = firstDueFrom(atNoonUTC(2026, 0, 5), "monthly", 5, new Date("2026-04-10T08:00:00Z"));
+    expect(iso(d)).toBe("2026-05-05");
+    expect(iso(firstDueFrom(atNoonUTC(2026, 3, 10), "monthly", 10, new Date("2026-04-10T08:00:00Z")))).toBe("2026-04-10");
   });
 });

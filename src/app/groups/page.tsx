@@ -4,12 +4,16 @@ import { Balance, EmptyState, Logo } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { computeBalances } from "@/lib/balances";
 import { db } from "@/lib/db";
+import { addDueBills } from "@/lib/recurring";
 import { formatMoney } from "@/lib/money";
 
 export const metadata = { title: "Your groups" };
 
 export default async function GroupsPage() {
   const user = await requireUser();
+  await addDueBills(
+    (await db.member.findMany({ where: { userId: user.id, active: true }, select: { groupId: true } })).map((m) => m.groupId),
+  );
   const memberships = await db.member.findMany({
     where: { userId: user.id, active: true },
     include: {

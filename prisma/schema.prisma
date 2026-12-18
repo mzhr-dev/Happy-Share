@@ -26,15 +26,16 @@ model User {
 }
 
 model Group {
-  id          String       @id @default(cuid())
-  name        String
-  currency    String       @default("PKR")
-  inviteCode  String       @unique
-  createdAt   DateTime     @default(now())
-  members     Member[]
-  expenses    Expense[]
-  settlements Settlement[]
-  activities  Activity[]
+  id             String          @id @default(cuid())
+  name           String
+  currency       String          @default("PKR")
+  inviteCode     String          @unique
+  createdAt      DateTime        @default(now())
+  members        Member[]
+  expenses       Expense[]
+  settlements    Settlement[]
+  activities     Activity[]
+  recurringBills RecurringBill[]
 }
 
 // A person inside a group. userId is empty for "name only" members
@@ -61,21 +62,49 @@ model Member {
 
 // All money amounts are whole paisa/cents (Int) to avoid rounding errors.
 model Expense {
-  id          String         @id @default(cuid())
+  id              String         @id @default(cuid())
+  groupId         String
+  group           Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  description     String
+  amount          Int
+  category        String         @default("general")
+  date            DateTime
+  splitType       String         @default("equal") // equal | exact | percent | shares
+  createdById     String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  payers          ExpensePayer[]
+  splits          ExpenseSplit[]
+  // Set when this expense was added by a repeating bill.
+  recurringBillId String?
+  recurringBill   RecurringBill? @relation(fields: [recurringBillId], references: [id], onDelete: SetNull)
+
+  // A repeating bill adds at most one expense per date, even if two people open the group at once.
+  @@unique([recurringBillId, date])
+  @@index([groupId, date])
+}
+
+// A bill that repeats (rent, WiFi, maid). When it's due, the app adds a copy as a normal expense.
+model RecurringBill {
+  id          String    @id @default(cuid())
   groupId     String
-  group       Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  group       Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
   description String
   amount      Int
-  category    String         @default("general")
-  date        DateTime
-  splitType   String         @default("equal") // equal | exact | percent | shares
+  category    String    @default("general")
+  splitType   String    @default("equal")
+  frequency   String // "weekly" | "monthly"
+  dayOfMonth  Int? // monthly bills: the day they fall on (29-31 fall on the last day in shorter months)
+  nextDate    DateTime // date of the next copy to add
+  payers      Json // [{ memberId, amount }] exactly as in the expense it was made from
+  splits      Json // [{ memberId, amount, input }]
+  active      Boolean   @default(true) // false = paused
   createdById String
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  payers      ExpensePayer[]
-  splits      ExpenseSplit[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  expenses    Expense[]
 
-  @@index([groupId, date])
+  @@index([groupId, active, nextDate])
 }
 
 model ExpensePayer {

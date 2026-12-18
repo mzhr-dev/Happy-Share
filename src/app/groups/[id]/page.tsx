@@ -178,8 +178,11 @@ export default async function GroupPage({
           )}
         </div>
 
-        <div className="mt-6 text-center">
-          <Link href={`/groups/${id}/activity`} className="text-sm font-medium text-stone-500 underline-offset-4 hover:underline">
+        <div className="mt-6 flex justify-center gap-5 text-sm font-medium text-stone-500">
+          <Link href={`/groups/${id}/recurring`} className="underline-offset-4 hover:underline">
+            🔁 Repeating bills{data.repeatingCount > 0 ? ` (${data.repeatingCount})` : ""}
+          </Link>
+          <Link href={`/groups/${id}/activity`} className="underline-offset-4 hover:underline">
             View change history
           </Link>
         </div>
@@ -237,7 +240,10 @@ function ExpenseList({
                     </div>
                     <span className="text-xl">{categoryOf(e.category).icon}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">{e.description}</div>
+                      <div className="truncate font-medium">
+                        {e.recurringBillId && <span title="Repeating bill" aria-label="Repeating bill">🔁 </span>}
+                        {e.description}
+                      </div>
                       <div className="text-xs text-stone-500">
                         {payerText} <span className="num">{formatMoney(e.amount, cur)}</span>
                       </div>

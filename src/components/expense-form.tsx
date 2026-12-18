@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { saveExpense, type ExpenseInput } from "@/app/actions/expenses";
 import { CATEGORIES } from "@/lib/categories";
 import { formatMoney, toMinor } from "@/lib/money";
+import { describeSchedule, nextOccurrence, type Frequency } from "@/lib/schedule";
 import { computeSplit, type SplitType } from "@/lib/split";
 import { FormError } from "./form-bits";
 import { Avatar } from "./ui";
@@ -49,6 +50,7 @@ export function ExpenseForm({
   const [values, setValues] = useState<Record<string, string>>(
     Object.fromEntries((initial?.splits ?? []).map((s) => [s.memberId, s.value])),
   );
+  const [repeat, setRepeat] = useState<"none" | Frequency>("none");
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
@@ -89,7 +91,7 @@ export function ExpenseForm({
       : [{ memberId: payer, amount }];
     if (multiPayer && payers.length === 0) return setError("Enter how much each payer paid.");
     startTransition(async () => {
-      const res = await saveExpense(groupId, expenseId, { description, amount, category, date, splitType, payers, splits: splitRows });
+      const res = await saveExpense(groupId, expenseId, { description, amount, category, date, splitType, payers, splits: splitRows, repeat });
       if (res?.error) setError(res.error);
     });
   }
@@ -119,6 +121,17 @@ export function ExpenseForm({
             ))}
           </select>
         </div>
+        {!expenseId && (
+          <div>
+            <label className="label" htmlFor="repeat">Repeat</label>
+            <select id="repeat" className="field" value={repeat} onChange={(e) => setRepeat(e.target.value as "none" | Frequency)}>
+              <option value="none">Doesn&apos;t repeat</option>
+              <option value="monthly">Every month (rent, WiFi, bills)</option>
+              <option value="weekly">Every week</option>
+            </select>
+            {repeat !== "none" && <RepeatHint date={date} frequency={repeat} />}
+          </div>
+        )}
       </div>
 
       {/* Who paid */}
@@ -253,6 +266,20 @@ function Remaining({ label, done, target, format }: { label: string; done: numbe
         : left > 0
           ? `${format(done)} of ${format(target)} ${label} · ${format(left)} left`
           : `${format(-left)} too much (${format(done)} of ${format(target)})`}
+    </p>
+  );
+}
+
+function RepeatHint({ date, frequency }: { date: string; frequency: Frequency }) {
+  const d = new Date(`${date}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  const day = frequency === "monthly" ? d.getUTCDate() : null;
+  const next = nextOccurrence(d, frequency, day);
+  return (
+    <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+      🔁 {describeSchedule(frequency, day, d)}. Next one is added automatically on{" "}
+      <strong>{next.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</strong>, with the
+      same people and split. You can pause or stop it any time.
     </p>
   );
 }
