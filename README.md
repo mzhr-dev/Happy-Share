@@ -12,6 +12,7 @@ Hisaab shows who has paid more, who owes, and the **fewest payments** that settl
 - Balances, settle-up suggestions and "Mark paid"
 - Repeating bills (rent, WiFi…): added automatically every week or month, with pause/resume/stop
 - Group fund (kitty): everyone puts money in, expenses can be paid from it, and it shows who should top up
+- Monthly report: spending by category and person, money moved, who settles with whom; share on WhatsApp
 - Change history: every add, edit and delete is logged
 - Installs on a phone home screen like an app
 

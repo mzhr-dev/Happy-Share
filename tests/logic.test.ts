@@ -3,6 +3,7 @@ import { allocate, computeSplit } from "../src/lib/split";
 import { computeBalances, computeFund, simplifyDebts } from "../src/lib/balances";
 import { formatMoney, toMinor, toMajorString } from "../src/lib/money";
 import { atNoonUTC, firstDueFrom, isDue, nextOccurrence } from "../src/lib/schedule";
+import { buildMonthReport, parseMonth, reportText, shiftMonth } from "../src/lib/report";
 
 describe("money", () => {
   it("parses amounts to paisa", () => {
@@ -143,5 +144,48 @@ describe("group fund", () => {
     const bal = computeBalances(ids, [fundExpense, personal], []);
     expect(Object.fromEntries(bal)).toEqual({ ali: 60000, bilal: -30000, chand: -30000 });
     expect(computeFund(ids, [personal], entries).left).toBe(700000);
+  });
+});
+
+describe("monthly report", () => {
+  const d = (s: string) => new Date(`${s}T12:00:00Z`);
+  const expenses = [
+    { description: "Rent", amount: 3000000, category: "rent", date: d("2026-12-01"), fromFund: false,
+      payers: [{ memberId: "ali", amount: 3000000 }], splits: [{ memberId: "ali", amount: 1500000 }, { memberId: "bilal", amount: 1500000 }] },
+    { description: "Groceries", amount: 600000, category: "food", date: d("2026-12-20"), fromFund: true,
+      payers: [], splits: [{ memberId: "ali", amount: 300000 }, { memberId: "bilal", amount: 300000 }] },
+    { description: "Old", amount: 99900, category: "food", date: d("2026-11-30"), fromFund: false,
+      payers: [{ memberId: "bilal", amount: 99900 }], splits: [{ memberId: "bilal", amount: 99900 }] },
+  ];
+  const r = buildMonthReport("2026-12", ["ali", "bilal", "chand"], expenses,
+    [{ date: d("2026-12-25"), amount: 500000 }],
+    [{ date: d("2026-12-02"), amount: 1000000, memberId: "bilal" }, { date: d("2026-12-28"), amount: -200000, memberId: "bilal" }]);
+  it("only counts that month", () => {
+    expect(r.count).toBe(2);
+    expect(r.total).toBe(3600000);
+    expect(r.fromFund).toBe(600000);
+    expect(r.categories.map((c) => [c.key, c.amount, c.percent])).toEqual([["rent", 3000000, 83], ["food", 600000, 17]]);
+    expect(r.people).toEqual([
+      { memberId: "ali", paid: 3000000, share: 1800000, fundIn: 0 },
+      { memberId: "bilal", paid: 0, share: 1800000, fundIn: 800000 },
+    ]);
+    expect([r.settledTotal, r.fundIn, r.fundOut]).toEqual([500000, 1000000, 200000]);
+  });
+  it("months move across years, and bad input is rejected", () => {
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(parseMonth("2026-13")).toBeNull();
+    expect(parseMonth("x")).toBeNull();
+  });
+  it("makes a WhatsApp summary", () => {
+    const text = reportText(r, {
+      groupName: "Room 12", currency: "PKR", nameOf: (id) => id[0].toUpperCase() + id.slice(1),
+      transfers: [{ from: "bilal", to: "ali", amount: 1500000 }], fundLeft: 200000, link: "https://example.test/groups/1",
+    });
+    expect(text).toContain("Total spent: *Rs 36,000* (2 expenses)");
+    expect(text).toContain("🏠 Rent: Rs 30,000 (83%)");
+    expect(text).toContain("• Ali: Rs 18,000 (paid Rs 30,000)");
+    expect(text).toContain("Bilal → Ali: Rs 15,000");
+    expect(text).toContain("Left now: Rs 2,000");
   });
 });

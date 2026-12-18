@@ -181,7 +181,10 @@ export default async function GroupPage({
           )}
         </div>
 
-        <div className="mt-6 flex justify-center gap-5 text-sm font-medium text-stone-500">
+        <div className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-medium text-stone-500">
+          <Link href={`/groups/${id}/report`} className="underline-offset-4 hover:underline">
+            📊 Monthly report
+          </Link>
           <Link href={`/groups/${id}/recurring`} className="underline-offset-4 hover:underline">
             🔁 Repeating bills{data.repeatingCount > 0 ? ` (${data.repeatingCount})` : ""}
           </Link>
