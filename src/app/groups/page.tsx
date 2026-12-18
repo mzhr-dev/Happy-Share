@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { logout } from "@/app/actions/auth";
+import { UserButton } from "@clerk/nextjs";
 import { Balance, EmptyState, Logo } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { computeBalances } from "@/lib/balances";
@@ -43,10 +43,10 @@ export default async function GroupsPage() {
     <main className="mx-auto min-h-dvh max-w-2xl px-4 pb-28">
       <header className="flex items-center justify-between py-4">
         <Logo className="text-lg" />
-        <form action={logout} className="flex items-center gap-3 text-sm text-stone-600">
+        <div className="flex items-center gap-3 text-sm text-stone-600">
           <span className="hidden sm:inline">{user.name}</span>
-          <button className="rounded-lg px-2 py-1 font-medium hover:bg-stone-200/60">Log out</button>
-        </form>
+          <UserButton />
+        </div>
       </header>
 
       <h1 className="text-2xl font-bold tracking-tight">Salaam, {user.name.split(" ")[0]} 👋</h1>

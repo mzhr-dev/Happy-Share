@@ -12,24 +12,17 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+// Sign-up, login and passwords are handled by Clerk. This row links a Clerk
+// account (clerkId) to the user's groups. Accounts made before Clerk are linked
+// by email the first time that person signs in with Clerk.
 model User {
-  id           String    @id @default(cuid())
+  id           String   @id @default(cuid())
+  clerkId      String?  @unique
   name         String
-  email        String    @unique
-  passwordHash String
-  createdAt    DateTime  @default(now())
-  sessions     Session[]
+  email        String   @unique
+  passwordHash String? // only for accounts made before Clerk; no longer used
+  createdAt    DateTime @default(now())
   memberships  Member[]
-}
-
-model Session {
-  id        String   @id // random token stored in the browser cookie (hashed here)
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-
-  @@index([userId])
 }
 
 model Group {
@@ -138,13 +131,4 @@ model Activity {
   createdAt DateTime @default(now())
 
   @@index([groupId, createdAt])
-}
-
-// Failed logins, used to slow down password guessing.
-model LoginAttempt {
-  id        String   @id @default(cuid())
-  email     String
-  createdAt DateTime @default(now())
-
-  @@index([email, createdAt])
 }

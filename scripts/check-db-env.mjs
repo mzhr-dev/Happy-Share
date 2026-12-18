@@ -117,11 +117,30 @@ console.log("Checking database settings…");
 check("DATABASE_URL", { direct: false });
 check("DIRECT_URL", { direct: true });
 
+// Clerk (login). Values are never printed.
+const CLERK_HELP = "Copy both keys from Clerk → your app → Configure → API keys, into Vercel → Settings → Environment Variables.";
+function checkClerk() {
+  const pk = (process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "").trim();
+  const sk = (process.env.CLERK_SECRET_KEY ?? "").trim();
+  const before = problems.length;
+  if (!pk) problems.push("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY is missing.");
+  else if (pk.startsWith("sk_")) problems.push("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY holds the secret key (sk_…). Swap the two values.");
+  else if (!/^pk_(test|live)_[A-Za-z0-9+/=_-]+$/.test(pk)) problems.push("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY should start with pk_test_ or pk_live_ and have no spaces or quotes.");
+  if (!sk) problems.push("CLERK_SECRET_KEY is missing.");
+  else if (sk.startsWith("pk_")) problems.push("CLERK_SECRET_KEY holds the publishable key (pk_…). Swap the two values.");
+  else if (!/^sk_(test|live)_[A-Za-z0-9]+$/.test(sk)) problems.push("CLERK_SECRET_KEY should start with sk_test_ or sk_live_ and have no spaces or quotes.");
+  if (problems.length === before && pk.split("_")[1] !== sk.split("_")[1])
+    problems.push("The Clerk keys are from different instances (one is test, one is live). Copy both from the same page.");
+  if (problems.length > before) problems.push(CLERK_HELP);
+}
+console.log("Checking login (Clerk) settings…");
+checkClerk();
+
 for (const w of warnings) console.log(`  ⚠ ${w}`);
 if (problems.length) {
-  console.error("\n✖ The database settings need fixing:");
+  console.error("\n✖ These settings need fixing:");
   for (const p of problems) console.error(`  • ${p}`);
   console.error("\nAfter fixing them in Vercel → Settings → Environment Variables, go to Deployments → ⋯ → Redeploy.\n");
   process.exit(1);
 }
-console.log("✓ Database settings look right.\n");
+console.log("✓ Database and login settings look right.\n");

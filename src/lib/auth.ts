@@ -1,50 +1,57 @@
 import "server-only";
-import { createHash, randomBytes } from "crypto";
-import { cookies } from "next/headers";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "./db";
 
-const COOKIE = "hisaab_session";
-const SESSION_DAYS = 30;
+type AppUser = { id: string; name: string; email: string };
+const select = { id: true, name: true, email: true } as const;
 
-// Only a hash of the token is kept in the database, so a leaked database
-// can't be used to log in as anyone.
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+/**
+ * Clerk decides who is signed in. We keep our own User row (linked by clerkId)
+ * because groups, expenses and payments point at it.
+ */
+export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
+  const { userId: clerkId } = await auth();
+  if (!clerkId) return null;
 
-export async function createSession(userId: string) {
-  const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-  await db.session.create({ data: { id: hashToken(token), userId, expiresAt } });
-  (await cookies()).set(COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    expires: expiresAt,
-  });
-}
+  const linked = await db.user.findUnique({ where: { clerkId }, select });
+  if (linked) return linked;
 
-export async function destroySession() {
-  const store = await cookies();
-  const token = store.get(COOKIE)?.value;
-  if (token) await db.session.deleteMany({ where: { id: hashToken(token) } });
-  store.delete(COOKIE);
-}
+  // First visit with this Clerk account: link it to our database.
+  const cu = await currentUser();
+  if (!cu) return null;
+  const primary = cu.emailAddresses.find((e) => e.id === cu.primaryEmailAddressId);
+  // Only a verified email may take over an existing account with that email.
+  if (!primary || primary.verification?.status !== "verified") return null;
+  const email = primary.emailAddress.trim().toLowerCase();
+  const name =
+    [cu.firstName, cu.lastName].filter(Boolean).join(" ").trim() || cu.username || email.split("@")[0];
 
-export const getCurrentUser = cache(async () => {
-  const token = (await cookies()).get(COOKIE)?.value;
-  if (!token) return null;
-  const session = await db.session.findUnique({
-    where: { id: hashToken(token) },
-    include: { user: { select: { id: true, name: true, email: true } } },
-  });
-  if (!session || session.expiresAt < new Date()) return null;
-  return session.user;
+  try {
+    return await db.user.upsert({
+      where: { email },
+      update: { clerkId },
+      create: { clerkId, email, name },
+      select,
+    });
+  } catch (e) {
+    // Two requests linked the same account at the same moment: use the winner.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return db.user.findUnique({ where: { clerkId }, select });
+    }
+    throw e;
+  }
 });
 
 export async function requireUser() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   return user;
+}
+
+/** Only allow redirects within this site after logging in. */
+export function safeNext(next: string | undefined, fallback = "/groups") {
+  return next?.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : fallback;
 }

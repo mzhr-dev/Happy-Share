@@ -4,7 +4,7 @@ Track money spent together by hostel roommates, student groups, trips or small b
 Hisaab shows who has paid more, who owes, and the **fewest payments** that settle everyone.
 
 ## What's in Version 1
-- Sign up / log in (email + password)
+- Sign up / log in with [Clerk](https://clerk.com) (email, Google and more; forgot-password included)
 - Groups with any currency (PKR by default), invite link + "Share on WhatsApp"
 - People who don't have an account yet (added by name; they claim their name when they join)
 - Expenses with category and date, paid by one person or several
@@ -20,7 +20,7 @@ You need [Node.js](https://nodejs.org) 20 or newer and a PostgreSQL database (a 
 npm install
 cp .env.example .env
 ```
-Fill in `.env` with your database details, then:
+Fill in `.env` with your database details and Clerk keys, then:
 ```bash
 npx prisma migrate deploy
 npm run dev
@@ -39,6 +39,7 @@ These check the money math: splitting, rounding, balances and settle-up.
 | `src/lib/split.ts` | Turns an expense into each person's exact share (no lost paisa) |
 | `src/lib/balances.ts` | Balances and the fewest-payments settle-up calculation |
 | `src/lib/money.ts` | Parsing and formatting amounts (stored as whole paisa) |
+| `src/lib/auth.ts` | Who is signed in (Clerk), linked to our own User row |
 | `src/app/actions/` | Everything that changes data (with permission checks) |
 | `src/app/` | The pages |
 | `prisma/schema.prisma` | Database tables |
@@ -48,8 +49,10 @@ These check the money math: splitting, rounding, balances and settle-up.
    - *Transaction pooler* (port 6543): add `?pgbouncer=true` at the end. This is `DATABASE_URL`.
    - *Session pooler* (port 5432). This is `DIRECT_URL`.
    Replace `[YOUR-PASSWORD]` in both with your database password.
-2. **Vercel:** import this GitHub repository. Under *Environment Variables*, add `DATABASE_URL` and `DIRECT_URL`, then click **Deploy**.
+2. **Clerk:** create an application at clerk.com. Under *Configure → API keys*, copy the publishable key and the secret key.
+3. **Vercel:** import this GitHub repository. Under *Environment Variables*, add `DATABASE_URL`, `DIRECT_URL`,
+   `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`, then click **Deploy**.
    The build creates the database tables automatically (`prisma migrate deploy`).
 
-Security notes: sessions use secure, HTTP-only cookies; passwords are hashed with bcrypt;
-10 wrong passwords lock that email for 15 minutes; every group page checks membership.
+Security notes: Clerk handles passwords, sessions, email verification and blocking password guessing.
+Every group page checks membership. Accounts made before Clerk are linked by their verified email.

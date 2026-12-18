@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireMembership, logActivity } from "@/lib/access";
 import { db } from "@/lib/db";
 import { formatMoney, toMinor } from "@/lib/money";
-import type { FormState } from "./auth";
+import type { FormState } from "@/lib/form-state";
 
 export async function recordSettlement(groupId: string, _: FormState, formData: FormData): Promise<FormState> {
   const { user, group } = await requireMembership(groupId);

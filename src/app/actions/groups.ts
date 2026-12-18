@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { memberBalance } from "@/lib/group-data";
 import { CURRENCIES } from "@/lib/money";
-import type { FormState } from "./auth";
+import type { FormState } from "@/lib/form-state";
 
 const newInviteCode = () => randomBytes(6).toString("base64url");
 const nameField = z.string().trim().min(1, "Please enter a name.").max(60, "Name is too long.");
