@@ -26,11 +26,12 @@ function check(name, { direct }) {
   if ((value.match(/@/g) ?? []).length > 1)
     problems.push(`${name} has more than one "@". Your password probably contains "@". Reset the database password in Supabase (Project Settings → Database) to one with only letters and numbers.`);
 
+  const unquoted = value.replace(/^["']|["']$/g, "");
   let url;
   try {
-    url = new URL(value.replace(/^["']|["']$/g, ""));
+    url = new URL(unquoted);
   } catch {
-    problems.push(`${name} isn't a valid connection string. Copy it again from Supabase → Connect. If your password has symbols like # / ? % :, reset it to letters and numbers only.`);
+    problems.push(`${name} isn't a valid connection string. ${explainUnparseable(name, unquoted)}`);
     return;
   }
   if (!["postgres:", "postgresql:"].includes(url.protocol))
@@ -56,6 +57,26 @@ function check(name, { direct }) {
   if (direct && pgbouncer) warnings.push(`DIRECT_URL has ?pgbouncer=true. That should only be on DATABASE_URL.`);
   if (!direct && port === "6543" && !pgbouncer)
     problems.push(`DATABASE_URL uses port 6543 but doesn't end with ?pgbouncer=true. Add ?pgbouncer=true to the end.`);
+}
+
+/** Say why a value can't be read, without ever printing the password. */
+function explainUnparseable(name, v) {
+  if (/^[A-Z_]+\s*=/.test(v))
+    return `The value starts with "${v.split("=")[0].trim()}=". Put only the part starting with postgresql:// in the Value box (the name goes in the Key box).`;
+  if (/^psql\s/.test(v)) return "It's a psql command. In Supabase → Connect, choose the \"URI\" / connection string type instead.";
+  if (/^(user|host|dbname|password)=/.test(v))
+    return "It's in key=value format. In Supabase → Connect, choose the \"URI\" / connection string type instead.";
+  if (!/^postgres(ql)?:\/\//.test(v))
+    return "It doesn't start with postgresql://. Copy the full string from Supabase → Connect (choose the URI type), not just the host or password.";
+  const at = v.lastIndexOf("@");
+  const rest = v.replace(/^postgres(ql)?:\/\//, "");
+  const creds = at > -1 ? v.slice(v.indexOf("//") + 2, at) : rest;
+  const password = creds.includes(":") ? creds.slice(creds.indexOf(":") + 1) : "";
+  const bad = [...new Set(password.match(/[/#?]/g) ?? [])];
+  if (bad.length)
+    return `Your password contains ${bad.map((c) => `"${c}"`).join(", ")}, which breaks the connection string. Reset the database password in Supabase (Project Settings → Database → Reset password) to letters and numbers only, then paste both strings again.`;
+  if (/:[^\d/][^/]*\//.test(v.slice(at + 1))) return "The port after the host isn't a number. It should be 6543 or 5432.";
+  return "Copy it again from Supabase → Connect. If your password has symbols like # / ? % :, reset it to letters and numbers only.";
 }
 
 console.log("Checking database settings…");
