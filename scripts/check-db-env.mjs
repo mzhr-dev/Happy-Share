@@ -1,0 +1,65 @@
+// Runs before the database setup during a build. It checks DATABASE_URL and
+// DIRECT_URL for common mistakes and explains how to fix them in plain words.
+// It never prints the password.
+
+const problems = [];
+const warnings = [];
+
+function check(name, { direct }) {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") {
+    problems.push(`${name} is missing. Add it in Vercel → your project → Settings → Environment Variables (tick "Production"), then redeploy.`);
+    return;
+  }
+  if (raw !== raw.trim()) problems.push(`${name} has a space or line break at the start or end. Delete it and paste the value again.`);
+  const value = raw.trim();
+  if (/^["'].*["']$/.test(value)) problems.push(`${name} is wrapped in quotes. Remove the " " around it.`);
+  if (/YOUR-PASSWORD|\[|\]/i.test(value))
+    problems.push(`${name} still contains [YOUR-PASSWORD] or square brackets. Replace the whole [YOUR-PASSWORD] part, brackets included, with your database password.`);
+  if ((value.match(/@/g) ?? []).length > 1)
+    problems.push(`${name} has more than one "@". Your password probably contains "@". Reset the database password in Supabase (Project Settings → Database) to one with only letters and numbers.`);
+
+  let url;
+  try {
+    url = new URL(value.replace(/^["']|["']$/g, ""));
+  } catch {
+    problems.push(`${name} isn't a valid connection string. Copy it again from Supabase → Connect. If your password has symbols like # / ? % :, reset it to letters and numbers only.`);
+    return;
+  }
+  if (!["postgres:", "postgresql:"].includes(url.protocol))
+    problems.push(`${name} must start with postgresql:// (it starts with ${url.protocol}//).`);
+
+  const port = url.port || "5432";
+  const host = url.hostname;
+  const user = decodeURIComponent(url.username);
+  const pgbouncer = url.searchParams.get("pgbouncer") === "true";
+  console.log(
+    `  ${name}: user=${user || "(none)"} host=${host} port=${port} database=${url.pathname.slice(1) || "(none)"}` +
+      ` password=${url.password ? `hidden (${decodeURIComponent(url.password).length} characters)` : "MISSING"}` +
+      (pgbouncer ? " pgbouncer=true" : ""),
+  );
+
+  if (!url.password) problems.push(`${name} has no password in it.`);
+  if (host.endsWith("pooler.supabase.com") && !user.includes("."))
+    problems.push(`${name} uses the Supabase pooler, so the user must look like postgres.abcdefghijk (with your project ID), not just "${user}". Copy the string again from Supabase → Connect.`);
+  if (/^db\.[a-z0-9]+\.supabase\.co$/.test(host))
+    problems.push(`${name} uses Supabase's "Direct connection" (${host}). Vercel can't reach it. In Supabase → Connect, copy the ${direct ? '"Session pooler" (port 5432)' : '"Transaction pooler" (port 6543)'} string instead.`);
+  if (direct && port === "6543")
+    problems.push(`DIRECT_URL uses port 6543 (the Transaction pooler). It must be the "Session pooler" string with port 5432.`);
+  if (direct && pgbouncer) warnings.push(`DIRECT_URL has ?pgbouncer=true. That should only be on DATABASE_URL.`);
+  if (!direct && port === "6543" && !pgbouncer)
+    problems.push(`DATABASE_URL uses port 6543 but doesn't end with ?pgbouncer=true. Add ?pgbouncer=true to the end.`);
+}
+
+console.log("Checking database settings…");
+check("DATABASE_URL", { direct: false });
+check("DIRECT_URL", { direct: true });
+
+for (const w of warnings) console.log(`  ⚠ ${w}`);
+if (problems.length) {
+  console.error("\n✖ The database settings need fixing:");
+  for (const p of problems) console.error(`  • ${p}`);
+  console.error("\nAfter fixing them in Vercel → Settings → Environment Variables, go to Deployments → ⋯ → Redeploy.\n");
+  process.exit(1);
+}
+console.log("✓ Database settings look right.\n");
