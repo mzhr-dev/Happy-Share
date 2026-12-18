@@ -9,6 +9,15 @@ try {
   // no .env file: fine on Vercel
 }
 
+/** decodeURIComponent that never crashes (a stray "%" makes the real one throw). */
+function safeDecode(text) {
+  try {
+    return { ok: true, value: decodeURIComponent(text) };
+  } catch {
+    return { ok: false, value: text };
+  }
+}
+
 const problems = [];
 const warnings = [];
 
@@ -39,15 +48,18 @@ function check(name, { direct }) {
 
   const port = url.port || "5432";
   const host = url.hostname;
-  const user = decodeURIComponent(url.username);
+  const user = safeDecode(url.username).value;
+  const pw = safeDecode(url.password);
   const pgbouncer = url.searchParams.get("pgbouncer") === "true";
   console.log(
     `  ${name}: user=${user || "(none)"} host=${host} port=${port} database=${url.pathname.slice(1) || "(none)"}` +
-      ` password=${url.password ? `hidden (${decodeURIComponent(url.password).length} characters)` : "MISSING"}` +
+      ` password=${url.password ? `hidden (${pw.value.length} characters)` : "MISSING"}` +
       (pgbouncer ? " pgbouncer=true" : ""),
   );
 
   if (!url.password) problems.push(`${name} has no password in it.`);
+  if (url.password && (!pw.ok || /%(?![0-9A-Fa-f]{2})/.test(url.password)))
+    warnings.push(`${name}: your password contains a "%" sign. It may still work, but if the database step fails with a login error, write each % in the password as %25 (or reset the password to letters and numbers only).`);
   if (host.endsWith("pooler.supabase.com") && !user.includes("."))
     problems.push(`${name} uses the Supabase pooler, so the user must look like postgres.abcdefghijk (with your project ID), not just "${user}". Copy the string again from Supabase → Connect.`);
   if (/^db\.[a-z0-9]+\.supabase\.co$/.test(host))
