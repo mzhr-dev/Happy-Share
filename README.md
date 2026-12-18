@@ -60,3 +60,23 @@ These check the money math: splitting, rounding, balances and settle-up.
 
 Security notes: Clerk handles passwords, sessions, email verification and blocking password guessing.
 Every group page checks membership. Accounts made before Clerk are linked by their verified email.
+
+## Android app (APK)
+
+`android/` is a Trusted Web Activity: a small Android app that opens the live
+site full screen in Chrome. Site changes show up in the app straight away; you
+only rebuild the APK to change the icon, name or web address.
+
+Android trusts the app because `public/.well-known/assetlinks.json` lists the
+SHA-256 fingerprint of the signing key. **Keep the keystore and its password
+safe and out of git.** Every update must be signed with the same key.
+
+Build (needs the Android SDK and Java 17+):
+
+```bash
+cd android
+HISAAB_KEYSTORE=/path/to/hisaab-release.jks HISAAB_KEYSTORE_PASSWORD='...' gradle assembleRelease
+```
+
+For an update, raise `versionCode` in `android/app/build.gradle`. The APK
+is written to `android/app/build/outputs/apk/release/app-release.apk`.
