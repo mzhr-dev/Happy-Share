@@ -59,6 +59,29 @@ function check(name, { direct }) {
     problems.push(`DATABASE_URL uses port 6543 but doesn't end with ?pgbouncer=true. Add ?pgbouncer=true to the end.`);
 }
 
+/**
+ * Describe what's wrong with a value that doesn't start with postgresql://,
+ * using only its shape (length, positions, kinds of characters), never its content.
+ */
+function describeShape(v) {
+  const hints = [];
+  const invisible = v.match(/[\u200B-\u200F\u2028-\u202F\u2060-\u206F\uFEFF\u00AD]/g);
+  if (invisible) hints.push(`it contains ${invisible.length} invisible character(s) picked up while copying`);
+  if (/^[“”‘’«»`<(\[]/.test(v)) hints.push(`it starts with a quote or bracket symbol (${v[0]}). Phones often turn " into curly quotes “ ”`);
+  const idx = v.toLowerCase().search(/postgres(ql)?:\/\//);
+  if (idx > 0) hints.push(`there are ${idx} extra character(s) before postgresql://. Delete everything before it`);
+  else if (idx === -1 && /postgres/i.test(v)) hints.push(`it mentions postgres but has no "postgresql://" at all`);
+  else if (idx === -1 && v.includes("supabase")) hints.push("it looks like only the host name, not the full connection string");
+  else if (idx === -1 && !v.includes("@") && !v.includes(" "))
+    hints.push(`it's a single ${v.length}-character word with no "@" or "://". It may be only the password or the variable name`);
+  else if (idx === -1) hints.push(`it is ${v.length} characters long but has no "postgresql://" in it`);
+  if (/[“”‘’]$/.test(v)) hints.push("it also ends with a curly quote");
+  return (
+    `It doesn't start with postgresql:// because ${hints.join("; ")}. ` +
+    "Delete the value in Vercel and paste it again. Copy it from Supabase → Connect (URI type), or type the postgresql:// part yourself, with no quotes around it."
+  );
+}
+
 /** Say why a value can't be read, without ever printing the password. */
 function explainUnparseable(name, v) {
   if (/^[A-Z_]+\s*=/.test(v))
@@ -66,8 +89,7 @@ function explainUnparseable(name, v) {
   if (/^psql\s/.test(v)) return "It's a psql command. In Supabase → Connect, choose the \"URI\" / connection string type instead.";
   if (/^(user|host|dbname|password)=/.test(v))
     return "It's in key=value format. In Supabase → Connect, choose the \"URI\" / connection string type instead.";
-  if (!/^postgres(ql)?:\/\//.test(v))
-    return "It doesn't start with postgresql://. Copy the full string from Supabase → Connect (choose the URI type), not just the host or password.";
+  if (!/^postgres(ql)?:\/\//.test(v)) return describeShape(v);
   const at = v.lastIndexOf("@");
   const rest = v.replace(/^postgres(ql)?:\/\//, "");
   const creds = at > -1 ? v.slice(v.indexOf("//") + 2, at) : rest;
