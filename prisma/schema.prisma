@@ -1,0 +1,140 @@
+// Database layout for Hisaab.
+// Locally this uses a SQLite file. To go live, switch provider to "postgresql"
+// and point DATABASE_URL at a Supabase (or any Postgres) database.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  memberships  Member[]
+}
+
+model Session {
+  id        String   @id // random token stored in the browser cookie (hashed here)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Group {
+  id          String       @id @default(cuid())
+  name        String
+  currency    String       @default("PKR")
+  inviteCode  String       @unique
+  createdAt   DateTime     @default(now())
+  members     Member[]
+  expenses    Expense[]
+  settlements Settlement[]
+  activities  Activity[]
+}
+
+// A person inside a group. userId is empty for "name only" members
+// who don't have an account; they can claim the name later via the invite link.
+model Member {
+  id        String   @id @default(cuid())
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name      String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  role      String   @default("member") // "admin" | "member"
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  payments       ExpensePayer[]
+  shares         ExpenseSplit[]
+  settlementsOut Settlement[]   @relation("SettlementFrom")
+  settlementsIn  Settlement[]   @relation("SettlementTo")
+
+  @@unique([groupId, userId])
+  @@index([groupId])
+}
+
+// All money amounts are whole paisa/cents (Int) to avoid rounding errors.
+model Expense {
+  id          String         @id @default(cuid())
+  groupId     String
+  group       Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  description String
+  amount      Int
+  category    String         @default("general")
+  date        DateTime
+  splitType   String         @default("equal") // equal | exact | percent | shares
+  createdById String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  payers      ExpensePayer[]
+  splits      ExpenseSplit[]
+
+  @@index([groupId, date])
+}
+
+model ExpensePayer {
+  id        String  @id @default(cuid())
+  expenseId String
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    Member  @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  amount    Int
+
+  @@index([expenseId])
+  @@index([memberId])
+}
+
+model ExpenseSplit {
+  id        String  @id @default(cuid())
+  expenseId String
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    Member  @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  amount    Int
+  input     Float? // what the user typed: exact amount, percent or number of shares
+
+  @@index([expenseId])
+  @@index([memberId])
+}
+
+model Settlement {
+  id           String   @id @default(cuid())
+  groupId      String
+  group        Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  fromMemberId String
+  from         Member   @relation("SettlementFrom", fields: [fromMemberId], references: [id], onDelete: Restrict)
+  toMemberId   String
+  to           Member   @relation("SettlementTo", fields: [toMemberId], references: [id], onDelete: Restrict)
+  amount       Int
+  date         DateTime
+  note         String?
+  createdById  String
+  createdAt    DateTime @default(now())
+
+  @@index([groupId])
+}
+
+// Every change in a group is written here so nobody can quietly change numbers.
+model Activity {
+  id        String   @id @default(cuid())
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  actorName String
+  userId    String?
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([groupId, createdAt])
+}
