@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allocate, computeSplit } from "../src/lib/split";
-import { computeBalances, simplifyDebts } from "../src/lib/balances";
+import { computeBalances, computeFund, simplifyDebts } from "../src/lib/balances";
 import { formatMoney, toMinor, toMajorString } from "../src/lib/money";
 import { atNoonUTC, firstDueFrom, isDue, nextOccurrence } from "../src/lib/schedule";
 
@@ -117,5 +117,31 @@ describe("repeating bill dates", () => {
     const d = firstDueFrom(atNoonUTC(2026, 0, 5), "monthly", 5, new Date("2026-04-10T08:00:00Z"));
     expect(iso(d)).toBe("2026-05-05");
     expect(iso(firstDueFrom(atNoonUTC(2026, 3, 10), "monthly", 10, new Date("2026-04-10T08:00:00Z")))).toBe("2026-04-10");
+  });
+});
+
+describe("group fund", () => {
+  const ids = ["ali", "bilal", "chand"];
+  const entries = [
+    { memberId: "ali", amount: 300000 },
+    { memberId: "bilal", amount: 300000 },
+    { memberId: "chand", amount: 100000 },
+  ];
+  const fundExpense = {
+    fromFund: true,
+    payers: [],
+    splits: ids.map((memberId) => ({ memberId, amount: 150000 })),
+  };
+  it("tracks money left and each person's share", () => {
+    const f = computeFund(ids, [fundExpense], entries);
+    expect(f.left).toBe(250000);
+    expect(Object.fromEntries(f.positions)).toEqual({ ali: 150000, bilal: 150000, chand: -50000 });
+    expect([...f.positions.values()].reduce((a, b) => a + b, 0)).toBe(f.left);
+  });
+  it("fund expenses don't create debts between people", () => {
+    const personal = { payers: [{ memberId: "ali", amount: 90000 }], splits: ids.map((memberId) => ({ memberId, amount: 30000 })) };
+    const bal = computeBalances(ids, [fundExpense, personal], []);
+    expect(Object.fromEntries(bal)).toEqual({ ali: 60000, bilal: -30000, chand: -30000 });
+    expect(computeFund(ids, [personal], entries).left).toBe(700000);
   });
 });

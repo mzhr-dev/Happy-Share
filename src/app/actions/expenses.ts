@@ -19,6 +19,7 @@ export type ExpenseInput = {
   payers: { memberId: string; amount: string }[];
   splits: { memberId: string; value: string }[];
   repeat?: "none" | Frequency; // only when adding a new expense
+  fromFund?: boolean; // paid from the group fund (payers are ignored)
 };
 
 const schema = z.object({
@@ -27,9 +28,10 @@ const schema = z.object({
   category: z.string().refine((c) => c in CATEGORIES, "Pick a category."),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date."),
   splitType: z.enum(SPLIT_TYPES as [SplitType, ...SplitType[]]),
-  payers: z.array(z.object({ memberId: z.string(), amount: z.string() })).min(1, "Who paid?").max(100),
+  payers: z.array(z.object({ memberId: z.string(), amount: z.string() })).max(100),
   splits: z.array(z.object({ memberId: z.string(), value: z.string() })).max(100),
   repeat: z.enum(["none", ...FREQUENCIES]).optional(),
+  fromFund: z.boolean().optional(),
 });
 
 export async function saveExpense(
@@ -51,12 +53,17 @@ export async function saveExpense(
   const activeIds = new Set(
     (await db.member.findMany({ where: { groupId, active: true }, select: { id: true } })).map((m) => m.id),
   );
-  const mentioned = [...data.payers.map((p) => p.memberId), ...data.splits.map((s) => s.memberId)];
+  const fromFund = data.fromFund === true;
+  const mentioned = [...(fromFund ? [] : data.payers.map((p) => p.memberId)), ...data.splits.map((s) => s.memberId)];
   if (mentioned.some((id) => !activeIds.has(id))) return { error: "Someone in this expense is not in the group." };
 
-  // Payers: one payer pays everything, or several payers whose amounts add up to the total.
+  // Payers: the group fund, one payer who pays everything, or several payers whose amounts add up to the total.
   let payers: { memberId: string; amount: number }[];
-  if (data.payers.length === 1) {
+  if (fromFund) {
+    payers = [];
+  } else if (data.payers.length === 0) {
+    return { error: "Who paid?" };
+  } else if (data.payers.length === 1) {
     payers = [{ memberId: data.payers[0].memberId, amount: total }];
   } else {
     if (new Set(data.payers.map((p) => p.memberId)).size !== data.payers.length)
@@ -94,7 +101,9 @@ export async function saveExpense(
     category: data.category,
     date,
     splitType: data.splitType,
+    fromFund,
   };
+  const fundNote = fromFund ? " from the group fund" : "";
   if (expenseId) {
     const old = await db.expense.findFirst({ where: { id: expenseId, groupId } });
     if (!old) return { error: "This expense no longer exists." };
@@ -123,6 +132,7 @@ export async function saveExpense(
           amount: total,
           category: data.category,
           splitType: data.splitType,
+          fromFund,
           frequency,
           dayOfMonth,
           nextDate: nextOccurrence(date, frequency, dayOfMonth),
@@ -138,13 +148,13 @@ export async function saveExpense(
     await logActivity(
       groupId,
       user,
-      `added "${data.description}" for ${formatMoney(total, group.currency)}, repeating every ${frequency === "weekly" ? "week" : "month"}`,
+      `added "${data.description}" for ${formatMoney(total, group.currency)}${fundNote}, repeating every ${frequency === "weekly" ? "week" : "month"}`,
     );
   } else {
     await db.expense.create({
       data: { ...fields, groupId, createdById: user.id, payers: { create: payers }, splits: { create: splits } },
     });
-    await logActivity(groupId, user, `added "${data.description}" for ${formatMoney(total, group.currency)}`);
+    await logActivity(groupId, user, `added "${data.description}" for ${formatMoney(total, group.currency)}${fundNote}`);
   }
   revalidatePath(`/groups/${groupId}`, "layout");
   redirect(`/groups/${groupId}`);

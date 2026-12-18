@@ -1,6 +1,7 @@
 // Who is owed, who owes, and the fewest payments to settle up.
 
 export type ExpenseLike = {
+  fromFund?: boolean;
   payers: { memberId: string; amount: number }[];
   splits: { memberId: string; amount: number }[];
 };
@@ -11,6 +12,7 @@ export type Transfer = { from: string; to: string; amount: number };
  * Net balance per member, in paisa.
  * Positive = others owe this person. Negative = this person owes.
  * balance = (paid for expenses) − (their share of expenses) + (payments sent) − (payments received)
+ * Expenses paid from the group fund are not here: see computeFund.
  */
 export function computeBalances(
   memberIds: string[],
@@ -20,6 +22,7 @@ export function computeBalances(
   const bal = new Map<string, number>(memberIds.map((id) => [id, 0]));
   const add = (id: string, n: number) => bal.set(id, (bal.get(id) ?? 0) + n);
   for (const e of expenses) {
+    if (e.fromFund) continue;
     for (const p of e.payers) add(p.memberId, p.amount);
     for (const s of e.splits) add(s.memberId, -s.amount);
   }
@@ -54,4 +57,32 @@ export function simplifyDebts(balances: Map<string, number>): Transfer[] {
     if (c.amt === 0) creditors.shift();
   }
   return out;
+}
+
+export type FundEntryLike = { memberId: string; amount: number };
+
+/**
+ * The group fund (kitty).
+ * left: money still in the fund = everything put in − everything spent from it.
+ * positions: per person, what they put in − their share of fund expenses.
+ *   Positive = they still have that much in the fund. Negative = they used more than they put in.
+ * The positions always add up to `left`.
+ */
+export function computeFund(memberIds: string[], expenses: ExpenseLike[], entries: FundEntryLike[]) {
+  const positions = new Map<string, number>(memberIds.map((id) => [id, 0]));
+  const add = (id: string, n: number) => positions.set(id, (positions.get(id) ?? 0) + n);
+  let putIn = 0;
+  let spent = 0;
+  for (const f of entries) {
+    add(f.memberId, f.amount);
+    putIn += f.amount;
+  }
+  for (const e of expenses) {
+    if (!e.fromFund) continue;
+    for (const s of e.splits) {
+      add(s.memberId, -s.amount);
+      spent += s.amount;
+    }
+  }
+  return { left: putIn - spent, putIn, spent, positions };
 }

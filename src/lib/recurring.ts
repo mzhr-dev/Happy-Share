@@ -57,6 +57,7 @@ export async function addDueBills(groupIds: string[]) {
               amount: bill.amount,
               category: bill.category,
               splitType: bill.splitType,
+              fromFund: bill.fromFund,
               date,
               createdById: bill.createdById,
               payers: { create: payers.map((p) => ({ memberId: p.memberId, amount: p.amount })) },

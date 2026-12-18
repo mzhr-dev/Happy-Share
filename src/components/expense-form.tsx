@@ -25,6 +25,7 @@ export function ExpenseForm({
   meId,
   expenseId = null,
   initial,
+  fundLeft,
 }: {
   groupId: string;
   currency: string;
@@ -32,12 +33,14 @@ export function ExpenseForm({
   meId: string;
   expenseId?: string | null;
   initial?: ExpenseInput;
+  fundLeft: number; // money left in the group fund, before this expense
 }) {
   const today = new Date().toISOString().slice(0, 10);
   const [description, setDescription] = useState(initial?.description ?? "");
   const [amount, setAmount] = useState(initial?.amount ?? "");
   const [category, setCategory] = useState(initial?.category ?? "general");
   const [date, setDate] = useState(initial?.date ?? today);
+  const [fromFund, setFromFund] = useState(initial?.fromFund ?? false);
   const [multiPayer, setMultiPayer] = useState((initial?.payers.length ?? 1) > 1);
   const [payer, setPayer] = useState(initial?.payers[0]?.memberId ?? meId);
   const [payerAmounts, setPayerAmounts] = useState<Record<string, string>>(
@@ -86,12 +89,14 @@ export function ExpenseForm({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(undefined);
-    const payers = multiPayer
+    const payers = fromFund
+      ? []
+      : multiPayer
       ? people.filter((p) => (toMinor(payerAmounts[p.id] || "0") ?? 0) > 0).map((p) => ({ memberId: p.id, amount: payerAmounts[p.id] }))
       : [{ memberId: payer, amount }];
-    if (multiPayer && payers.length === 0) return setError("Enter how much each payer paid.");
+    if (!fromFund && multiPayer && payers.length === 0) return setError("Enter how much each payer paid.");
     startTransition(async () => {
-      const res = await saveExpense(groupId, expenseId, { description, amount, category, date, splitType, payers, splits: splitRows, repeat });
+      const res = await saveExpense(groupId, expenseId, { description, amount, category, date, splitType, payers, splits: splitRows, repeat, fromFund });
       if (res?.error) setError(res.error);
     });
   }
@@ -138,11 +143,27 @@ export function ExpenseForm({
       <div className="card p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-semibold">Who paid?</h2>
-          <button type="button" className="text-sm font-semibold text-emerald-700" onClick={() => setMultiPayer(!multiPayer)}>
-            {multiPayer ? "One person paid" : "More than one person paid"}
-          </button>
+          {!fromFund && (
+            <button type="button" className="text-sm font-semibold text-emerald-700" onClick={() => setMultiPayer(!multiPayer)}>
+              {multiPayer ? "One person paid" : "More than one person paid"}
+            </button>
+          )}
         </div>
-        {!multiPayer ? (
+        <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
+          {[false, true].map((f) => (
+            <button
+              key={String(f)}
+              type="button"
+              onClick={() => setFromFund(f)}
+              className={`rounded-lg py-2 transition ${fromFund === f ? "bg-white text-stone-900 shadow-sm" : "text-stone-600"}`}
+            >
+              {f ? "💰 Group fund" : "👤 A person"}
+            </button>
+          ))}
+        </div>
+        {fromFund ? (
+          <FundNote left={fundLeft + (initial?.fromFund ? toMinor(initial.amount) ?? 0 : 0)} total={total} currency={currency} />
+        ) : !multiPayer ? (
           <select className="field" value={payer} onChange={(e) => setPayer(e.target.value)} aria-label="Who paid">
             {people.map((p) => (
               <option key={p.id} value={p.id}>{p.id === meId ? `${p.name} (you)` : p.name}</option>
@@ -280,6 +301,20 @@ function RepeatHint({ date, frequency }: { date: string; frequency: Frequency })
       🔁 {describeSchedule(frequency, day, d)}. Next one is added automatically on{" "}
       <strong>{next.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</strong>, with the
       same people and split. You can pause or stop it any time.
+    </p>
+  );
+}
+
+function FundNote({ left, total, currency }: { left: number; total: number; currency: string }) {
+  const after = left - total;
+  return (
+    <p className={`rounded-lg px-3 py-2 text-sm ${after < 0 ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-900"}`}>
+      The fund has <strong>{formatMoney(Math.max(left, 0), currency)}</strong>.{" "}
+      {total > 0 &&
+        (after >= 0
+          ? `${formatMoney(after, currency)} will be left.`
+          : `That's ${formatMoney(-after, currency)} more than it has. Add money to the fund first, or it will show as short.`)}
+      {total <= 0 && "Each person's share below comes out of their money in the fund."}
     </p>
   );
 }

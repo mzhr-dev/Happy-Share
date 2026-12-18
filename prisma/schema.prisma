@@ -36,6 +36,7 @@ model Group {
   settlements    Settlement[]
   activities     Activity[]
   recurringBills RecurringBill[]
+  fundEntries    FundEntry[]
 }
 
 // A person inside a group. userId is empty for "name only" members
@@ -55,6 +56,7 @@ model Member {
   shares         ExpenseSplit[]
   settlementsOut Settlement[]   @relation("SettlementFrom")
   settlementsIn  Settlement[]   @relation("SettlementTo")
+  fundEntries    FundEntry[]
 
   @@unique([groupId, userId])
   @@index([groupId])
@@ -70,6 +72,7 @@ model Expense {
   category        String         @default("general")
   date            DateTime
   splitType       String         @default("equal") // equal | exact | percent | shares
+  fromFund        Boolean        @default(false) // paid from the group fund: no payers, only splits
   createdById     String
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -93,6 +96,7 @@ model RecurringBill {
   amount      Int
   category    String    @default("general")
   splitType   String    @default("equal")
+  fromFund    Boolean   @default(false)
   frequency   String // "weekly" | "monthly"
   dayOfMonth  Int? // monthly bills: the day they fall on (29-31 fall on the last day in shorter months)
   nextDate    DateTime // date of the next copy to add
@@ -160,4 +164,21 @@ model Activity {
   createdAt DateTime @default(now())
 
   @@index([groupId, createdAt])
+}
+
+// Money put into (positive) or taken out of (negative) the group fund by one person.
+model FundEntry {
+  id          String   @id @default(cuid())
+  groupId     String
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  memberId    String
+  member      Member   @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  amount      Int
+  note        String?
+  date        DateTime
+  createdById String
+  createdAt   DateTime @default(now())
+
+  @@index([groupId, date])
+  @@index([memberId])
 }

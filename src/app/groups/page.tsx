@@ -20,7 +20,7 @@ export default async function GroupsPage() {
       group: {
         include: {
           members: { select: { id: true, active: true } },
-          expenses: { select: { payers: true, splits: true } },
+          expenses: { select: { fromFund: true, payers: true, splits: true } },
           settlements: true,
         },
       },

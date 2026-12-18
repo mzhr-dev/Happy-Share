@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
 import { categoryOf } from "@/lib/categories";
 import { db } from "@/lib/db";
+import { loadGroupData } from "@/lib/group-data";
 import { formatMoney, toMajorString } from "@/lib/money";
 import type { SplitType } from "@/lib/split";
 
@@ -20,6 +21,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
   });
   if (!expense) notFound();
   const people = await db.member.findMany({ where: { groupId: id, active: true }, orderBy: [{ createdAt: "asc" }, { name: "asc" }], select: { id: true, name: true } });
+  const { fund } = await loadGroupData(id);
   const creator = await db.user.findUnique({ where: { id: expense.createdById }, select: { name: true } });
   const cur = group.currency;
   const type = expense.splitType as SplitType;
@@ -30,6 +32,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
     category: expense.category,
     date: expense.date.toISOString().slice(0, 10),
     splitType: type,
+    fromFund: expense.fromFund,
     payers: expense.payers.map((p) => ({ memberId: p.memberId, amount: toMajorString(p.amount) })),
     splits: expense.splits.map((s) => ({
       memberId: s.memberId,
@@ -57,11 +60,17 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Paid by</div>
-              {expense.payers.map((p) => (
-                <div key={p.id} className="flex justify-between text-[15px]">
-                  <span>{p.member.name}</span><span className="num">{formatMoney(p.amount, cur)}</span>
+              {expense.fromFund ? (
+                <div className="flex justify-between text-[15px]">
+                  <span>💰 Group fund</span><span className="num">{formatMoney(expense.amount, cur)}</span>
                 </div>
-              ))}
+              ) : (
+                expense.payers.map((p) => (
+                  <div key={p.id} className="flex justify-between text-[15px]">
+                    <span>{p.member.name}</span><span className="num">{formatMoney(p.amount, cur)}</span>
+                  </div>
+                ))
+              )}
             </div>
             <div>
               <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Each person&apos;s share</div>
@@ -81,7 +90,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
         </section>
 
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Edit</h2>
-        <ExpenseForm groupId={id} currency={cur} people={[...people].sort((a, b) => Number(b.id === member.id) - Number(a.id === member.id))} meId={member.id} expenseId={expense.id} initial={initial} />
+        <ExpenseForm groupId={id} currency={cur} people={[...people].sort((a, b) => Number(b.id === member.id) - Number(a.id === member.id))} meId={member.id} expenseId={expense.id} initial={initial} fundLeft={fund.left} />
         <div className="pb-10">
           <ConfirmButton
             action={deleteExpense.bind(null, id, expense.id)}
