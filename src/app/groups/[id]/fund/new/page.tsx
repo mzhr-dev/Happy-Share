@@ -30,7 +30,7 @@ export default async function FundEntryPage({
   );
   return (
     <>
-      <PageHeader title="Group fund" back={`/groups/${id}?tab=fund`} subtitle={`${group.name} · ${formatMoney(data.fund.left, group.currency)} in the fund`} />
+      <PageHeader title="Group fund" back={`/groups/${id}?tab=fund`} subtitle={`${group.name}: ${formatMoney(data.fund.left, group.currency)} in the fund`} />
       <main className="mx-auto max-w-2xl px-4 py-4">
         <FundForm groupId={id} people={people} meId={member.id} currency={group.currency} dir={dir} suggest={suggest} />
       </main>

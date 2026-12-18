@@ -31,7 +31,7 @@ export function FundForm({
   return (
     <form action={action} className="card space-y-4 p-5">
       <input type="hidden" name="direction" value={direction} />
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
         {(["in", "out"] as const).map((d) => (
           <button
             key={d}
@@ -40,13 +40,13 @@ export function FundForm({
               setDirection(d);
               pick(memberId, d);
             }}
-            className={`rounded-lg py-2 transition ${direction === d ? "bg-white text-stone-900 shadow-sm" : "text-stone-600"}`}
+            className={`rounded-lg py-2 transition ${direction === d ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`}
           >
             {d === "in" ? "📥 Add money" : "📤 Take money out"}
           </button>
         ))}
       </div>
-      <p className="-mt-1 text-xs text-stone-500">
+      <p className="-mt-1 text-xs text-slate-500">
         {direction === "in"
           ? "Record money someone handed in to the fund."
           : "Record money given back from the fund to someone, e.g. when they leave or the fund is closed."}
@@ -70,7 +70,7 @@ export function FundForm({
         </div>
       </div>
       <div>
-        <label className="label" htmlFor="note">Note <span className="font-normal text-stone-500">(optional)</span></label>
+        <label className="label" htmlFor="note">Note <span className="font-normal text-slate-500">(optional)</span></label>
         <input id="note" name="note" className="field" maxLength={120} placeholder="e.g. December share, by JazzCash" />
       </div>
       <FormError error={state?.error} />

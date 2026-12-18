@@ -1,10 +1,12 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Atkinson_Hyperlegible, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Atkinson Hyperlegible: made for legibility, with very distinct numbers (money, in sunlight).
+const body = Atkinson_Hyperlegible({ variable: "--font-body", subsets: ["latin"], weight: ["400", "700"] });
+// Bricolage Grotesque: headings and big amounts.
+const display = Bricolage_Grotesque({ variable: "--font-display-face", subsets: ["latin"], weight: ["600", "700", "800"] });
 
 export const metadata: Metadata = {
   title: { default: "Hisaab: shared expenses", template: "%s · Hisaab" },
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#047857",
+  themeColor: "#1f2a44",
   width: "device-width",
   initialScale: 1,
 };
@@ -26,10 +28,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       signInUrl="/login"
       signUpUrl="/signup"
       afterSignOutUrl="/"
-      appearance={{ variables: { colorPrimary: "#047857", fontFamily: "var(--font-geist-sans)" } }}
+      appearance={{ variables: { colorPrimary: "#1f2a44", fontFamily: "var(--font-body)", borderRadius: "8px" } }}
     >
       <html lang="en">
-        <body className={`${geistSans.variable} ${geistMono.variable} min-h-dvh antialiased`}>{children}</body>
+        <body className={`${body.variable} ${display.variable} min-h-dvh antialiased`}>{children}</body>
       </html>
     </ClerkProvider>
   );

@@ -16,28 +16,28 @@ export function JoinForm({ code, userName, unclaimed }: { code: string; userName
       {unclaimed.length > 0 && (
         <div>
           <div className="label">Are you already in this list?</div>
-          <p className="-mt-1 mb-2 text-xs text-stone-500">Pick your name so the expenses already added for you become yours.</p>
+          <p className="-mt-1 mb-2 text-xs text-slate-500">Pick your name so the expenses already added for you become yours.</p>
           <div className="space-y-2">
             {unclaimed.map((m) => (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => setClaim(m.id)}
-                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${claim === m.id ? "border-emerald-600 bg-emerald-50 ring-2 ring-emerald-600/20" : "border-stone-200 hover:bg-stone-50"}`}
+                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${claim === m.id ? "border-credit-600 bg-credit-50 ring-2 ring-credit-600/20" : "border-slate-200 hover:bg-slate-50"}`}
               >
                 <Avatar name={m.name} id={m.id} size="sm" />
                 <span className="flex-1">I am {m.name}</span>
-                {claim === m.id && <span className="text-emerald-700">✓</span>}
+                {claim === m.id && <span className="text-credit-700">✓</span>}
               </button>
             ))}
             <button
               type="button"
               onClick={() => setClaim("")}
-              className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${claim === "" ? "border-emerald-600 bg-emerald-50 ring-2 ring-emerald-600/20" : "border-stone-200 hover:bg-stone-50"}`}
+              className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${claim === "" ? "border-credit-600 bg-credit-50 ring-2 ring-credit-600/20" : "border-slate-200 hover:bg-slate-50"}`}
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-stone-100 text-sm">+</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-sm">+</span>
               <span className="flex-1">I&apos;m new, join as {userName}</span>
-              {claim === "" && <span className="text-emerald-700">✓</span>}
+              {claim === "" && <span className="text-credit-700">✓</span>}
             </button>
           </div>
         </div>

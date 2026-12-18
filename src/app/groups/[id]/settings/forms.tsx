@@ -12,9 +12,9 @@ export function InviteBox({ groupId, url, groupName, isAdmin }: { groupId: strin
   const message = `Join our group "${groupName}" on Hisaab to track shared expenses: ${url}`;
   return (
     <div className="card space-y-3 p-4">
-      <p className="text-sm text-stone-600">Anyone with this link can join the group. When they join, they can pick their name if you already added it.</p>
+      <p className="text-sm text-slate-600">Anyone with this link can join the group. When they join, they can pick their name if you already added it.</p>
       <div className="flex gap-2">
-        <input readOnly value={url} className="field flex-1 bg-stone-50 text-sm" onFocus={(e) => e.target.select()} aria-label="Invite link" />
+        <input readOnly value={url} className="field flex-1 bg-slate-50 text-sm" onFocus={(e) => e.target.select()} aria-label="Invite link" />
         <button
           type="button"
           className="btn-secondary shrink-0 text-sm"
@@ -34,7 +34,7 @@ export function InviteBox({ groupId, url, groupName, isAdmin }: { groupId: strin
         <ConfirmButton
           action={resetInviteLink.bind(null, groupId)}
           message="Make a new link? The old link will stop working."
-          className="text-xs font-medium text-stone-500 underline underline-offset-4"
+          className="text-xs font-medium text-slate-500 underline underline-offset-4"
         >
           Reset link (if it was shared with the wrong people)
         </ConfirmButton>
@@ -84,16 +84,16 @@ export function MemberRow({
           <div className="min-w-0 flex-1">
             <div className="truncate font-medium">
               {member.name}
-              {isMe && <span className="text-stone-400"> (you)</span>}
+              {isMe && <span className="text-slate-400"> (you)</span>}
             </div>
-            <div className="text-xs text-stone-500">
-              {member.role === "admin" ? "Admin · " : ""}
-              {member.hasAccount ? "Joined" : "Not joined yet"}
+            <div className="text-xs text-slate-500">
+              {member.role === "admin" ? "Admin, " : ""}
+              {member.hasAccount ? (member.role === "admin" ? "joined" : "Joined") : member.role === "admin" ? "not joined yet" : "Not joined yet"}
             </div>
           </div>
           <Balance amount={balance} currency={currency} className="text-sm" />
           {canEdit && (
-            <button type="button" className="rounded-lg px-2 py-1 text-sm font-medium text-stone-500 hover:bg-stone-100" onClick={() => setEditing(true)}>
+            <button type="button" className="rounded-lg px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100" onClick={() => setEditing(true)}>
               Rename
             </button>
           )}
@@ -101,7 +101,7 @@ export function MemberRow({
             <ConfirmButton
               action={removeMember.bind(null, groupId, member.id)}
               message={`Remove ${member.name} from the group?`}
-              className="rounded-lg px-2 py-1 text-sm font-medium text-rose-600 hover:bg-rose-50"
+              className="rounded-lg px-2 py-1 text-sm font-medium text-debit-600 hover:bg-debit-50"
             >
               Remove
             </ConfirmButton>
@@ -143,10 +143,10 @@ export function GroupSettingsForm({ groupId, name, currency }: { groupId: string
         <select id="gcur" name="currency" className="field" defaultValue={currency}>
           {Object.entries(CURRENCIES).map(([code, c]) => <option key={code} value={code}>{c.label}</option>)}
         </select>
-        <p className="mt-1 text-xs text-stone-500">Changing the currency only changes the symbol shown. Amounts are not converted.</p>
+        <p className="mt-1 text-xs text-slate-500">Changing the currency only changes the symbol shown. Amounts are not converted.</p>
       </div>
       <FormError error={state?.error} />
-      {state && !state.error && <p className="text-sm text-emerald-700">Saved ✓</p>}
+      {state && !state.error && <p className="text-sm text-credit-700">Saved ✓</p>}
       <SubmitButton>Save settings</SubmitButton>
     </form>
   );

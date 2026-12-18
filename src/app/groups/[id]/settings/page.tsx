@@ -24,13 +24,13 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
       <PageHeader title="People & settings" back={`/groups/${id}`} subtitle={group.name} />
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-4 pb-16">
         <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Invite people</h2>
+          <h2 className="mb-2 section-title">Invite people</h2>
           <InviteBox groupId={id} url={inviteUrl} groupName={group.name} isAdmin={isAdmin} />
         </section>
 
         <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">People ({active.length})</h2>
-          <ul className="card divide-y divide-stone-100">
+          <h2 className="mb-2 section-title">People ({active.length})</h2>
+          <ul className="card divide-y divide-slate-100">
             {active.map((m) => (
               <MemberRow
                 key={m.id}
@@ -50,11 +50,11 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
         </section>
 
         <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Group settings</h2>
+          <h2 className="mb-2 section-title">Group settings</h2>
           {isAdmin ? (
             <GroupSettingsForm groupId={id} name={group.name} currency={group.currency} />
           ) : (
-            <p className="card p-4 text-sm text-stone-600">Only the group admin can rename the group or change its currency.</p>
+            <p className="card p-4 text-sm text-slate-600">Only the group admin can rename the group or change its currency.</p>
           )}
         </section>
       </main>

@@ -28,7 +28,7 @@ export default async function RecurringPage({ params }: { params: Promise<{ id: 
     <>
       <PageHeader title="Repeating bills" back={`/groups/${id}`} subtitle={group.name} />
       <main className="mx-auto max-w-2xl px-4 pb-32 pt-4">
-        <p className="mb-4 text-sm text-stone-600">
+        <p className="mb-4 text-sm text-slate-600">
           Bills like rent, WiFi or a maid are added to the group automatically on their date, with the same people and split.
         </p>
         {bills.length === 0 ? (
@@ -47,18 +47,18 @@ export default async function RecurringPage({ params }: { params: Promise<{ id: 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="truncate font-semibold">{b.description}</span>
-                        {!b.active && <span className="rounded-full bg-stone-200 px-2 py-0.5 text-[11px] font-semibold text-stone-600">Paused</span>}
+                        {!b.active && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Paused</span>}
                       </div>
-                      <div className="text-sm text-stone-600">{describeSchedule(b.frequency, b.dayOfMonth, b.nextDate)}</div>
-                      <div className="mt-1 text-xs text-stone-500">
-                        {b.fromFund ? "💰 From the fund" : payers.length === 1 ? `${name(payers[0].memberId)} pays` : `${payers.length} people pay`} · split between{" "}
+                      <div className="text-sm text-slate-600">{describeSchedule(b.frequency, b.dayOfMonth, b.nextDate)}</div>
+                      <div className="mt-1 text-xs text-slate-500">
+                        {b.fromFund ? "💰 From the fund" : payers.length === 1 ? `${name(payers[0].memberId)} pays` : `${payers.length} people pay`}, split between{" "}
                         {splits.map((s) => name(s.memberId)).join(", ")}
                       </div>
-                      {b.active && <div className="mt-1 text-xs font-medium text-emerald-800">Next: {fmt(b.nextDate)}</div>}
+                      {b.active && <div className="mt-1 text-xs font-medium text-credit-800">Next: {fmt(b.nextDate)}</div>}
                     </div>
                     <span className="num font-semibold">{formatMoney(b.amount, cur)}</span>
                   </div>
-                  <div className="mt-3 flex gap-2 border-t border-stone-100 pt-3 text-sm">
+                  <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3 text-sm">
                     {b.active ? (
                       <ConfirmButton
                         action={pauseRecurringBill.bind(null, id, b.id)}
@@ -79,7 +79,7 @@ export default async function RecurringPage({ params }: { params: Promise<{ id: 
                     <ConfirmButton
                       action={stopRecurringBill.bind(null, id, b.id)}
                       message={`Stop "${b.description}" for good? Expenses already added stay.`}
-                      className="rounded-lg px-3 py-1.5 font-medium text-rose-700 hover:bg-rose-50"
+                      className="rounded-lg px-3 py-1.5 font-medium text-debit-700 hover:bg-debit-50"
                     >
                       Stop
                     </ConfirmButton>
@@ -89,9 +89,9 @@ export default async function RecurringPage({ params }: { params: Promise<{ id: 
             })}
           </ul>
         )}
-        <p className="mt-6 text-center text-xs text-stone-500">
+        <p className="mt-6 text-center text-xs text-slate-500">
           To change the amount or people, stop the bill and{" "}
-          <Link href={`/groups/${id}/expenses/new`} className="font-semibold text-emerald-700">add a new repeating expense</Link>.
+          <Link href={`/groups/${id}/expenses/new`} className="font-semibold text-credit-700">add a new repeating expense</Link>.
         </p>
       </main>
     </>

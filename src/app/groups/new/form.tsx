@@ -22,9 +22,9 @@ export function CreateGroupForm() {
         </select>
       </div>
       <div>
-        <label className="label" htmlFor="others">Other people in the group <span className="font-normal text-stone-500">(optional)</span></label>
+        <label className="label" htmlFor="others">Other people in the group <span className="font-normal text-slate-500">(optional)</span></label>
         <textarea id="others" name="others" className="field min-h-28" placeholder={"One name per line, e.g.\nBilal\nChand"} />
-        <p className="mt-1 text-xs text-stone-500">
+        <p className="mt-1 text-xs text-slate-500">
           They don&apos;t need an account. You can also invite them with a link later, and they can pick their name when they join.
         </p>
       </div>

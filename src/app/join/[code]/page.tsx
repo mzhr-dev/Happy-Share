@@ -25,15 +25,15 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
           <div className="card p-6 text-center">
             <div className="mb-2 text-4xl">🔗</div>
             <h1 className="text-lg font-bold">This invite link doesn&apos;t work</h1>
-            <p className="mt-1 text-sm text-stone-600">It may have been reset. Ask a group member for a new link.</p>
+            <p className="mt-1 text-sm text-slate-600">It may have been reset. Ask a group member for a new link.</p>
           </div>
         ) : group.members.some((m) => m.userId === user.id) ? (
           redirect(`/groups/${group.id}`)
         ) : (
           <>
-            <p className="text-sm text-stone-500">You&apos;ve been invited to</p>
+            <p className="text-sm text-slate-500">You&apos;ve been invited to</p>
             <h1 className="mb-1 text-2xl font-bold tracking-tight">{group.name}</h1>
-            <p className="mb-6 text-sm text-stone-600">{group.members.map((m) => m.name).join(", ")}</p>
+            <p className="mb-6 text-sm text-slate-600">{group.members.map((m) => m.name).join(", ")}</p>
             <JoinForm
               code={code}
               userName={user.name}

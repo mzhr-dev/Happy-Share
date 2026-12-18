@@ -49,17 +49,17 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
             <span className="text-3xl">{categoryOf(expense.category).icon}</span>
             <div className="flex-1">
               <div className="num text-2xl font-bold">{formatMoney(expense.amount, cur)}</div>
-              <div className="text-sm text-stone-500">
-                {expense.date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} · {categoryOf(expense.category).label}
+              <div className="text-sm text-slate-500">
+                {expense.date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}, {categoryOf(expense.category).label.toLowerCase()}
               </div>
-              <div className="mt-0.5 text-xs text-stone-400">
+              <div className="mt-0.5 text-xs text-slate-400">
                 {expense.recurringBillId ? "Added automatically by a repeating bill" : `Added by ${creator?.name ?? "someone"}`}
               </div>
             </div>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Paid by</div>
+              <div className="mb-1 subhead">Paid by</div>
               {expense.fromFund ? (
                 <div className="flex justify-between text-[15px]">
                   <span>💰 Group fund</span><span className="num">{formatMoney(expense.amount, cur)}</span>
@@ -73,7 +73,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
               )}
             </div>
             <div>
-              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Each person&apos;s share</div>
+              <div className="mb-1 subhead">Each person&apos;s share</div>
               {expense.splits.map((s) => (
                 <div key={s.id} className="flex justify-between text-[15px]">
                   <span>{s.member.name}</span><span className="num">{formatMoney(s.amount, cur)}</span>
@@ -82,14 +82,14 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
             </div>
           </div>
           {expense.recurringBillId && (
-            <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+            <p className="mt-4 rounded-lg bg-credit-50 px-3 py-2 text-sm text-credit-900">
               🔁 This repeats. Changes here only affect this one.{" "}
               <a href={`/groups/${id}/recurring`} className="font-semibold underline">Manage repeating bills</a>
             </p>
           )}
         </section>
 
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Edit</h2>
+        <h2 className="mb-2 section-title">Edit</h2>
         <ExpenseForm groupId={id} currency={cur} people={[...people].sort((a, b) => Number(b.id === member.id) - Number(a.id === member.id))} meId={member.id} expenseId={expense.id} initial={initial} fundLeft={fund.left} />
         <div className="pb-10">
           <ConfirmButton

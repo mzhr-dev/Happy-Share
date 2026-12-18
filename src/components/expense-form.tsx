@@ -144,18 +144,18 @@ export function ExpenseForm({
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-semibold">Who paid?</h2>
           {!fromFund && (
-            <button type="button" className="text-sm font-semibold text-emerald-700" onClick={() => setMultiPayer(!multiPayer)}>
+            <button type="button" className="text-sm font-semibold text-credit-700" onClick={() => setMultiPayer(!multiPayer)}>
               {multiPayer ? "One person paid" : "More than one person paid"}
             </button>
           )}
         </div>
-        <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
+        <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
           {[false, true].map((f) => (
             <button
               key={String(f)}
               type="button"
               onClick={() => setFromFund(f)}
-              className={`rounded-lg py-2 transition ${fromFund === f ? "bg-white text-stone-900 shadow-sm" : "text-stone-600"}`}
+              className={`rounded-lg py-2 transition ${fromFund === f ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`}
             >
               {f ? "💰 Group fund" : "👤 A person"}
             </button>
@@ -195,28 +195,28 @@ export function ExpenseForm({
       {/* Split */}
       <div className="card p-5">
         <h2 className="mb-3 font-semibold">Split between</h2>
-        <div className="grid grid-cols-4 gap-1 rounded-xl bg-stone-100 p-1 text-xs font-semibold sm:text-sm">
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold sm:text-sm">
           {(Object.keys(SPLIT_LABELS) as SplitType[]).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setSplitType(t)}
-              className={`rounded-lg px-1 py-2 transition ${splitType === t ? "bg-white text-stone-900 shadow-sm" : "text-stone-600"}`}
+              className={`rounded-lg px-1 py-2 transition ${splitType === t ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`}
             >
               {SPLIT_LABELS[t].title}
             </button>
           ))}
         </div>
-        <p className="mb-3 mt-2 text-xs text-stone-500">{SPLIT_LABELS[splitType].hint}</p>
+        <p className="mb-3 mt-2 text-xs text-slate-500">{SPLIT_LABELS[splitType].hint}</p>
 
         {splitType === "equal" && (
           <div className="mb-2 flex gap-3 text-sm">
-            <button type="button" className="font-semibold text-emerald-700" onClick={() => setIncluded(new Set(people.map((p) => p.id)))}>Select all</button>
-            <button type="button" className="font-semibold text-stone-500" onClick={() => setIncluded(new Set())}>Clear</button>
+            <button type="button" className="font-semibold text-credit-700" onClick={() => setIncluded(new Set(people.map((p) => p.id)))}>Select all</button>
+            <button type="button" className="font-semibold text-slate-500" onClick={() => setIncluded(new Set())}>Clear</button>
           </div>
         )}
 
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-slate-100">
           {people.map((p) => {
             const share = shareOf(p.id);
             return (
@@ -225,7 +225,7 @@ export function ExpenseForm({
                   <label className="flex flex-1 cursor-pointer items-center gap-3">
                     <input
                       type="checkbox"
-                      className="h-5 w-5 accent-emerald-700"
+                      className="h-5 w-5 accent-credit-700"
                       checked={included.has(p.id)}
                       onChange={(e) => {
                         const next = new Set(included);
@@ -250,13 +250,13 @@ export function ExpenseForm({
                         onChange={(e) => setValues({ ...values, [p.id]: e.target.value })}
                         aria-label={`${SPLIT_LABELS[splitType].title} for ${p.name}`}
                       />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-stone-400">
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
                         {splitType === "percent" ? "%" : splitType === "shares" ? "×" : ""}
                       </span>
                     </div>
                   </>
                 )}
-                <span className="num w-24 text-right text-sm text-stone-500">
+                <span className="num w-24 text-right text-sm text-slate-500">
                   {share !== null && share > 0 ? formatMoney(share, currency) : ""}
                 </span>
               </li>
@@ -268,7 +268,7 @@ export function ExpenseForm({
       </div>
 
       <FormError error={error} />
-      <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-[#f5f3ee] via-[#f5f3ee] to-transparent px-4 pb-5 pt-6">
+      <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-paper via-paper to-transparent px-4 pb-5 pt-6">
         <button type="submit" disabled={pending} className="btn-primary w-full py-3.5 text-base shadow-lg">
           {pending ? "Saving…" : expenseId ? "Save changes" : "Add expense"}
         </button>
@@ -281,11 +281,11 @@ function Remaining({ label, done, target, format }: { label: string; done: numbe
   if (target <= 0) return null;
   const left = target - done;
   return (
-    <p className={`mt-3 rounded-lg px-3 py-2 text-sm ${left === 0 ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>
+    <p className={`mt-3 rounded-lg px-3 py-2 text-sm ${left === 0 ? "bg-credit-50 text-credit-800" : "bg-amber-50 text-amber-900"}`}>
       {left === 0
         ? `✓ All ${format(target)} ${label}`
         : left > 0
-          ? `${format(done)} of ${format(target)} ${label} · ${format(left)} left`
+          ? `${format(done)} of ${format(target)} ${label}, ${format(left)} left`
           : `${format(-left)} too much (${format(done)} of ${format(target)})`}
     </p>
   );
@@ -297,7 +297,7 @@ function RepeatHint({ date, frequency }: { date: string; frequency: Frequency })
   const day = frequency === "monthly" ? d.getUTCDate() : null;
   const next = nextOccurrence(d, frequency, day);
   return (
-    <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+    <p className="mt-2 rounded-lg bg-credit-50 px-3 py-2 text-sm text-credit-900">
       🔁 {describeSchedule(frequency, day, d)}. Next one is added automatically on{" "}
       <strong>{next.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</strong>, with the
       same people and split. You can pause or stop it any time.
@@ -308,7 +308,7 @@ function RepeatHint({ date, frequency }: { date: string; frequency: Frequency })
 function FundNote({ left, total, currency }: { left: number; total: number; currency: string }) {
   const after = left - total;
   return (
-    <p className={`rounded-lg px-3 py-2 text-sm ${after < 0 ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-900"}`}>
+    <p className={`rounded-lg px-3 py-2 text-sm ${after < 0 ? "bg-amber-50 text-amber-900" : "bg-credit-50 text-credit-900"}`}>
       The fund has <strong>{formatMoney(Math.max(left, 0), currency)}</strong>.{" "}
       {total > 0 &&
         (after >= 0

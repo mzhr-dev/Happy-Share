@@ -29,7 +29,7 @@ export function SettleForm({
             {people.map((p) => <option key={p.id} value={p.id}>{label(p)}</option>)}
           </select>
         </div>
-        <span className="pb-3 text-stone-400">→</span>
+        <span className="pb-3 text-slate-400">→</span>
         <div>
           <label className="label" htmlFor="to">Who received</label>
           <select id="to" name="to" className="field" defaultValue={defaults.to}>
@@ -48,7 +48,7 @@ export function SettleForm({
         </div>
       </div>
       <div>
-        <label className="label" htmlFor="note">Note <span className="font-normal text-stone-500">(optional)</span></label>
+        <label className="label" htmlFor="note">Note <span className="font-normal text-slate-500">(optional)</span></label>
         <input id="note" name="note" className="field" maxLength={120} placeholder="e.g. paid by JazzCash" />
       </div>
       <FormError error={state?.error} />

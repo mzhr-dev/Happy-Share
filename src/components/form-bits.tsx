@@ -22,7 +22,7 @@ export function SubmitButton({
 export function FormError({ error }: { error?: string }) {
   if (!error) return null;
   return (
-    <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">
+    <p role="alert" className="rounded-xl border border-debit-200 bg-debit-50 px-3.5 py-2.5 text-sm text-debit-800">
       {error}
     </p>
   );

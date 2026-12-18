@@ -55,12 +55,12 @@ export default async function ReportPage({
           )}
         </nav>
 
-        <section className="rounded-2xl bg-emerald-700 p-5 text-white shadow-sm">
+        <section className="cover bg-ink">
           <div className="text-sm opacity-85">Spent this month</div>
-          <div className="num mt-1 text-3xl font-extrabold tracking-tight">{m(r.total)}</div>
+          <div className="amount mt-1 text-[40px] font-extrabold leading-none">{m(r.total)}</div>
           <div className="mt-1 text-sm opacity-90">
             {r.count} {r.count === 1 ? "expense" : "expenses"}
-            {r.fromFund > 0 && ` · ${m(r.fromFund)} from the fund`}
+            {r.fromFund > 0 && `, ${m(r.fromFund)} of it from the fund`}
           </div>
         </section>
 
@@ -76,10 +76,10 @@ export default async function ReportPage({
                   <li key={c.key}>
                     <div className="flex justify-between text-[15px]">
                       <span>{c.icon} {c.label}</span>
-                      <span className="num font-semibold">{m(c.amount)} <span className="font-normal text-stone-500">· {c.percent}%</span></span>
+                      <span className="num font-bold">{m(c.amount)} <span className="font-normal text-slate-500">{c.percent}%</span></span>
                     </div>
-                    <div className="mt-1 h-2 rounded-full bg-stone-100">
-                      <div className="h-2 rounded-full bg-emerald-600" style={{ width: `${Math.max(2, (c.amount / maxCat) * 100)}%` }} />
+                    <div className="mt-1 h-2 rounded-full bg-slate-100">
+                      <div className="h-2 rounded-full bg-ink" style={{ width: `${Math.max(2, (c.amount / maxCat) * 100)}%` }} />
                     </div>
                   </li>
                 ))}
@@ -89,19 +89,19 @@ export default async function ReportPage({
             <Section title="Each person" hint="Share: their part of what was bought. Paid: what they paid from their own pocket.">
               <div className="card overflow-hidden">
                 <table className="w-full text-[15px]">
-                  <thead className="bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
+                  <thead className="bg-paper text-sm text-slate-600">
                     <tr>
                       <th className="px-4 py-2 text-left font-semibold">Person</th>
                       <th className="px-2 py-2 text-right font-semibold">Share</th>
                       <th className="px-4 py-2 text-right font-semibold">Paid</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100">
+                  <tbody className="divide-y divide-slate-100">
                     {[...r.people].sort((a, b) => b.share - a.share).map((p) => (
                       <tr key={p.memberId}>
                         <td className="px-4 py-2.5">{name(p.memberId)}</td>
                         <td className="num px-2 py-2.5 text-right">{m(p.share)}</td>
-                        <td className="num px-4 py-2.5 text-right text-stone-600">{m(p.paid)}</td>
+                        <td className="num px-4 py-2.5 text-right text-slate-600">{m(p.paid)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -110,10 +110,10 @@ export default async function ReportPage({
             </Section>
 
             <Section title="Biggest expenses">
-              <ul className="card divide-y divide-stone-100">
+              <ul className="card divide-y divide-slate-100">
                 {r.top.map((e, i) => (
                   <li key={i} className="flex items-center gap-3 px-4 py-2.5 text-[15px]">
-                    <span className="w-12 shrink-0 text-xs text-stone-500">
+                    <span className="w-12 shrink-0 text-xs text-slate-500">
                       {e.date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}
                     </span>
                     <span className="min-w-0 flex-1 truncate">{e.fromFund && "💰 "}{e.description}</span>
@@ -127,7 +127,7 @@ export default async function ReportPage({
 
         {(r.settledCount > 0 || r.fundIn > 0 || r.fundOut > 0) && (
           <Section title="Money moved this month">
-            <ul className="card divide-y divide-stone-100 text-[15px]">
+            <ul className="card divide-y divide-slate-100 text-[15px]">
               {r.settledCount > 0 && (
                 <li className="flex justify-between px-4 py-2.5"><span>🤝 Paid back between people ({r.settledCount})</span><span className="num">{m(r.settledTotal)}</span></li>
               )}
@@ -141,20 +141,20 @@ export default async function ReportPage({
           {data.transfers.length === 0 ? (
             <EmptyState icon="✅" title="Everyone is settled up" />
           ) : (
-            <ul className="card divide-y divide-stone-100">
+            <ul className="card divide-y divide-slate-100">
               {data.transfers.map((t, i) => (
                 <li key={i} className="flex justify-between px-4 py-2.5 text-[15px]">
-                  <span><strong>{name(t.from)}</strong> <span className="text-stone-400">→</span> <strong>{name(t.to)}</strong></span>
-                  <span className="num font-semibold text-emerald-700">{m(t.amount)}</span>
+                  <span><strong>{name(t.from)}</strong> <span className="text-slate-400">→</span> <strong>{name(t.to)}</strong></span>
+                  <span className="num font-semibold text-credit-700">{m(t.amount)}</span>
                 </li>
               ))}
             </ul>
           )}
-          {fundUsed && <p className="mt-2 text-sm text-stone-600">💰 Money in the fund now: <span className="num font-semibold">{m(data.fund.left)}</span></p>}
+          {fundUsed && <p className="mt-2 text-sm text-slate-600">💰 Money in the fund now: <span className="num font-semibold">{m(data.fund.left)}</span></p>}
         </Section>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#f5f3ee] via-[#f5f3ee] to-transparent pb-5 pt-8">
+      <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper to-transparent pb-5 pt-8">
         <div className="mx-auto max-w-2xl px-4">
           <ShareReport text={text} />
         </div>
@@ -166,8 +166,8 @@ export default async function ReportPage({
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="mt-6">
-      <h2 className={`${hint ? "mb-1" : "mb-2"} text-sm font-semibold uppercase tracking-wide text-stone-500`}>{title}</h2>
-      {hint && <p className="mb-2 text-xs text-stone-500">{hint}</p>}
+      <h2 className={`${hint ? "mb-1" : "mb-2"} section-title`}>{title}</h2>
+      {hint && <p className="mb-2 text-xs text-slate-500">{hint}</p>}
       {children}
     </section>
   );
