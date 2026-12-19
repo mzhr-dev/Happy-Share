@@ -6,6 +6,7 @@ import { ExpenseForm } from "@/components/expense-form";
 import { Receipt, receiptText, type ReceiptData } from "@/components/receipt";
 import { PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
+import { needsApproval } from "@/lib/roles";
 import { categoryOf } from "@/lib/categories";
 import { db } from "@/lib/db";
 import { toMajorString } from "@/lib/money";
@@ -81,11 +82,12 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
               meId={member.id}
               expenseId={expense.id}
               initial={initial}
+              approval={needsApproval(group, member.role)}
             />
           }
           deleteButton={
-            <ConfirmButton action={deleteExpense.bind(null, id, expense.id)} message={`Delete "${expense.description}"? This changes everyone's balances.`} className="btn-danger w-full">
-              Delete expense
+            <ConfirmButton action={deleteExpense.bind(null, id, expense.id)} message={needsApproval(group, member.role) ? `Ask to delete "${expense.description}"? An admin or manager will approve it.` : `Delete "${expense.description}"? This changes everyone's balances.`} confirmLabel={needsApproval(group, member.role) ? "Send request" : "Delete expense"} className="btn-danger w-full">
+              {needsApproval(group, member.role) ? "Ask to delete" : "Delete expense"}
             </ConfirmButton>
           }
         />

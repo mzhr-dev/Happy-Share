@@ -32,6 +32,10 @@ model Group {
   name           String
   currency       String          @default("PKR")
   inviteCode     String          @unique
+  icon           String          @default("") // an emoji shown with the group's name; empty = its first letter
+  // Members' (not admins' or managers') changes wait for approval instead of applying at once.
+  requireApproval     Boolean @default(false)
+  membersCanAddPeople Boolean @default(true) // false: only admins and managers add or invite people
   createdAt      DateTime        @default(now())
   members        Member[]
   expenses       Expense[]
@@ -39,6 +43,7 @@ model Group {
   activities     Activity[]
   recurringBills RecurringBill[]
   fundEntries    FundEntry[]
+  changeRequests ChangeRequest[]
 }
 
 // A person inside a group. userId is empty for "name only" members
@@ -50,7 +55,7 @@ model Member {
   name      String
   userId    String?
   user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  role      String   @default("member") // "admin" | "member"
+  role      String   @default("member") // "admin" | "manager" | "member" (see lib/roles.ts)
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
 
@@ -59,6 +64,7 @@ model Member {
   settlementsOut Settlement[]   @relation("SettlementFrom")
   settlementsIn  Settlement[]   @relation("SettlementTo")
   fundEntries    FundEntry[]
+  requests       ChangeRequest[]
 
   @@unique([groupId, userId])
   @@index([groupId])
@@ -213,4 +219,26 @@ model LoanEntry {
   createdAt DateTime   @default(now())
 
   @@index([personId, date])
+}
+
+// A change a member asked for, waiting for an admin or manager to approve it.
+// Nothing changes in the group until it's approved; then it's applied as if
+// the member had made it (with the same checks).
+model ChangeRequest {
+  id          String    @id @default(cuid())
+  groupId     String
+  group       Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  memberId    String // who asked
+  member      Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  kind        String // expense.create | expense.update | expense.delete | payment.create | payment.delete
+  targetId    String? // the expense or payment being changed or deleted
+  payload     Json // what was entered, checked again when approved
+  summary     String // e.g. Add "Groceries" for $86.40
+  amount      Int?
+  status      String    @default("pending") // pending | approved | rejected | cancelled
+  decidedBy   String? // name of the admin or manager who decided
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([groupId, status, createdAt])
 }

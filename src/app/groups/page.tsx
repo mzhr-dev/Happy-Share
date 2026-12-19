@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BottomAction, DesktopAction, HomeHeader } from "@/components/home-nav";
 import { SwipeNav } from "@/components/swipe-nav";
+import { GroupTile } from "@/components/icon-picker";
 import { SampleDataButton } from "@/components/sample-data-button";
 import { Balance, EmptyState } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
@@ -27,7 +28,7 @@ export default async function GroupsPage() {
   const groups = memberships.map((m) => {
     const g = m.group;
     const mine = balancesFromTotals([m.id], totals).get(m.id) ?? 0;
-    return { id: g.id, name: g.name, currency: g.currency, people: g._count.members, mine };
+    return { id: g.id, name: g.name, icon: g.icon, currency: g.currency, people: g._count.members, mine };
   });
 
   // Totals per currency (groups can use different currencies).
@@ -88,9 +89,7 @@ export default async function GroupsPage() {
                   href={`/groups/${g.id}`}
                   className="card flex items-center gap-3 p-4 transition sm:gap-4 sm:p-5 duration-200 hover:-translate-y-0.5 hover:border-credit-700 hover:shadow-[0_10px_24px_rgb(15_36_18/0.08)] active:translate-y-0"
                 >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-credit-50 text-lg font-semibold text-credit-800">
-                    {g.name[0]?.toUpperCase()}
-                  </span>
+                  <GroupTile name={g.name} icon={g.icon} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[17px] font-semibold">{g.name}</div>
                     <div className="text-sm text-slate-500">{g.people} {g.people === 1 ? "person" : "people"}</div>

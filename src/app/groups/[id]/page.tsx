@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { deleteSettlement } from "@/app/actions/settlements";
 import { ConfirmButton } from "@/components/confirm-button";
+import { db } from "@/lib/db";
+import { canManage } from "@/lib/roles";
 import { BottomAction, DesktopAction } from "@/components/home-nav";
 import { SwipeRow } from "@/components/swipe-row";
 import { Avatar, Balance, PageHeader } from "@/components/ui";
@@ -23,7 +25,7 @@ export default async function GroupPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; show?: string }>;
+  searchParams: Promise<{ tab?: string; show?: string; sent?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -34,28 +36,54 @@ export default async function GroupPage({
   const name = (mid: string) => (mid === me.id ? "You" : data.nameOf.get(mid) ?? "Someone");
   const activeCount = data.members.filter((m) => m.active).length;
   const isNew = data.expenseCount === 0 && data.settlements.length === 0;
+  const manages = canManage(me.role);
+  // Waiting changes: all of them for admins and managers, your own for members.
+  const waiting = await db.changeRequest.count({ where: { groupId: id, status: "pending", ...(manages ? {} : { memberId: me.id }) } });
+  const notice =
+    sp.sent || waiting > 0 ? (
+      <Link
+        href={`/groups/${id}/approvals`}
+        className={`pop-in mb-4 flex items-center gap-3 rounded-2xl border px-4 py-3 text-[15px] transition ${
+          manages ? "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100" : "border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100"
+        }`}
+      >
+        <span aria-hidden="true" className="text-xl">{manages ? "🔔" : "⏳"}</span>
+        <span className="min-w-0 flex-1">
+          {manages ? (
+            <><b>{waiting} {waiting === 1 ? "change" : "changes"}</b> waiting for your approval</>
+          ) : sp.sent ? (
+            <><b>Sent for approval.</b> An admin or manager will review it{waiting > 1 ? `, with your ${waiting - 1} other ${waiting === 2 ? "request" : "requests"}` : ""}.</>
+          ) : (
+            <><b>{waiting} {waiting === 1 ? "request" : "requests"}</b> waiting for approval</>
+          )}
+        </span>
+        <span className="text-sm font-semibold underline underline-offset-4">{manages ? "Review" : "View"}</span>
+      </Link>
+    ) : null;
 
   return (
     <>
       <PageHeader
-        title={group.name}
+        title={group.icon ? `${group.icon} ${group.name}` : group.name}
         back="/groups"
         subtitle={`${activeCount} ${activeCount === 1 ? "person" : "people"}`}
         right={
           <div className="flex items-center gap-2">
             <DesktopAction href={`/groups/${id}/expenses/new`}>Add expense</DesktopAction>
-            <GroupMenu id={id} repeating={data.repeatingCount} isAdmin={me.role === "admin"} />
+            <GroupMenu id={id} repeating={data.repeatingCount} isAdmin={me.role === "admin"} waiting={waiting} manages={manages} />
           </div>
         }
         wide
       />
       {isNew ? (
         <main className="mx-auto max-w-2xl px-4 pb-32 pt-6 sm:px-6">
+          {notice}
           <GettingStarted id={id} alone={activeCount < 2} />
         </main>
       ) : (
         // Phones: one column with tabs. Desktop: expenses on the left; your balance and who owes whom pinned on the right.
         <main className="mx-auto max-w-2xl px-4 pb-32 pt-5 sm:px-6 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10 lg:pt-8">
+          <div className="lg:col-span-2">{notice}</div>
           <aside className="space-y-6 lg:sticky lg:top-24 lg:order-2">
             <Summary data={data} meId={me.id} id={id} cur={cur} name={name} />
             <div className="hidden lg:block">
@@ -79,9 +107,10 @@ export default async function GroupPage({
 }
 
 /** Everything that isn't daily use lives behind one ⋯ button. */
-function GroupMenu({ id, repeating, isAdmin }: { id: string; repeating: number; isAdmin: boolean }) {
+function GroupMenu({ id, repeating, isAdmin, waiting, manages }: { id: string; repeating: number; isAdmin: boolean; waiting: number; manages: boolean }) {
   const items = [
-    { href: `/groups/${id}/settings`, icon: "👥", label: "People & invite" },
+    { href: `/groups/${id}/settings`, icon: "⚙️", label: "Settings & people" },
+    { href: `/groups/${id}/approvals`, icon: "✅", label: `${manages ? "Approvals" : "My requests"}${waiting ? ` (${waiting})` : ""}` },
     { href: `/groups/${id}/recurring`, icon: "🔁", label: `Repeating bills${repeating ? ` (${repeating})` : ""}` },
     { href: `/groups/${id}/report`, icon: "📊", label: "Monthly report" },
     { href: `/groups/${id}/activity`, icon: "🕘", label: "Change history" },

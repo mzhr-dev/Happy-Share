@@ -25,6 +25,7 @@ export function ExpenseForm({
   meId,
   expenseId = null,
   initial,
+  approval = false,
 }: {
   groupId: string;
   currency: string;
@@ -32,6 +33,7 @@ export function ExpenseForm({
   meId: string;
   expenseId?: string | null;
   initial?: ExpenseInput;
+  approval?: boolean; // a member in a group that approves changes: this sends a request
 }) {
   const today = new Date().toISOString().slice(0, 10);
   const symbol = CURRENCIES[currency]?.symbol ?? currency;
@@ -334,7 +336,7 @@ export function ExpenseForm({
       <FormError error={error} />
       <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-paper via-paper to-transparent px-4 pb-5 pt-6">
         <button type="submit" disabled={pending} className="btn-primary w-full py-4 text-[17px] shadow-[0_8px_24px_rgb(16_138_0/0.3)]">
-          {pending ? "Saving…" : expenseId ? "Save changes" : "Save expense"}
+          {pending ? (approval ? "Sending…" : "Saving…") : approval ? "Send for approval" : expenseId ? "Save changes" : "Save expense"}
         </button>
       </div>
     </form>

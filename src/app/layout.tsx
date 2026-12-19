@@ -1,6 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, Spline_Sans_Mono } from "next/font/google";
+import { AppLock } from "@/components/app-lock";
 import { NativeFeel } from "@/components/native-feel";
 import "./globals.css";
 
@@ -76,6 +77,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </head>
         <body className={`${body.variable} ${receipt.variable} min-h-dvh antialiased`}>
           <NativeFeel />
+          <AppLock />
           {children}
         </body>
       </html>

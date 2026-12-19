@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireMembership, logActivity } from "@/lib/access";
+import { needsApproval } from "@/lib/roles";
 import { db } from "@/lib/db";
 import type { BillPayer, BillSplit } from "@/lib/recurring";
 import { firstDueFrom, type Frequency } from "@/lib/schedule";
@@ -9,7 +10,8 @@ import { firstDueFrom, type Frequency } from "@/lib/schedule";
 type Result = { error?: string } | undefined;
 
 export async function pauseRecurringBill(groupId: string, billId: string): Promise<Result> {
-  const { user } = await requireMembership(groupId);
+  const { user, member, group } = await requireMembership(groupId);
+  if (needsApproval(group, member.role)) return { error: "In this group, only an admin or manager can change repeating bills." };
   const bill = await db.recurringBill.findFirst({ where: { id: billId, groupId } });
   if (!bill) return { error: "This repeating bill no longer exists." };
   await db.recurringBill.update({ where: { id: billId }, data: { active: false } });
@@ -18,7 +20,8 @@ export async function pauseRecurringBill(groupId: string, billId: string): Promi
 }
 
 export async function resumeRecurringBill(groupId: string, billId: string): Promise<Result> {
-  const { user } = await requireMembership(groupId);
+  const { user, member, group } = await requireMembership(groupId);
+  if (needsApproval(group, member.role)) return { error: "In this group, only an admin or manager can change repeating bills." };
   const bill = await db.recurringBill.findFirst({ where: { id: billId, groupId } });
   if (!bill) return { error: "This repeating bill no longer exists." };
   const ids = [...new Set([...(bill.payers as BillPayer[]), ...(bill.splits as BillSplit[])].map((x) => x.memberId))];
@@ -34,7 +37,8 @@ export async function resumeRecurringBill(groupId: string, billId: string): Prom
 
 /** Stops future copies. Expenses already added stay. */
 export async function stopRecurringBill(groupId: string, billId: string): Promise<Result> {
-  const { user } = await requireMembership(groupId);
+  const { user, member, group } = await requireMembership(groupId);
+  if (needsApproval(group, member.role)) return { error: "In this group, only an admin or manager can change repeating bills." };
   const bill = await db.recurringBill.findFirst({ where: { id: billId, groupId } });
   if (!bill) return;
   await db.recurringBill.delete({ where: { id: billId } });

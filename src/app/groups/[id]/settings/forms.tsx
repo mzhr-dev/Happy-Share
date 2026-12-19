@@ -1,13 +1,16 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { addMember, removeMember, renameMember, resetInviteLink, updateGroup } from "@/app/actions/groups";
+import { useActionState, useState, useTransition } from "react";
+import { addMember, removeMember, renameMember, resetInviteLink, setRole, updateGroup } from "@/app/actions/groups";
 import { ConfirmButton } from "@/components/confirm-button";
 import { FormError, SubmitButton } from "@/components/form-bits";
 import { Avatar, Balance } from "@/components/ui";
+import { IconPicker } from "@/components/icon-picker";
 import { CURRENCIES } from "@/lib/money";
+import { ROLES, roleLabel } from "@/lib/roles";
+import { haptic } from "@/lib/haptics";
 
-export function InviteBox({ groupId, url, groupName, isAdmin }: { groupId: string; url: string; groupName: string; isAdmin: boolean }) {
+export function InviteBox({ groupId, url, groupName, canReset }: { groupId: string; url: string; groupName: string; canReset: boolean }) {
   const [copied, setCopied] = useState(false);
   const message = `Join our group "${groupName}" on Paynest to track shared expenses: ${url}`;
   return (
@@ -30,7 +33,7 @@ export function InviteBox({ groupId, url, groupName, isAdmin }: { groupId: strin
       <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="btn w-full bg-[#25D366] text-white hover:brightness-95">
         Share on WhatsApp
       </a>
-      {isAdmin && (
+      {canReset && (
         <ConfirmButton
           action={resetInviteLink.bind(null, groupId)}
           message="Make a new link? The old link will stop working."
@@ -53,6 +56,7 @@ export function MemberRow({
   isMe,
   canEdit,
   canRemove,
+  canSetRole,
 }: {
   groupId: string;
   member: { id: string; name: string; role: string; hasAccount: boolean };
@@ -61,8 +65,11 @@ export function MemberRow({
   isMe: boolean;
   canEdit: boolean;
   canRemove: boolean;
+  canSetRole: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const [roleError, setRoleError] = useState("");
+  const [rolePending, startRole] = useTransition();
   const [state, action] = useActionState(async (prev: { error?: string } | undefined, fd: FormData) => {
     const res = await renameMember(groupId, member.id, prev, fd);
     if (!res?.error) setEditing(false);
@@ -92,10 +99,33 @@ export function MemberRow({
               <Balance amount={balance} currency={currency} className="shrink-0 text-sm" />
             </div>
             <div className="flex flex-wrap items-center gap-x-1 text-xs text-slate-500">
-              <span className="mr-auto whitespace-nowrap">
-                {member.role === "admin" ? "Admin, " : ""}
-                {member.hasAccount ? (member.role === "admin" ? "joined" : "Joined") : member.role === "admin" ? "not joined yet" : "Not joined yet"}
+              <span className="mr-auto flex items-center gap-1.5 whitespace-nowrap">
+                {member.role !== "member" && (
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${member.role === "admin" ? "bg-credit-100 text-credit-800" : "bg-sky-100 text-sky-800"}`}>
+                    {roleLabel(member.role)}
+                  </span>
+                )}
+                {member.hasAccount ? "Joined" : "Not joined yet"}
               </span>
+              {canSetRole && (
+                <select
+                  aria-label={`Role for ${member.name}`}
+                  value={member.role}
+                  disabled={rolePending}
+                  onChange={(e) => {
+                    const role = e.target.value;
+                    setRoleError("");
+                    startRole(async () => {
+                      const res = await setRole(groupId, member.id, role);
+                      if (res?.error) setRoleError(res.error);
+                      else haptic();
+                    });
+                  }}
+                  className="rounded-lg border border-slate-300 bg-sheet py-1.5 pl-2 pr-1 text-sm font-medium text-ink"
+                >
+                  {ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                </select>
+              )}
               {canEdit && (
                 <button type="button" className="rounded-lg px-2.5 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100" onClick={() => setEditing(true)}>
                   Rename
@@ -111,6 +141,7 @@ export function MemberRow({
                 </ConfirmButton>
               )}
             </div>
+            {roleError && <p role="alert" className="mt-1 text-xs text-debit-700">{roleError}</p>}
           </div>
         </div>
       )}
@@ -136,13 +167,32 @@ export function AddMemberForm({ groupId }: { groupId: string }) {
   );
 }
 
-export function GroupSettingsForm({ groupId, name, currency }: { groupId: string; name: string; currency: string }) {
+export function GroupSettingsForm({
+  groupId,
+  name,
+  currency,
+  icon,
+  requireApproval,
+  membersCanAddPeople,
+}: {
+  groupId: string;
+  name: string;
+  currency: string;
+  icon: string;
+  requireApproval: boolean;
+  membersCanAddPeople: boolean;
+}) {
   const [state, action] = useActionState(updateGroup.bind(null, groupId), undefined);
+  const [typed, setTyped] = useState(name);
   return (
-    <form action={action} className="card space-y-4 p-4">
+    <form action={action} className="card space-y-5 p-4 sm:p-5">
+      <div>
+        <span className="label">Icon</span>
+        <IconPicker initial={icon} letter={typed} />
+      </div>
       <div>
         <label className="label" htmlFor="gname">Group name</label>
-        <input id="gname" name="name" className="field" defaultValue={name} maxLength={60} required />
+        <input id="gname" name="name" className="field" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={60} required />
       </div>
       <div>
         <label className="label" htmlFor="gcur">Currency</label>
@@ -151,9 +201,41 @@ export function GroupSettingsForm({ groupId, name, currency }: { groupId: string
         </select>
         <p className="mt-1 text-xs text-slate-500">Changing the currency only changes the symbol shown. Amounts are not converted.</p>
       </div>
+      <fieldset className="space-y-1 border-t border-rule pt-4">
+        <legend className="label">Permissions</legend>
+        <Toggle
+          name="requireApproval"
+          defaultChecked={requireApproval}
+          title="Members' changes need approval"
+          hint="When a member adds, edits or deletes an expense or payment, an admin or manager approves it first."
+        />
+        <Toggle
+          name="membersCanAddPeople"
+          defaultChecked={membersCanAddPeople}
+          title="Members can add and invite people"
+          hint="Turn off so only admins and managers can add people or see the invite link."
+        />
+      </fieldset>
       <FormError error={state?.error} />
-      {state && !state.error && <p className="text-sm text-credit-700">Saved ✓</p>}
+      {state && !state.error && <p className="text-sm font-medium text-credit-700">Saved ✓</p>}
       <SubmitButton>Save settings</SubmitButton>
     </form>
+  );
+}
+
+/** A switch that looks like a phone's settings toggle. */
+function Toggle({ name, defaultChecked, title, hint }: { name: string; defaultChecked: boolean; title: string; hint: string }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl py-2.5">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-medium text-ink">{title}</span>
+        <span className="block text-[13px] leading-snug text-slate-500">{hint}</span>
+      </span>
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="peer sr-only" onChange={() => haptic()} />
+      <span
+        aria-hidden="true"
+        className="relative mt-0.5 h-7 w-12 shrink-0 rounded-full bg-slate-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-credit-700 peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-credit-700"
+      />
+    </label>
   );
 }

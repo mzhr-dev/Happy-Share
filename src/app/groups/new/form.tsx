@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { createGroup } from "@/app/actions/groups";
 import { FormError, SubmitButton } from "@/components/form-bits";
+import { IconPicker } from "@/components/icon-picker";
 import { CURRENCIES, currencyForLocale } from "@/lib/money";
 
 export function CreateGroupForm() {
@@ -15,6 +16,10 @@ export function CreateGroupForm() {
       <div>
         <label className="label" htmlFor="name">Name the group</label>
         <input id="name" name="name" className="field" required maxLength={60} placeholder="e.g. Flat 4B, Lisbon Trip, Studio Team" autoFocus />
+      </div>
+      <div>
+        <span className="label">Pick an icon <span className="font-normal text-slate-500">(optional)</span></span>
+        <IconPicker />
       </div>
       <div>
         <label className="label" htmlFor="others">Who else is in it? <span className="font-normal text-slate-500">(optional)</span></label>

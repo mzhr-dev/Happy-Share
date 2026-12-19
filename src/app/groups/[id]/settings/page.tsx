@@ -1,11 +1,14 @@
 import { headers } from "next/headers";
+import { GroupTile } from "@/components/icon-picker";
 import { PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
 import { loadGroupSummary } from "@/lib/group-data";
+import { CURRENCIES } from "@/lib/money";
+import { canActOn, canManage } from "@/lib/roles";
 import { DeleteGroupForm } from "./delete-group";
 import { AddMemberForm, GroupSettingsForm, InviteBox, MemberRow } from "./forms";
 
-export const metadata = { title: "People & settings" };
+export const metadata = { title: "Group settings" };
 
 export default async function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,21 +19,56 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   const inviteUrl = `${proto}://${host}/join/${group.inviteCode}`;
   const isAdmin = me.role === "admin";
+  const manages = canManage(me.role);
+  const canAddPeople = manages || group.membersCanAddPeople;
   const active = data.members
     .filter((m) => m.active)
     .sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id));
 
   return (
     <>
-      <PageHeader title="People & settings" back={`/groups/${id}`} subtitle={group.name} />
-      <main className="mx-auto max-w-2xl space-y-6 px-4 py-4 pb-16">
+      <PageHeader title="Group settings" back={`/groups/${id}`} subtitle={group.name} />
+      <main className="mx-auto max-w-2xl space-y-7 px-4 py-4 pb-16 sm:px-6">
         <section>
-          <h2 className="mb-2 section-title">Invite people</h2>
-          <InviteBox groupId={id} url={inviteUrl} groupName={group.name} isAdmin={isAdmin} />
+          <h2 className="mb-2 section-title">Group</h2>
+          {manages ? (
+            <GroupSettingsForm
+              groupId={id}
+              name={group.name}
+              currency={group.currency}
+              icon={group.icon}
+              requireApproval={group.requireApproval}
+              membersCanAddPeople={group.membersCanAddPeople}
+            />
+          ) : (
+            <div className="card space-y-3 p-4 text-[15px]">
+              <div className="flex items-center gap-3">
+                <GroupTile name={group.name} icon={group.icon} size="sm" />
+                <div>
+                  <div className="font-semibold">{group.name}</div>
+                  <div className="text-sm text-slate-500">{CURRENCIES[group.currency]?.label ?? group.currency}</div>
+                </div>
+              </div>
+              <p className="text-sm text-slate-600">
+                {group.requireApproval ? "Your expenses and payments are sent to an admin or manager for approval." : "Your expenses and payments are added straight away."}{" "}
+                Only an admin or manager can change these settings.
+              </p>
+            </div>
+          )}
         </section>
 
+        {canAddPeople && (
+          <section>
+            <h2 className="mb-2 section-title">Invite people</h2>
+            <InviteBox groupId={id} url={inviteUrl} groupName={group.name} canReset={manages} />
+          </section>
+        )}
+
         <section>
-          <h2 className="mb-2 section-title">People ({active.length})</h2>
+          <h2 className="mb-1 section-title">People ({active.length})</h2>
+          <p className="mb-2 text-sm text-slate-500">
+            {isAdmin ? "Give someone a role: managers can run the group with you. People need to join with the invite link first." : "Admins and managers run the group and approve changes."}
+          </p>
           <ul className="card divide-y divide-slate-100">
             {active.map((m) => (
               <MemberRow
@@ -40,22 +78,16 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
                 balance={data.balances.get(m.id) ?? 0}
                 currency={group.currency}
                 isMe={m.id === me.id}
-                canEdit={isAdmin || m.id === me.id}
-                canRemove={isAdmin && m.id !== me.id}
+                canEdit={m.id === me.id || canActOn(me.role, m.role)}
+                canRemove={m.id !== me.id && canActOn(me.role, m.role)}
+                canSetRole={isAdmin && !!m.userId}
               />
             ))}
           </ul>
-          <div className="mt-3">
-            <AddMemberForm groupId={id} />
-          </div>
-        </section>
-
-        <section>
-          <h2 className="mb-2 section-title">Group settings</h2>
-          {isAdmin ? (
-            <GroupSettingsForm groupId={id} name={group.name} currency={group.currency} />
-          ) : (
-            <p className="card p-4 text-sm text-slate-600">Only the group admin can rename the group or change its currency.</p>
+          {canAddPeople && (
+            <div className="mt-3">
+              <AddMemberForm groupId={id} />
+            </div>
           )}
         </section>
 

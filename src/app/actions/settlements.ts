@@ -2,43 +2,50 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireMembership, logActivity } from "@/lib/access";
+import { logActivity, requireMembership } from "@/lib/access";
 import { db } from "@/lib/db";
-import { formatMoney, toMinor } from "@/lib/money";
 import type { FormState } from "@/lib/form-state";
+import { applyDeletePayment, applyPayment, createRequest, preparePayment } from "@/lib/group-ops";
+import { formatMoney } from "@/lib/money";
+import { needsApproval } from "@/lib/roles";
 
 export async function recordSettlement(groupId: string, _: FormState, formData: FormData): Promise<FormState> {
-  const { user, group } = await requireMembership(groupId);
-  const fromId = String(formData.get("from") ?? "");
-  const toId = String(formData.get("to") ?? "");
-  const amount = toMinor(String(formData.get("amount") ?? ""));
-  const dateStr = String(formData.get("date") ?? "");
-  const note = String(formData.get("note") ?? "").trim().slice(0, 120) || null;
+  const { user, member, group } = await requireMembership(groupId);
+  const field = (k: string) => String(formData.get(k) ?? "");
+  const res = await preparePayment(groupId, { from: field("from"), to: field("to"), amount: field("amount"), date: field("date"), note: field("note") });
+  if ("error" in res) return res;
+  const p = res.prep;
+  const money = formatMoney(p.amount, group.currency);
 
-  if (!fromId || !toId) return { error: "Pick who paid and who received." };
-  if (fromId === toId) return { error: "The payer and receiver must be different people." };
-  if (amount === null || amount <= 0) return { error: "Enter a valid amount." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return { error: "Pick a date." };
+  if (needsApproval(group, member.role)) {
+    await createRequest(groupId, member.id, { kind: "payment.create", payload: { input: p.input }, summary: `${p.fromName} paid ${p.toName} ${money}`, amount: p.amount });
+    await logActivity(groupId, user, `asked to record that ${p.fromName} paid ${p.toName} ${money}, waiting for approval`);
+    revalidatePath(`/groups/${groupId}`, "layout");
+    redirect(`/groups/${groupId}?sent=1`);
+  }
 
-  const people = await db.member.findMany({ where: { groupId, id: { in: [fromId, toId] }, active: true } });
-  if (people.length !== 2) return { error: "Both people must be in the group." };
-  const name = (id: string) => people.find((p) => p.id === id)!.name;
-
-  await db.settlement.create({
-    data: { groupId, fromMemberId: fromId, toMemberId: toId, amount, date: new Date(`${dateStr}T12:00:00Z`), note, createdById: user.id },
-  });
-  await logActivity(groupId, user, `recorded that ${name(fromId)} paid ${name(toId)} ${formatMoney(amount, group.currency)}`);
+  const done = await applyPayment(groupId, group.currency, p, user.id);
+  await logActivity(groupId, user, done.message);
   revalidatePath(`/groups/${groupId}`, "layout");
   redirect(`/groups/${groupId}`);
 }
 
 export async function deleteSettlement(groupId: string, settlementId: string) {
-  const { user, group } = await requireMembership(groupId);
-  const s = await db.settlement.findFirst({ where: { id: settlementId, groupId }, include: { from: true, to: true } });
-  if (s) {
-    await db.settlement.delete({ where: { id: s.id } });
-    await logActivity(groupId, user, `deleted the payment ${s.from.name} → ${s.to.name} (${formatMoney(s.amount, group.currency)})`);
+  const { user, member, group } = await requireMembership(groupId);
+
+  if (needsApproval(group, member.role)) {
+    const s = await db.settlement.findFirst({ where: { id: settlementId, groupId }, include: { from: true, to: true } });
+    if (s) {
+      const money = formatMoney(s.amount, group.currency);
+      await createRequest(groupId, member.id, { kind: "payment.delete", targetId: s.id, payload: {}, summary: `Delete the payment ${s.from.name} → ${s.to.name} (${money})`, amount: s.amount });
+      await logActivity(groupId, user, `asked to delete the payment ${s.from.name} → ${s.to.name} (${money}), waiting for approval`);
+    }
+    revalidatePath(`/groups/${groupId}`, "layout");
+    redirect(`/groups/${groupId}?sent=1`);
   }
+
+  const done = await applyDeletePayment(groupId, group.currency, settlementId);
+  if (!("error" in done)) await logActivity(groupId, user, done.message);
   revalidatePath(`/groups/${groupId}`, "layout");
   redirect(`/groups/${groupId}`);
 }

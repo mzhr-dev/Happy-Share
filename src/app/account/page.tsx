@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { SampleDataButton } from "@/components/sample-data-button";
 import { DeleteAccountForm } from "./delete-form";
+import { LockSetting } from "./lock-setting";
 import { ThemePicker } from "./theme-picker";
 
 export const metadata = { title: "Your account" };
@@ -27,10 +28,15 @@ export default async function AccountPage() {
         </section>
 
         <section className="card p-5">
+          <h2 className="mb-3 text-lg font-semibold">App lock</h2>
+          <LockSetting />
+        </section>
+
+        <section className="card p-5">
           <h2 className="text-lg font-semibold">Sample data</h2>
           <p className="mb-4 mt-1 text-sm text-slate-600">
             Adds two groups with made-up people, expenses, payments and repeating bills, so you can try every part of
-            Paynest. Delete them any time from each group&apos;s People &amp; settings page.
+            Paynest. Delete them any time from each group&apos;s settings page.
           </p>
           <SampleDataButton />
         </section>

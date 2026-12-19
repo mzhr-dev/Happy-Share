@@ -30,7 +30,7 @@ export default function PrivacyPage() {
 
       <h2>Who can see your information</h2>
       <p>
-        People in a group can see that group&apos;s expenses, payments and member names. Nobody outside a group can see it. Your loans are private: only you can see them.
+        People in a group can see that group&apos;s expenses, payments and member names. Nobody outside a group can see it. Your loans are private: only you can see them. If you turn on the fingerprint lock, your fingerprint or face never leaves your phone; Paynest only keeps a note on that phone that the lock is on.
         Anyone with a group&apos;s invite link can join that group, so share the link only with people you trust.
       </p>
 

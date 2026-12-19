@@ -11,12 +11,14 @@ export function SettleForm({
   meId,
   currency,
   defaults,
+  approval = false,
 }: {
   groupId: string;
   people: { id: string; name: string }[];
   meId: string;
   currency: string;
   defaults: { from: string; to: string; amount: string };
+  approval?: boolean;
 }) {
   const [state, action] = useActionState(recordSettlement.bind(null, groupId), undefined);
   const label = (p: { id: string; name: string }) => (p.id === meId ? `${p.name} (you)` : p.name);
@@ -52,7 +54,7 @@ export function SettleForm({
         <input id="note" name="note" className="field" maxLength={120} placeholder="e.g. bank transfer" />
       </div>
       <FormError error={state?.error} />
-      <SubmitButton>Save payment</SubmitButton>
+      <SubmitButton pendingText={approval ? "Sending…" : "Saving…"}>{approval ? "Send for approval" : "Save payment"}</SubmitButton>
     </form>
   );
 }

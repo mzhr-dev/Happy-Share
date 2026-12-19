@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { memberBalance } from "@/lib/group-data";
 import { CURRENCIES } from "@/lib/money";
 import type { FormState } from "@/lib/form-state";
+import { canActOn, canManage, ROLES, type Role } from "@/lib/roles";
 
 const newInviteCode = () => randomBytes(6).toString("base64url");
 const nameField = z.string().trim().min(1, "Please enter a name.").max(60, "Name is too long.");
@@ -38,6 +39,7 @@ export async function createGroup(_: FormState, formData: FormData): Promise<For
     data: {
       name: parsed.data.name,
       currency: parsed.data.currency,
+      icon: String(formData.get("icon") ?? "").slice(0, 16),
       inviteCode: newInviteCode(),
       members: {
         create: [
@@ -52,20 +54,33 @@ export async function createGroup(_: FormState, formData: FormData): Promise<For
 }
 
 export async function updateGroup(groupId: string, _: FormState, formData: FormData): Promise<FormState> {
-  const { user, member } = await requireMembership(groupId);
-  if (member.role !== "admin") return { error: "Only a group admin can change these settings." };
+  const { user, member, group } = await requireMembership(groupId);
+  if (!canManage(member.role)) return { error: "Only an admin or manager can change these settings." };
   const parsed = z
-    .object({ name: nameField, currency: currencyField })
-    .safeParse({ name: formData.get("name"), currency: formData.get("currency") });
+    .object({ name: nameField, currency: currencyField, icon: z.string().max(16) })
+    .safeParse({ name: formData.get("name"), currency: formData.get("currency"), icon: String(formData.get("icon") ?? "") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  await db.group.update({ where: { id: groupId }, data: parsed.data });
-  await logActivity(groupId, user, `updated group settings (name "${parsed.data.name}", currency ${parsed.data.currency})`);
+  const data = {
+    ...parsed.data,
+    requireApproval: formData.get("requireApproval") === "on",
+    membersCanAddPeople: formData.get("membersCanAddPeople") === "on",
+  };
+  await db.group.update({ where: { id: groupId }, data });
+  const changes = [
+    data.name !== group.name && `name "${data.name}"`,
+    data.currency !== group.currency && `currency ${data.currency}`,
+    data.icon !== group.icon && "icon",
+    data.requireApproval !== group.requireApproval && (data.requireApproval ? "members' changes now need approval" : "members' changes no longer need approval"),
+    data.membersCanAddPeople !== group.membersCanAddPeople && (data.membersCanAddPeople ? "members can add people" : "only admins and managers add people"),
+  ].filter(Boolean);
+  if (changes.length) await logActivity(groupId, user, `updated group settings (${changes.join(", ")})`);
   revalidatePath(`/groups/${groupId}`, "layout");
   return {};
 }
 
 export async function addMember(groupId: string, _: FormState, formData: FormData): Promise<FormState> {
-  const { user } = await requireMembership(groupId);
+  const { user, member: me, group } = await requireMembership(groupId);
+  if (!group.membersCanAddPeople && !canManage(me.role)) return { error: "Only an admin or manager can add people to this group." };
   const parsed = nameField.safeParse(formData.get("name"));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const count = await db.member.count({ where: { groupId, active: true } });
@@ -80,7 +95,7 @@ export async function renameMember(groupId: string, memberId: string, _: FormSta
   const { user, member: me } = await requireMembership(groupId);
   const target = await db.member.findFirst({ where: { id: memberId, groupId } });
   if (!target) return { error: "Member not found." };
-  if (me.role !== "admin" && target.id !== me.id) return { error: "Only an admin can rename other people." };
+  if (target.id !== me.id && !canActOn(me.role, target.role)) return { error: "You can't rename this person." };
   const parsed = nameField.safeParse(formData.get("name"));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   await db.member.update({ where: { id: memberId }, data: { name: parsed.data } });
@@ -91,9 +106,9 @@ export async function renameMember(groupId: string, memberId: string, _: FormSta
 
 export async function removeMember(groupId: string, memberId: string): Promise<FormState> {
   const { user, member: me } = await requireMembership(groupId);
-  if (me.role !== "admin") return { error: "Only a group admin can remove people." };
   const target = await db.member.findFirst({ where: { id: memberId, groupId, active: true } });
   if (!target) return { error: "Member not found." };
+  if (!canActOn(me.role, target.role)) return { error: "You can't remove this person." };
   if (target.id === me.id) return { error: "You can't remove yourself." };
   const balance = await memberBalance(groupId, memberId);
   if (balance !== 0) return { error: `${target.name} still owes or is owed money. Settle up first.` };
@@ -113,9 +128,28 @@ export async function removeMember(groupId: string, memberId: string): Promise<F
 
 export async function resetInviteLink(groupId: string): Promise<FormState> {
   const { user, member } = await requireMembership(groupId);
-  if (member.role !== "admin") return { error: "Only a group admin can reset the invite link." };
+  if (!canManage(member.role)) return { error: "Only an admin or manager can reset the invite link." };
   await db.group.update({ where: { id: groupId }, data: { inviteCode: newInviteCode() } });
   await logActivity(groupId, user, "reset the invite link");
+  revalidatePath(`/groups/${groupId}`, "layout");
+  return {};
+}
+
+/** Admins give people a role. A group always keeps at least one admin. */
+export async function setRole(groupId: string, memberId: string, role: string): Promise<FormState> {
+  const { user, member: me } = await requireMembership(groupId);
+  if (me.role !== "admin") return { error: "Only an admin can change roles." };
+  if (!ROLES.some((r) => r.key === role)) return { error: "Pick a role." };
+  const target = await db.member.findFirst({ where: { id: memberId, groupId, active: true } });
+  if (!target) return { error: "Member not found." };
+  if (role !== "member" && !target.userId) return { error: `${target.name} needs to join with the invite link before they can get this role.` };
+  if (target.role === "admin" && role !== "admin") {
+    const admins = await db.member.count({ where: { groupId, active: true, role: "admin" } });
+    if (admins <= 1) return { error: "A group needs at least one admin. Make someone else admin first." };
+  }
+  if (target.role === role) return {};
+  await db.member.update({ where: { id: memberId }, data: { role: role as Role } });
+  await logActivity(groupId, user, `made ${target.name} ${role === "admin" ? "an admin" : role === "manager" ? "a manager" : "a member"}`);
   revalidatePath(`/groups/${groupId}`, "layout");
   return {};
 }
