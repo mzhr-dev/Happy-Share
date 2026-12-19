@@ -98,15 +98,14 @@ export function EmptyState({ icon, title, children }: { icon: string; title: str
   );
 }
 
-/** The Paynest mark: a coin resting in a nest, white on a green square. */
+/** The Paynest mark: a coin resting in a nest, in green (no box behind it). */
 export function Logo({ className = "", wordClassName = "" }: { className?: string; wordClassName?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 font-semibold tracking-tight text-ink ${className}`}>
-      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="15" fill="#108a00" />
+      <svg width="32" height="22" viewBox="7 16 50 34" aria-hidden="true" className="shrink-0 text-credit-700 dark:text-credit-600">
         <g transform="translate(0 -4)">
-          <path d="M11 27a21 21 0 0 0 42 0" fill="none" stroke="#fff" strokeWidth="6.5" strokeLinecap="round" />
-          <circle cx="32" cy="32.5" r="8.5" fill="#fff" />
+          <path d="M11 27a21 21 0 0 0 42 0" fill="none" stroke="currentColor" strokeWidth="6.5" strokeLinecap="round" />
+          <circle cx="32" cy="32.5" r="8.5" fill="currentColor" />
         </g>
       </svg>
       <span className={wordClassName}>Paynest</span>
