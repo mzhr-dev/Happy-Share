@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
-import { loadGroupData } from "@/lib/group-data";
+import { loadGroupSummary } from "@/lib/group-data";
 import { AddMemberForm, GroupSettingsForm, InviteBox, MemberRow } from "./forms";
 
 export const metadata = { title: "People & settings" };
@@ -9,7 +9,7 @@ export const metadata = { title: "People & settings" };
 export default async function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { member: me, group } = await requireMembership(id);
-  const data = await loadGroupData(id);
+  const data = await loadGroupSummary(id);
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");

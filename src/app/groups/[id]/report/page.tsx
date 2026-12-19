@@ -2,7 +2,8 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
-import { loadGroupData } from "@/lib/group-data";
+import { db } from "@/lib/db";
+import { loadGroupSummary } from "@/lib/group-data";
 import { formatMoney } from "@/lib/money";
 import { buildMonthReport, monthKey, monthLabel, parseMonth, reportText, shiftMonth } from "@/lib/report";
 import { ShareReport } from "./share";
@@ -18,15 +19,23 @@ export default async function ReportPage({
 }) {
   const { id } = await params;
   const { member: me, group } = await requireMembership(id);
-  const data = await loadGroupData(id);
   const thisMonth = monthKey(new Date());
   const requested = parseMonth((await searchParams).month);
   const month = requested && requested <= thisMonth ? requested : thisMonth;
+  // Only this month's rows are loaded; balances come from the database totals.
+  const start = new Date(`${month}-01T00:00:00Z`);
+  const end = new Date(`${shiftMonth(month, 1)}-01T00:00:00Z`);
+  const inMonth = { groupId: id, date: { gte: start, lt: end } };
+  const [data, expenses, settlements] = await Promise.all([
+    loadGroupSummary(id),
+    db.expense.findMany({ where: inMonth, include: { payers: true, splits: true } }),
+    db.settlement.findMany({ where: inMonth, select: { date: true, amount: true } }),
+  ]);
   const cur = group.currency;
   const m = (n: number) => formatMoney(n, cur);
   const name = (mid: string) => (mid === me.id ? "You" : data.nameOf.get(mid) ?? "Someone");
 
-  const r = buildMonthReport(month, data.members.map((x) => x.id), data.expenses, data.settlements);
+  const r = buildMonthReport(month, data.members.map((x) => x.id), expenses, settlements);
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? "https";

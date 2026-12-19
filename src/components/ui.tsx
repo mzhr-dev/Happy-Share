@@ -96,3 +96,37 @@ export function Logo({ className = "" }: { className?: string }) {
     </span>
   );
 }
+
+/** Grey placeholder blocks shown while a page loads (see the loading.tsx files). */
+export function Skeleton({ variant = "page" }: { variant?: "page" | "group" | "list" }) {
+  const bar = "animate-pulse rounded-md bg-slate-200/80";
+  return (
+    <div aria-busy="true" aria-label="Loading">
+      <div className="sticky top-0 z-20 border-b border-slate-200/70 bg-paper/90">
+        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3.5">
+          <div className={`${bar} h-6 w-6 rounded-full`} />
+          <div className="flex-1 space-y-1.5">
+            <div className={`${bar} h-4 w-40`} />
+            <div className={`${bar} h-3 w-24`} />
+          </div>
+        </div>
+      </div>
+      <div className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+        {variant === "group" && <div className="h-32 animate-pulse rounded-[18px] bg-slate-300/70" />}
+        {variant !== "page" && <div className={`${bar} h-10 w-full rounded-xl`} />}
+        <div className="card divide-y divide-slate-100">
+          {Array.from({ length: variant === "page" ? 3 : 5 }, (_, i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+              <div className={`${bar} h-9 w-9 rounded-full`} />
+              <div className="flex-1 space-y-1.5">
+                <div className={`${bar} h-3.5 w-2/3`} />
+                <div className={`${bar} h-3 w-1/3`} />
+              </div>
+              <div className={`${bar} h-4 w-14`} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

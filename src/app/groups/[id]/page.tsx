@@ -4,7 +4,7 @@ import { Avatar, Balance, EmptyState, PageHeader } from "@/components/ui";
 import { ConfirmButton } from "@/components/confirm-button";
 import { requireMembership } from "@/lib/access";
 import { categoryOf } from "@/lib/categories";
-import { loadGroupData } from "@/lib/group-data";
+import { loadGroupPage } from "@/lib/group-data";
 import { formatMoney, toMajorString } from "@/lib/money";
 
 type Tab = "expenses" | "balances" | "payments";
@@ -19,13 +19,14 @@ export default async function GroupPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; show?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
   const tab: Tab = sp.tab === "balances" || sp.tab === "payments" ? sp.tab : "expenses";
   const { member: me, group } = await requireMembership(id);
-  const data = await loadGroupData(id);
+  const limit = Math.min(Math.max(Number(sp.show) || 30, 30), 1000);
+  const data = await loadGroupPage(id, limit);
   const cur = group.currency;
   const myBalance = data.balances.get(me.id) ?? 0;
   const name = (mid: string) => (mid === me.id ? "You" : data.nameOf.get(mid) ?? "Someone");
@@ -84,7 +85,12 @@ export default async function GroupPage({
             data.expenses.length === 0 ? (
               <EmptyState icon="🧾" title="No expenses yet">Tap “Add expense” when someone pays for something shared.</EmptyState>
             ) : (
-              <ExpenseList data={data} meId={me.id} groupId={id} cur={cur} />
+              <>
+                <ExpenseList data={data} meId={me.id} groupId={id} cur={cur} />
+                {data.hasMore && (
+                  <Link href={`/groups/${id}?show=${limit + 50}`} scroll={false} className="btn-secondary mt-4 w-full">Show older</Link>
+                )}
+              </>
             )
           )}
 
@@ -211,7 +217,7 @@ function ExpenseList({
   groupId,
   cur,
 }: {
-  data: Awaited<ReturnType<typeof loadGroupData>>;
+  data: Awaited<ReturnType<typeof loadGroupPage>>;
   meId: string;
   groupId: string;
   cur: string;

@@ -58,3 +58,18 @@ export function simplifyDebts(balances: Map<string, number>): Transfer[] {
   }
   return out;
 }
+
+/** What the database adds up per member (see memberTotals): all in paisa, old fund expenses left out. */
+export type MemberTotals = {
+  paid: Map<string, number>;
+  share: Map<string, number>;
+  sent: Map<string, number>;
+  received: Map<string, number>;
+};
+
+/** The same balance as computeBalances, from per-member totals instead of every expense. */
+export function balancesFromTotals(memberIds: string[], t: MemberTotals): Map<string, number> {
+  const ids = new Set([...memberIds, ...t.paid.keys(), ...t.share.keys(), ...t.sent.keys(), ...t.received.keys()]);
+  const g = (m: Map<string, number>, id: string) => m.get(id) ?? 0;
+  return new Map([...ids].map((id) => [id, g(t.paid, id) - g(t.share, id) + g(t.sent, id) - g(t.received, id)]));
+}

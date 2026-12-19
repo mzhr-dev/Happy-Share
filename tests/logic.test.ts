@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allocate, computeSplit } from "../src/lib/split";
-import { computeBalances, simplifyDebts } from "../src/lib/balances";
+import { balancesFromTotals, computeBalances, simplifyDebts } from "../src/lib/balances";
 import { formatMoney, toMinor, toMajorString } from "../src/lib/money";
 import { atNoonUTC, firstDueFrom, isDue, nextOccurrence } from "../src/lib/schedule";
 import { buildMonthReport, parseMonth, reportText, shiftMonth } from "../src/lib/report";
@@ -169,5 +169,30 @@ describe("monthly report", () => {
     expect(text).toContain("• Ali: Rs 18,000 (paid Rs 30,000)");
     expect(text).toContain("Bilal → Ali: Rs 15,000");
     expect(text).not.toContain("Fund");
+  });
+});
+
+describe("balances from database totals", () => {
+  it("match balances worked out from every expense", () => {
+    const ids = ["a", "b", "c"];
+    const expenses = [
+      { payers: [{ memberId: "a", amount: 900 }], splits: [{ memberId: "a", amount: 300 }, { memberId: "b", amount: 300 }, { memberId: "c", amount: 300 }] },
+      { payers: [{ memberId: "b", amount: 400 }, { memberId: "c", amount: 200 }], splits: [{ memberId: "a", amount: 600 }] },
+      { fromFund: true, payers: [], splits: [{ memberId: "c", amount: 999 }] },
+    ];
+    const settlements = [{ fromMemberId: "b", toMemberId: "a", amount: 100 }];
+    const sum = (rows: { memberId: string; amount: number }[]) => {
+      const m = new Map<string, number>();
+      for (const r of rows) m.set(r.memberId, (m.get(r.memberId) ?? 0) + r.amount);
+      return m;
+    };
+    const real = expenses.filter((e) => !e.fromFund);
+    const totals = {
+      paid: sum(real.flatMap((e) => e.payers)),
+      share: sum(real.flatMap((e) => e.splits)),
+      sent: sum(settlements.map((s) => ({ memberId: s.fromMemberId, amount: s.amount }))),
+      received: sum(settlements.map((s) => ({ memberId: s.toMemberId, amount: s.amount }))),
+    };
+    expect(Object.fromEntries(balancesFromTotals(ids, totals))).toEqual(Object.fromEntries(computeBalances(ids, expenses, settlements)));
   });
 });

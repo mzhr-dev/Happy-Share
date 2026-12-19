@@ -2,45 +2,39 @@ import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
 import { Balance, EmptyState, Logo } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { computeBalances } from "@/lib/balances";
+import { balancesFromTotals } from "@/lib/balances";
 import { db } from "@/lib/db";
-import { addDueBills } from "@/lib/recurring";
+import { memberTotals, withDueBills } from "@/lib/group-data";
 import { formatMoney } from "@/lib/money";
 
 export const metadata = { title: "Your groups" };
 
 export default async function GroupsPage() {
   const user = await requireUser();
-  await addDueBills(
-    (await db.member.findMany({ where: { userId: user.id, active: true }, select: { groupId: true } })).map((m) => m.groupId),
-  );
+  // My groups, plus my own totals added up by the database (no need to load every expense).
   const memberships = await db.member.findMany({
     where: { userId: user.id, active: true },
-    include: {
-      group: {
-        include: {
-          members: { select: { id: true, active: true } },
-          expenses: { select: { fromFund: true, payers: true, splits: true } },
-          settlements: true,
-        },
-      },
-    },
+    include: { group: { include: { _count: { select: { members: { where: { active: true } } } } } } },
     orderBy: { createdAt: "desc" },
   });
+  const totals = await withDueBills(
+    memberships.map((m) => m.groupId),
+    () => memberTotals({ memberIds: memberships.map((m) => m.id) }),
+  );
 
   const groups = memberships.map((m) => {
     const g = m.group;
-    const bal = computeBalances(g.members.map((x) => x.id), g.expenses, g.settlements);
-    return { id: g.id, name: g.name, currency: g.currency, people: g.members.filter((x) => x.active).length, mine: bal.get(m.id) ?? 0 };
+    const mine = balancesFromTotals([m.id], totals).get(m.id) ?? 0;
+    return { id: g.id, name: g.name, currency: g.currency, people: g._count.members, mine };
   });
 
   // Totals per currency (groups can use different currencies).
-  const totals = new Map<string, { owed: number; owe: number }>();
+  const sums = new Map<string, { owed: number; owe: number }>();
   for (const g of groups) {
-    const t = totals.get(g.currency) ?? { owed: 0, owe: 0 };
+    const t = sums.get(g.currency) ?? { owed: 0, owe: 0 };
     if (g.mine > 0) t.owed += g.mine;
     else t.owe += -g.mine;
-    totals.set(g.currency, t);
+    sums.set(g.currency, t);
   }
 
   return (
@@ -57,14 +51,14 @@ export default async function GroupsPage() {
 
       {groups.length > 0 && (
         <div className="mt-4 grid grid-cols-2 gap-3">
-          {[...totals].map(([cur, t]) => (
+          {[...sums].map(([cur, t]) => (
             <div key={cur} className="contents">
               <div className="card p-4">
-                <div className="text-xs font-medium text-slate-500">You get back{totals.size > 1 ? ` (${cur})` : ""}</div>
+                <div className="text-xs font-medium text-slate-500">You get back{sums.size > 1 ? ` (${cur})` : ""}</div>
                 <div className={`amount mt-1 text-2xl font-extrabold ${t.owed ? "text-credit-700" : "text-slate-500"}`}>{formatMoney(t.owed, cur)}</div>
               </div>
               <div className="card p-4">
-                <div className="text-xs font-medium text-slate-500">You owe{totals.size > 1 ? ` (${cur})` : ""}</div>
+                <div className="text-xs font-medium text-slate-500">You owe{sums.size > 1 ? ` (${cur})` : ""}</div>
                 <div className={`amount mt-1 text-2xl font-extrabold ${t.owe ? "text-debit-700" : "text-slate-500"}`}>{formatMoney(t.owe, cur)}</div>
               </div>
             </div>

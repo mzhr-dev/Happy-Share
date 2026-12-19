@@ -3,7 +3,8 @@
 // DIRECT_URL:   the direct connection used to create/update tables.
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"] // load related rows in one query instead of several
 }
 
 datasource db {
