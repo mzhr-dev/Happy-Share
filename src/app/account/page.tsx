@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { LockSetting } from "./lock-setting";
+import { PushSetting } from "@/components/notify-ui";
 import { LinkRow, Row, RowGroup } from "./rows";
 import { SignOut } from "./sign-out";
 import { ThemePicker } from "./theme-picker";
@@ -53,6 +54,9 @@ export default async function AccountPage() {
           <Row icon="sun">
             <p className="mb-2 text-[15px] font-medium">Appearance</p>
             <ThemePicker />
+          </Row>
+          <Row icon="bell">
+            <PushSetting />
           </Row>
           <Row icon="finger">
             <LockSetting />

@@ -12,6 +12,7 @@ export const metadata = { title: "Loans" };
 
 export default async function LoansPage() {
   const user = await requireUser();
+  const unread = await db.notification.count({ where: { userId: user.id, readAt: null } });
   // The people, plus what I gave and got per person, added up by the database.
   const [people, sums] = await Promise.all([
     db.loanPerson.findMany({ where: { ownerId: user.id }, orderBy: { createdAt: "desc" } }),
@@ -32,7 +33,7 @@ export default async function LoansPage() {
 
   return (
     <>
-      <HomeHeader userName={user.name} active="loans" />
+      <HomeHeader userName={user.name} active="loans" unread={unread} />
       <SwipeNav left="/groups">
       <main className="mx-auto max-w-5xl px-4 pb-32 pt-8 sm:px-6 lg:pt-12">
         <GetAppBanner />

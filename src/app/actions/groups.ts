@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireMembership, logActivity } from "@/lib/access";
+import { notifyGroup } from "@/lib/notify";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { memberBalance } from "@/lib/group-data";
@@ -149,7 +150,15 @@ export async function setRole(groupId: string, memberId: string, role: string): 
   }
   if (target.role === role) return {};
   await db.member.update({ where: { id: memberId }, data: { role: role as Role } });
-  await logActivity(groupId, user, `made ${target.name} ${role === "admin" ? "an admin" : role === "manager" ? "a manager" : "a member"}`);
+  const roleWords = role === "admin" ? "an admin" : role === "manager" ? "a manager" : "a member";
+  await logActivity(groupId, user, `made ${target.name} ${roleWords}`);
+  if (target.userId)
+    await notifyGroup(groupId, user.id, {
+      kind: "role",
+      only: [target.userId],
+      url: `/groups/${groupId}`,
+      body: () => `${user.name} made you ${roleWords} of this group`,
+    });
   revalidatePath(`/groups/${groupId}`, "layout");
   return {};
 }
@@ -174,12 +183,14 @@ export async function joinGroup(code: string, _: FormState, formData: FormData):
     if (existing) await db.member.delete({ where: { id: existing.id } }).catch(() => {});
     const claimed = await db.member.findUnique({ where: { id: claimId } });
     await logActivity(group.id, user, `joined the group as ${claimed?.name}`);
+    await notifyGroup(group.id, user.id, { kind: "member", url: `/groups/${group.id}`, body: () => `${user.name} joined the group as ${claimed?.name}` });
   } else if (existing) {
     await db.member.update({ where: { id: existing.id }, data: { active: true, name: user.name } });
     await logActivity(group.id, user, "re-joined the group");
   } else {
     await db.member.create({ data: { groupId: group.id, name: user.name, userId: user.id } });
     await logActivity(group.id, user, "joined the group");
+    await notifyGroup(group.id, user.id, { kind: "member", url: `/groups/${group.id}`, body: () => `${user.name} joined the group` });
   }
   redirect(`/groups/${group.id}`);
 }

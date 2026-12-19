@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { BellIcon } from "@/components/notify-ui";
 import { ProfilePhoto } from "@/components/profile-photo";
 import { Logo } from "@/components/ui";
 
 /** Top bar of the two home screens (Groups and Loans), with the switch between them. */
-export function HomeHeader({ userName, active }: { userName: string; active: "groups" | "loans" }) {
+export function HomeHeader({ userName, active, unread = 0 }: { userName: string; active: "groups" | "loans"; unread?: number }) {
   const tabs = [
     { key: "groups", href: "/groups", label: "Groups" },
     { key: "loans", href: "/loans", label: "Loans" },
@@ -32,8 +33,21 @@ export function HomeHeader({ userName, active }: { userName: string; active: "gr
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-3 text-sm text-slate-600">
+        <div className="flex items-center gap-1.5 text-sm text-slate-600 sm:gap-3">
           <span className="hidden md:inline">{userName}</span>
+          <Link
+            href="/notifications"
+            prefetch={false}
+            aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
+            className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink transition hover:bg-slate-100 active:scale-90"
+          >
+            <BellIcon size={22} />
+            {unread > 0 && (
+              <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-debit-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-sheet">
+                {unread > 9 ? "9+" : unread}
+              </span>
+            )}
+          </Link>
           <Link
             href="/account"
             aria-label="Your account"

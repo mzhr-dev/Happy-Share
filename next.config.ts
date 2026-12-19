@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // The notification worker: always check for a newer version.
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
+      {
         source: "/download/:file*.apk",
         headers: [
           { key: "Content-Type", value: "application/vnd.android.package-archive" },

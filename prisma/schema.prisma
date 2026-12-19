@@ -25,6 +25,8 @@ model User {
   createdAt    DateTime @default(now())
   memberships  Member[]
   loanPeople   LoanPerson[]
+  notifications     Notification[]
+  pushSubscriptions PushSubscription[]
 }
 
 model Group {
@@ -44,6 +46,7 @@ model Group {
   recurringBills RecurringBill[]
   fundEntries    FundEntry[]
   changeRequests ChangeRequest[]
+  notifications   Notification[]
 }
 
 // A person inside a group. userId is empty for "name only" members
@@ -241,4 +244,34 @@ model ChangeRequest {
   createdAt   DateTime  @default(now())
 
   @@index([groupId, status, createdAt])
+}
+
+// Something that happened in one of your groups, for the bell and phone notifications.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupId   String?
+  group     Group?    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  kind      String // expense | payment | request | decision | role | member
+  title     String
+  body      String
+  url       String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// One phone or browser that agreed to show notifications for this user.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

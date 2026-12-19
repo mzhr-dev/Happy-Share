@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notifyGroup } from "@/lib/notify";
 import { logActivity, requireMembership } from "@/lib/access";
 import { db } from "@/lib/db";
 import {
@@ -61,6 +62,12 @@ export async function approveRequest(groupId: string, requestId: string): Promis
     return { error: `Can't apply this any more: ${result.error} You can reject it instead.` };
   }
   await logActivity(groupId, user, `approved ${r.member.name}'s request and ${result.message}`);
+  const done = result.message;
+  await notifyGroup(groupId, user.id, {
+    kind: "decision",
+    url: `/groups/${groupId}`,
+    body: (p) => (p.memberId === r.memberId ? `${user.name} approved your request: ${r.summary}` : `${user.name} approved ${r.member.name}'s request and ${done}`),
+  });
   revalidatePath(`/groups/${groupId}`, "layout");
 }
 
@@ -71,6 +78,13 @@ export async function rejectRequest(groupId: string, requestId: string): Promise
   if (!r) return { error: "This request was already handled." };
   await db.changeRequest.update({ where: { id: r.id }, data: { status: "rejected", decidedBy: user.name, decidedAt: new Date() } });
   await logActivity(groupId, user, `rejected ${r.member.name}'s request: ${r.summary}`);
+  if (r.member.userId)
+    await notifyGroup(groupId, user.id, {
+      kind: "decision",
+      only: [r.member.userId],
+      url: `/groups/${groupId}/approvals`,
+      body: () => `${user.name} didn't approve your request: ${r.summary}`,
+    });
   revalidatePath(`/groups/${groupId}`, "layout");
 }
 

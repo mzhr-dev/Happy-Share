@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { notifyGroup } from "@/lib/notify";
 import { logActivity, requireMembership } from "@/lib/access";
 import { db } from "@/lib/db";
 import type { FormState } from "@/lib/form-state";
@@ -20,12 +21,28 @@ export async function recordSettlement(groupId: string, _: FormState, formData: 
   if (needsApproval(group, member.role)) {
     await createRequest(groupId, member.id, { kind: "payment.create", payload: { input: p.input }, summary: `${p.fromName} paid ${p.toName} ${money}`, amount: p.amount });
     await logActivity(groupId, user, `asked to record that ${p.fromName} paid ${p.toName} ${money}, waiting for approval`);
+    await notifyGroup(groupId, user.id, {
+      kind: "request",
+      managersOnly: true,
+      url: `/groups/${groupId}/approvals`,
+      body: () => `${user.name} asks to record that ${p.fromName} paid ${p.toName} ${money}. Tap to review.`,
+    });
     revalidatePath(`/groups/${groupId}`, "layout");
     redirect(`/groups/${groupId}?sent=1`);
   }
 
   const done = await applyPayment(groupId, group.currency, p, user.id);
   await logActivity(groupId, user, done.message);
+  await notifyGroup(groupId, user.id, {
+    kind: "payment",
+    url: `/groups/${groupId}`,
+    body: (r) =>
+      r.memberId === p.to
+        ? `${p.fromName} paid you ${money}${member.id !== p.from ? ` (recorded by ${user.name})` : ""}`
+        : r.memberId === p.from
+          ? `${user.name} recorded that you paid ${p.toName} ${money}`
+          : `${user.name} ${done.message}`,
+  });
   revalidatePath(`/groups/${groupId}`, "layout");
   redirect(`/groups/${groupId}`);
 }
@@ -39,13 +56,22 @@ export async function deleteSettlement(groupId: string, settlementId: string) {
       const money = formatMoney(s.amount, group.currency);
       await createRequest(groupId, member.id, { kind: "payment.delete", targetId: s.id, payload: {}, summary: `Delete the payment ${s.from.name} → ${s.to.name} (${money})`, amount: s.amount });
       await logActivity(groupId, user, `asked to delete the payment ${s.from.name} → ${s.to.name} (${money}), waiting for approval`);
+      await notifyGroup(groupId, user.id, {
+        kind: "request",
+        managersOnly: true,
+        url: `/groups/${groupId}/approvals`,
+        body: () => `${user.name} asks to delete the payment ${s.from.name} → ${s.to.name} (${money}). Tap to review.`,
+      });
     }
     revalidatePath(`/groups/${groupId}`, "layout");
     redirect(`/groups/${groupId}?sent=1`);
   }
 
   const done = await applyDeletePayment(groupId, group.currency, settlementId);
-  if (!("error" in done)) await logActivity(groupId, user, done.message);
+  if (!("error" in done)) {
+    await logActivity(groupId, user, done.message);
+    await notifyGroup(groupId, user.id, { kind: "payment", url: `/groups/${groupId}`, body: () => `${user.name} ${done.message}` });
+  }
   revalidatePath(`/groups/${groupId}`, "layout");
   redirect(`/groups/${groupId}`);
 }
