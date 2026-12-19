@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { markAllRead } from "@/app/actions/notifications";
 import { haptic } from "@/lib/haptics";
 import { inInstalledApp, platform } from "@/lib/platform";
-import { disablePush, enablePush, pushIsOn, pushSupported, refreshPush } from "@/lib/push";
+import { blockedHelp, disablePush, enablePush, pushIsOn, pushSupported, refreshPush } from "@/lib/push";
 
 /** Runs on app pages: keeps this phone's notification sign-up current. */
 export function PushKeeper() {
@@ -23,7 +23,12 @@ export function PushSetting() {
   const [msg, setMsg] = useState("");
   useEffect(() => {
     if (!pushSupported()) setState("unsupported");
-    else pushIsOn().then((on) => setState(on ? "on" : "off"));
+    else {
+      pushIsOn()
+        .then((on) => setState(on ? "on" : "off"))
+        .catch(() => setState("off"));
+      if (Notification.permission === "denied") setMsg(blockedHelp());
+    }
   }, []);
 
   if (state === "loading") return <p className="text-sm text-slate-500">Checking this device…</p>;
@@ -53,7 +58,7 @@ export function PushSetting() {
             setBusy(true);
             setMsg("");
             if (e.target.checked) {
-              const res = await enablePush();
+              const res = await enablePush().catch((err) => ({ error: String(err) }));
               if (res.error) setMsg(res.error);
               else {
                 setState("on");
@@ -61,7 +66,7 @@ export function PushSetting() {
                 setMsg("Notifications are on ✓");
               }
             } else {
-              await disablePush();
+              await disablePush().catch(() => {});
               setState("off");
               setMsg("Notifications are off on this phone");
             }
