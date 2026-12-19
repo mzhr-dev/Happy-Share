@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { UserButton } from "@clerk/nextjs";
+import { BottomAction, HomeHeader } from "@/components/home-nav";
 import { SampleDataButton } from "@/components/sample-data-button";
-import { Balance, EmptyState, Logo } from "@/components/ui";
+import { Balance, EmptyState } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { balancesFromTotals } from "@/lib/balances";
 import { db } from "@/lib/db";
@@ -40,23 +40,7 @@ export default async function GroupsPage() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-rule bg-sheet/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-          <Logo className="text-lg" />
-          <div className="flex items-center gap-3 text-sm text-slate-600">
-            <span className="hidden sm:inline">{user.name}</span>
-            <UserButton>
-              <UserButton.MenuItems>
-                <UserButton.Link
-                  label="Account and privacy"
-                  href="/account"
-                  labelIcon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /></svg>}
-                />
-              </UserButton.MenuItems>
-            </UserButton>
-          </div>
-        </div>
-      </header>
+      <HomeHeader userName={user.name} active="groups" />
 
       <main className="mx-auto max-w-5xl px-4 pb-32 pt-8 sm:px-6 lg:pt-12">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -120,14 +104,7 @@ export default async function GroupsPage() {
         </p>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper/95 to-transparent pb-5 pt-8 lg:inset-x-auto lg:right-8 lg:bottom-8 lg:bg-none lg:p-0">
-        <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:p-0">
-          <Link href="/groups/new" className="btn-primary w-full py-4 text-[17px] shadow-[0_8px_24px_rgb(16_138_0/0.3)] lg:px-7">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            New group
-          </Link>
-        </div>
-      </div>
+      <BottomAction href="/groups/new">New group</BottomAction>
     </>
   );
 }

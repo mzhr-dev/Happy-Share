@@ -24,6 +24,7 @@ model User {
   passwordHash String? // only for accounts made before Clerk; no longer used
   createdAt    DateTime @default(now())
   memberships  Member[]
+  loanPeople   LoanPerson[]
 }
 
 model Group {
@@ -182,4 +183,34 @@ model FundEntry {
 
   @@index([groupId, date])
   @@index([memberId])
+}
+
+// Personal loans, outside any group: people the user lent money to or borrowed
+// from. Only the owner sees them; the other person doesn't need the app.
+model LoanPerson {
+  id        String      @id @default(cuid())
+  ownerId   String
+  owner     User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  currency  String      @default("USD")
+  createdAt DateTime    @default(now())
+  entries   LoanEntry[]
+
+  @@index([ownerId])
+}
+
+// One amount handed over. "gave": money went from the owner to this person
+// (a loan, or paying back). "got": money came from them. Balance = gave - got:
+// above zero they owe the owner, below zero the owner owes them.
+model LoanEntry {
+  id        String     @id @default(cuid())
+  personId  String
+  person    LoanPerson @relation(fields: [personId], references: [id], onDelete: Cascade)
+  type      String // "gave" | "got"
+  amount    Int
+  date      DateTime
+  note      String?
+  createdAt DateTime   @default(now())
+
+  @@index([personId, date])
 }

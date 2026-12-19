@@ -40,6 +40,7 @@ export default async function AccountPage() {
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
             <li>Your login, name and email are deleted for good.</li>
             <li>Groups that only you joined are deleted with all their expenses.</li>
+            <li>Your loans are deleted.</li>
             <li>In groups shared with others, past expenses stay so their balances remain correct. Your name stays on them, no longer linked to you.</li>
           </ul>
           <div className="mt-5">

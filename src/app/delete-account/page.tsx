@@ -26,6 +26,7 @@ export default async function DeleteAccountInfo() {
       <ul>
         <li>Your login, name and email address: deleted straight away.</li>
         <li>Groups that only you joined: deleted with all their expenses, payments and bills.</li>
+        <li>Your loans: every person and amount you added.</li>
       </ul>
 
       <h2>What is kept</h2>

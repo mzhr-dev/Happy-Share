@@ -15,6 +15,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Your account:</strong> your name and email address, and your password or the sign-in service you chose (such as Google). Passwords are handled by our sign-in provider; we never see them.</li>
         <li><strong>What you and your group add:</strong> group names, the names of people in a group, expenses (description, amount, date, category, who paid and who shares it), payments between people, and repeating bills.</li>
+        <li><strong>Your loans:</strong> the names of people you lent money to or borrowed from, and the amounts, dates and notes you add.</li>
         <li><strong>Technical data:</strong> a sign-in cookie that keeps you logged in, and basic server logs (such as time of a request and errors) that our hosting provider keeps for a short time to keep the service running and secure.</li>
       </ul>
       <p>We don&apos;t use advertising, we don&apos;t track you across other apps or websites, and we don&apos;t collect your location, contacts or photos.</p>
@@ -29,7 +30,7 @@ export default function PrivacyPage() {
 
       <h2>Who can see your information</h2>
       <p>
-        People in a group can see that group&apos;s expenses, payments and member names. Nobody outside a group can see it.
+        People in a group can see that group&apos;s expenses, payments and member names. Nobody outside a group can see it. Your loans are private: only you can see them.
         Anyone with a group&apos;s invite link can join that group, so share the link only with people you trust.
       </p>
 
