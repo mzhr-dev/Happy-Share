@@ -13,11 +13,11 @@ export default async function DeleteAccountInfo() {
       <h2>How to delete it</h2>
       <ol>
         <li>Log in to Paynest, in the app or at this website.</li>
-        <li>Tap your picture at the top of your groups, then <strong>Account and privacy</strong>.</li>
-        <li>Under <strong>Delete account</strong>, type DELETE and tap <strong>Delete my account</strong>.</li>
+        <li>Tap your picture at the top of your groups to open <strong>Your account</strong>.</li>
+        <li>Tap <strong>Delete account</strong>, type DELETE and tap <strong>Delete my account</strong>.</li>
       </ol>
       <div className="not-prose pt-2">
-        <Link href={user ? "/account" : "/login?next=/account"} className="btn-primary">
+        <Link href={user ? "/account/delete" : "/login?next=/account/delete"} className="btn-primary">
           {user ? "Go to account settings" : "Log in to delete your account"}
         </Link>
       </div>

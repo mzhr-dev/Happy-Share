@@ -52,7 +52,7 @@ export default function PrivacyPage() {
 
       <h2>Deleting your account</h2>
       <p>
-        In the app, open the menu under your picture and choose <strong>Account and privacy</strong>, then <strong>Delete my account</strong>.
+        In the app, tap your picture to open <strong>Your account</strong>, then tap <strong>Delete account</strong>.
         See <Link href="/delete-account">how to delete your account</Link> for the full steps.
       </p>
 

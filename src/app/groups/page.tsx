@@ -104,7 +104,7 @@ export default async function GroupsPage() {
           </ul>
         )}
         <p className="mt-12 text-center text-sm text-slate-500">
-          <Link href="/account" className="hover:text-ink">Account and privacy</Link>
+          <Link href="/account" className="hover:text-ink">Your account</Link>
         </p>
       </main>
       </SwipeNav>

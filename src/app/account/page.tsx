@@ -1,58 +1,79 @@
 import Link from "next/link";
+import { currentUser } from "@clerk/nextjs/server";
+import { ProfilePhoto } from "@/components/profile-photo";
+import { SampleDataButton } from "@/components/sample-data-button";
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { SampleDataButton } from "@/components/sample-data-button";
-import { DeleteAccountForm } from "./delete-form";
+import { db } from "@/lib/db";
 import { LockSetting } from "./lock-setting";
+import { LinkRow, Row, RowGroup } from "./rows";
+import { SignOut } from "./sign-out";
 import { ThemePicker } from "./theme-picker";
 
 export const metadata = { title: "Your account" };
 
+/** If you changed your name on the profile page, use the new name in Paynest too. */
+async function syncName(user: { id: string; name: string }) {
+  try {
+    const cu = await currentUser();
+    const name = [cu?.firstName, cu?.lastName].filter(Boolean).join(" ").trim();
+    if (name && name !== user.name) {
+      await db.user.update({ where: { id: user.id }, data: { name } });
+      return name;
+    }
+  } catch {
+    // Name stays as it is; nothing for the person to do.
+  }
+  return user.name;
+}
+
 export default async function AccountPage() {
   const user = await requireUser();
+  const name = await syncName(user);
   return (
     <>
       <PageHeader title="Your account" back="/groups" />
-      <main className="mx-auto max-w-2xl space-y-5 px-4 py-6">
-        <section className="card p-5">
-          <p className="font-semibold">{user.name}</p>
-          <p className="text-sm text-slate-600">{user.email}</p>
-          <p className="mt-4 text-sm text-slate-600">
-            Read how Paynest uses your data in the <Link href="/privacy" className="font-semibold text-credit-800 underline">privacy policy</Link>.
-          </p>
-        </section>
+      <main className="mx-auto max-w-2xl space-y-6 px-4 pb-16 pt-6">
+        <Link href="/account/profile" className="card flex items-center gap-4 p-5 transition hover:bg-slate-50 active:bg-slate-100">
+          <ProfilePhoto name={name} size={60} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-xl font-semibold tracking-tight">{name}</span>
+            <span className="block truncate text-sm text-slate-500">{user.email}</span>
+          </span>
+          <span className="shrink-0 rounded-full border border-rule px-3 py-1.5 text-sm font-semibold text-ink">Edit</span>
+        </Link>
 
-        <section className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold">Appearance</h2>
-          <ThemePicker />
-        </section>
+        <RowGroup title="Sign-in">
+          <LinkRow href="/account/profile" icon="person" title="Name, photo and email" hint="How you appear to people in your groups" />
+          <LinkRow href="/account/profile/security" icon="key" title="Password and devices" hint="Change your password, see where you're signed in" />
+        </RowGroup>
 
-        <section className="card p-5">
-          <h2 className="mb-3 text-lg font-semibold">App lock</h2>
-          <LockSetting />
-        </section>
+        <RowGroup title="This phone">
+          <Row icon="sun">
+            <p className="mb-2 text-[15px] font-medium">Appearance</p>
+            <ThemePicker />
+          </Row>
+          <Row icon="finger">
+            <LockSetting />
+          </Row>
+        </RowGroup>
 
-        <section className="card p-5">
-          <h2 className="text-lg font-semibold">Sample data</h2>
-          <p className="mb-4 mt-1 text-sm text-slate-600">
-            Adds two groups with made-up people, expenses, payments and repeating bills, so you can try every part of
-            Paynest. Delete them any time from each group&apos;s settings page.
-          </p>
-          <SampleDataButton />
-        </section>
+        <RowGroup title="Try Paynest">
+          <Row icon="spark">
+            <p className="text-[15px] font-medium">Sample groups</p>
+            <p className="mb-3 text-[13px] leading-snug text-slate-500">
+              Two groups with made-up people and expenses to explore. Delete them any time from each group&apos;s settings.
+            </p>
+            <SampleDataButton />
+          </Row>
+        </RowGroup>
 
-        <section className="card border-debit-200 p-5">
-          <h2 className="text-lg font-semibold">Delete account</h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
-            <li>Your login, name and email are deleted for good.</li>
-            <li>Groups that only you joined are deleted with all their expenses.</li>
-            <li>Your loans are deleted.</li>
-            <li>In groups shared with others, past expenses stay so their balances remain correct. Your name stays on them, no longer linked to you.</li>
-          </ul>
-          <div className="mt-5">
-            <DeleteAccountForm />
-          </div>
-        </section>
+        <RowGroup title="Privacy">
+          <LinkRow href="/privacy" icon="shield" title="Privacy policy" hint="What Paynest keeps and why" />
+          <LinkRow href="/account/delete" icon="trash" title="Delete account" hint="Remove your login and your data" tone="danger" />
+        </RowGroup>
+
+        <SignOut />
       </main>
     </>
   );

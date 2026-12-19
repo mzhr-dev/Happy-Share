@@ -23,6 +23,7 @@ export function NavMotion() {
       el.style.transform = "";
       el.style.transition = "";
       el.style.opacity = "";
+      el.style.willChange = "";
     });
     const html = document.documentElement;
     html.dataset.nav = takeNavDir();

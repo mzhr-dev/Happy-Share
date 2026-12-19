@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { haptic } from "@/lib/haptics";
 import { setNavDir } from "@/lib/nav-dir";
+import { prefetchFull } from "@/lib/prefetch";
+import { slideTo } from "@/lib/slide";
 
 const EDGE = 28; // start the swipe this close to the left edge
 
@@ -20,16 +22,12 @@ export function SwipeBack({ href }: { href: string }) {
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    router.prefetch(href);
+    prefetchFull(router, href);
     let s: { x0: number; y0: number; t0: number; axis: "" | "x" | "y"; dx: number } | null = null;
     const els = () => Array.from(document.querySelectorAll<HTMLElement>("main, [data-slide]"));
     const move = (x: number, animate: boolean) => {
       const w = window.innerWidth;
-      els().forEach((el) => {
-        el.style.transition = animate ? "transform 220ms var(--ease-out-soft), opacity 220ms var(--ease-out-soft)" : "none";
-        el.style.transform = x ? `translate3d(${x}px,0,0)` : "";
-        el.style.opacity = x ? String(1 - Math.min(x / w, 1) * 0.35) : "";
-      });
+      slideTo(els(), x, { animate, width: w });
       const a = arrow.current;
       if (a) {
         const p = Math.min(x / (w * 0.33), 1);
@@ -76,11 +74,9 @@ export function SwipeBack({ href }: { href: string }) {
       const speed = g.dx / Math.max(1, Date.now() - g.t0);
       if (g.dx > w * 0.33 || (g.dx > 40 && speed > 0.45)) {
         haptic();
+        setNavDir("back");
+        router.push(href);
         move(w, true);
-        setTimeout(() => {
-          setNavDir("back");
-          router.push(href);
-        }, 180);
       } else {
         move(0, true);
       }

@@ -296,9 +296,14 @@ html[data-nav="back"] main,
 html[data-nav="right"] main {
   animation: page-from-left 280ms var(--ease-out-soft) backwards;
 }
+/* Swiping between the two home screens: the new one comes in further, like turning a page. */
+@keyframes swipe-from-right { from { opacity: 0; transform: translate3d(30vw, 0, 0); } }
+@keyframes swipe-from-left { from { opacity: 0; transform: translate3d(-30vw, 0, 0); } }
+html[data-nav="left"] main { animation: swipe-from-right 300ms var(--ease-out-soft) backwards; }
+html[data-nav="right"] main { animation: swipe-from-left 300ms var(--ease-out-soft) backwards; }
 @media (max-width: 1023px) {
-  .tab-in-right { animation: page-from-right 240ms var(--ease-out-soft) backwards; }
-  .tab-in-left { animation: page-from-left 240ms var(--ease-out-soft) backwards; }
+  .tab-in-right { animation: swipe-from-right 280ms var(--ease-out-soft) backwards; }
+  .tab-in-left { animation: swipe-from-left 280ms var(--ease-out-soft) backwards; }
 }
 /* Grows at the left edge while you swipe back. */
 .swipe-back-arrow {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { slideTo } from "@/lib/slide";
 import { haptic } from "@/lib/haptics";
 import { useSwipe } from "@/lib/use-swipe";
 
@@ -13,8 +14,7 @@ type Tab = "expenses" | "balances";
  */
 export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expenses: React.ReactNode; balances: React.ReactNode }) {
   const [tab, setTab] = useState<Tab>(initial);
-  const [drag, setDrag] = useState(0);
-  const [settling, setSettling] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
   const [moved, setMoved] = useState(false); // only slide after the first switch, not on page load
   const pick = (t: Tab) => {
     setTab(t);
@@ -30,15 +30,15 @@ export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expen
     onLeft: tab === "expenses" ? () => phone() && (haptic(), pick("balances")) : undefined,
     onRight: tab === "balances" ? () => phone() && (haptic(), pick("expenses")) : undefined,
     onDrag: (dx, switched) => {
+      const els = panel.current ? [panel.current] : [];
       if (!phone()) return;
       if (dx === null) {
-        setSettling(!switched);
-        setDrag(0);
+        // Switched: the new list slides in on its own. Not switched: spring back.
+        slideTo(els, 0, { animate: !switched });
         return;
       }
-      setSettling(false);
       const allowed = (dx < 0 && tab === "expenses") || (dx > 0 && tab === "balances");
-      setDrag(allowed ? dx * 0.4 : dx * 0.1);
+      slideTo(els, allowed ? dx * 0.5 : dx * 0.12, { fade: 0.4 });
     },
   });
   return (
@@ -64,13 +64,7 @@ export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expen
         ))}
       </div>
       <div className="mt-5 min-h-[50vh] touch-pan-y lg:mt-0 lg:min-h-0" role="tabpanel" {...swipe}>
-        <div
-          style={{
-            transform: drag ? `translate3d(${drag}px,0,0)` : undefined,
-            opacity: drag ? 1 - Math.min(Math.abs(drag) / 320, 0.3) : undefined,
-            transition: settling ? "transform 220ms var(--ease-out-soft), opacity 220ms var(--ease-out-soft)" : "none",
-          }}
-        >
+        <div ref={panel}>
           <div className={tab === "expenses" ? (moved ? "tab-in-left" : "") : "hidden lg:block"}>{expenses}</div>
           <div className={tab === "balances" ? (moved ? "tab-in-right lg:hidden" : "lg:hidden") : "hidden"}>{balances}</div>
         </div>

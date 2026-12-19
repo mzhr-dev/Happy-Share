@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { UserButton } from "@clerk/nextjs";
+import { ProfilePhoto } from "@/components/profile-photo";
 import { Logo } from "@/components/ui";
 
 /** Top bar of the two home screens (Groups and Loans), with the switch between them. */
@@ -34,15 +34,13 @@ export function HomeHeader({ userName, active }: { userName: string; active: "gr
         </nav>
         <div className="flex items-center gap-3 text-sm text-slate-600">
           <span className="hidden md:inline">{userName}</span>
-          <UserButton>
-            <UserButton.MenuItems>
-              <UserButton.Link
-                label="Account and privacy"
-                href="/account"
-                labelIcon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /></svg>}
-              />
-            </UserButton.MenuItems>
-          </UserButton>
+          <Link
+            href="/account"
+            aria-label="Your account"
+            className="rounded-full ring-2 ring-transparent ring-offset-2 ring-offset-sheet transition hover:ring-credit-200 active:scale-95"
+          >
+            <ProfilePhoto name={userName} size={36} />
+          </Link>
         </div>
       </div>
     </header>
