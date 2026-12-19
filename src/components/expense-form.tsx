@@ -113,7 +113,7 @@ export function ExpenseForm({
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div className="card space-y-5 p-5">
+      <div className="card space-y-6 p-5 sm:p-6">
         <div>
           <label className="label" htmlFor="description">What was it for?</label>
           <input
@@ -155,8 +155,8 @@ export function ExpenseForm({
                   type="button"
                   onClick={() => setPayer(p.id)}
                   aria-pressed={payer === p.id}
-                  className={`rounded-full border px-4 py-2.5 text-[15px] font-semibold transition ${
-                    payer === p.id ? "border-ink bg-ink text-white" : "border-rule bg-white text-slate-700 hover:border-slate-400"
+                  className={`rounded-full border px-4 py-2.5 text-[15px] font-semibold transition active:scale-95 ${
+                    payer === p.id ? "border-credit-700 bg-credit-50 text-credit-800 ring-1 ring-credit-700" : "border-slate-300 bg-white text-slate-700 hover:border-credit-700"
                   }`}
                 >
                   {p.id === meId ? "You" : p.name}
@@ -167,7 +167,7 @@ export function ExpenseForm({
         )}
 
         {/* Split: a summary line; tap to change */}
-        <div className="rounded-xl bg-paper px-4 py-3">
+        <div className="rounded-2xl bg-slate-50 px-4 py-3.5 ring-1 ring-rule">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-xs font-medium text-slate-500">Split</div>
@@ -178,20 +178,20 @@ export function ExpenseForm({
                 </div>
               )}
             </div>
-            <button type="button" className="shrink-0 rounded-lg px-3 py-2 text-sm font-bold text-credit-700 hover:bg-white" onClick={() => setShowSplit(!showSplit)}>
+            <button type="button" className="shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold text-credit-700 transition hover:bg-white active:scale-95" onClick={() => setShowSplit(!showSplit)}>
               {showSplit ? "Done" : "Change"}
             </button>
           </div>
 
           {showSplit && (
-            <div className="mt-3 border-t border-rule pt-3">
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1 text-sm font-semibold">
+            <div className="unfold mt-3 border-t border-rule pt-3">
+              <div className="grid grid-cols-2 gap-1 rounded-full bg-slate-200/70 p-1 text-sm font-semibold">
                 {(["equal", "exact"] as Mode[]).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setMode(m)}
-                    className={`rounded-lg py-2 transition ${mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`}
+                    className={`rounded-full py-2 transition ${mode === m ? "bg-white text-ink shadow-sm" : "text-slate-600"}`}
                   >
                     {m === "equal" ? "Equally" : "Custom amounts"}
                   </button>
@@ -255,16 +255,16 @@ export function ExpenseForm({
             <span className="block font-semibold">More options</span>
             {!showMore && (
               <span className="text-sm text-slate-500">
-                {date === today ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })} ·{" "}
+                {date === today ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })},{" "}
                 {CATEGORIES[category]?.icon} {CATEGORIES[category]?.label}
-                {repeat !== "none" ? ` · repeats ${repeat === "monthly" ? "monthly" : "weekly"}` : ""}
+                {repeat !== "none" ? `, repeats ${repeat === "monthly" ? "monthly" : "weekly"}` : ""}
               </span>
             )}
           </span>
           <span className={`text-slate-400 transition ${showMore ? "rotate-90" : ""}`} aria-hidden="true">›</span>
         </button>
         {showMore && (
-          <div className="space-y-4 border-t border-rule px-5 pb-5 pt-4">
+          <div className="unfold space-y-4 border-t border-rule px-5 pb-5 pt-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label" htmlFor="date">Date</label>
@@ -333,7 +333,7 @@ export function ExpenseForm({
 
       <FormError error={error} />
       <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-paper via-paper to-transparent px-4 pb-5 pt-6">
-        <button type="submit" disabled={pending} className="btn-primary w-full py-4 text-[17px] shadow-lg">
+        <button type="submit" disabled={pending} className="btn-primary w-full py-4 text-[17px] shadow-[0_8px_24px_rgb(16_138_0/0.3)]">
           {pending ? "Saving…" : expenseId ? "Save changes" : "Save expense"}
         </button>
       </div>

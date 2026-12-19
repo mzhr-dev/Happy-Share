@@ -1,12 +1,12 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible, Bricolage_Grotesque } from "next/font/google";
+import { Instrument_Sans, Spline_Sans_Mono } from "next/font/google";
 import "./globals.css";
 
-// Atkinson Hyperlegible: made for legibility, with very distinct numbers (money, in sunlight).
-const body = Atkinson_Hyperlegible({ variable: "--font-body", subsets: ["latin"], weight: ["400", "700"] });
-// Bricolage Grotesque: headings and big amounts.
-const display = Bricolage_Grotesque({ variable: "--font-display-face", subsets: ["latin"], weight: ["600", "700", "800"] });
+// Instrument Sans: one clean family for everything, with clear figures for money.
+const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
+// Spline Sans Mono: only on receipts, which are printed in mono.
+const receipt = Spline_Sans_Mono({ variable: "--font-receipt", subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
   title: { default: "Hisaab: shared expenses", template: "%s · Hisaab" },
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1f2a44",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
 };
@@ -28,10 +28,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       signInUrl="/login"
       signUpUrl="/signup"
       afterSignOutUrl="/"
-      appearance={{ variables: { colorPrimary: "#1f2a44", fontFamily: "var(--font-body)", borderRadius: "8px" } }}
+      appearance={{ variables: { colorPrimary: "#108a00", fontFamily: "var(--font-body)", borderRadius: "12px" } }}
     >
       <html lang="en">
-        <body className={`${body.variable} ${display.variable} min-h-dvh antialiased`}>{children}</body>
+        <body className={`${body.variable} ${receipt.variable} min-h-dvh antialiased`}>{children}</body>
       </html>
     </ClerkProvider>
   );

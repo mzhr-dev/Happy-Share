@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Track shared expenses and settle up with the fewest payments.",
     start_url: "/groups",
     display: "standalone",
-    background_color: "#eef2f0",
-    theme_color: "#1f2a44",
+    background_color: "#f5f7f4",
+    theme_color: "#ffffff",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

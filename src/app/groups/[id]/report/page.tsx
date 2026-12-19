@@ -85,7 +85,7 @@ export default async function ReportPage({
                       <span className="num font-bold">{m(c.amount)} <span className="font-normal text-slate-500">{c.percent}%</span></span>
                     </div>
                     <div className="mt-1 h-2 rounded-full bg-slate-100">
-                      <div className="h-2 rounded-full bg-ink" style={{ width: `${Math.max(2, (c.amount / maxCat) * 100)}%` }} />
+                      <div className="h-2 rounded-full bg-credit-600" style={{ width: `${Math.max(2, (c.amount / maxCat) * 100)}%` }} />
                     </div>
                   </li>
                 ))}

@@ -44,24 +44,26 @@ export function PageHeader({
   back,
   right,
   subtitle,
+  wide = false,
 }: {
   title: string;
   back?: string;
   right?: React.ReactNode;
   subtitle?: React.ReactNode;
+  wide?: boolean; // pages with a two-column desktop layout
 }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-paper/90 backdrop-blur">
-      <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
+    <header className="sticky top-0 z-20 border-b border-rule bg-white/85 backdrop-blur-md">
+      <div className={`mx-auto flex items-center gap-3 px-4 py-3 sm:px-6 ${wide ? "max-w-6xl" : "max-w-2xl"}`}>
         {back && (
-          <Link href={back} aria-label="Back" className="-ml-2 rounded-full p-2 text-slate-600 hover:bg-slate-200/60">
+          <Link href={back} aria-label="Back" className="-ml-2 rounded-full p-2 text-slate-600 transition hover:bg-slate-100 active:scale-95">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M15 18l-6-6 6-6" />
             </svg>
           </Link>
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-bold tracking-tight">{title}</h1>
+          <h1 className="truncate text-lg font-semibold tracking-tight">{title}</h1>
           {subtitle && <div className="truncate text-xs text-slate-500">{subtitle}</div>}
         </div>
         {right}
@@ -72,25 +74,22 @@ export function PageHeader({
 
 export function EmptyState({ icon, title, children }: { icon: string; title: string; children?: React.ReactNode }) {
   return (
-    <div className="card flex flex-col items-center px-6 py-10 text-center">
-      <div className="mb-3 text-4xl">{icon}</div>
+    <div className="card flex flex-col items-center px-6 py-12 text-center">
+      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-3xl">{icon}</div>
       <h3 className="font-semibold">{title}</h3>
       {children && <div className="mt-1 text-sm text-slate-500">{children}</div>}
     </div>
   );
 }
 
-/** A small red khata (ledger book): cloth cover, ruled page edge. */
+/** A green square with a small torn-edge receipt in it. */
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 font-[family-name:var(--font-display-face)] font-extrabold tracking-tight text-ink ${className}`}>
-      <svg width="24" height="30" viewBox="0 0 24 30" aria-hidden="true">
-        {/* pages peeking out, cloth cover, spine, and the cover's paper label */}
-        <rect x="3" y="2" width="20" height="27" rx="2" fill="#fbfcfb" stroke="#c7d3e0" />
-        <rect x="1" y="1" width="20" height="27" rx="2.5" fill="#a3221b" />
-        <rect x="1" y="1" width="4" height="27" rx="1.5" fill="#851a15" />
-        <rect x="8" y="8" width="10" height="7" rx="1" fill="#fbfcfb" />
-        <path d="M10 11.5h6" stroke="#1f2a44" strokeWidth="1.4" strokeLinecap="round" />
+    <span className={`inline-flex items-center gap-2 font-semibold tracking-tight text-ink ${className}`}>
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+        <rect width="28" height="28" rx="8" fill="#108a00" />
+        <path d="M8 6.5h12v14.5l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z" fill="#fff" />
+        <path d="M11 11h6M11 14.5h4" stroke="#108a00" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
       Hisaab
     </span>
@@ -102,7 +101,7 @@ export function Skeleton({ variant = "page" }: { variant?: "page" | "group" | "l
   const bar = "animate-pulse rounded-md bg-slate-200/80";
   return (
     <div aria-busy="true" aria-label="Loading">
-      <div className="sticky top-0 z-20 border-b border-slate-200/70 bg-paper/90">
+      <div className="sticky top-0 z-20 border-b border-rule bg-white">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3.5">
           <div className={`${bar} h-6 w-6 rounded-full`} />
           <div className="flex-1 space-y-1.5">
@@ -112,7 +111,7 @@ export function Skeleton({ variant = "page" }: { variant?: "page" | "group" | "l
         </div>
       </div>
       <div className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
-        {variant === "group" && <div className="h-32 animate-pulse rounded-[18px] bg-slate-300/70" />}
+        {variant === "group" && <div className="h-36 animate-pulse rounded-3xl bg-slate-200/80" />}
         {variant !== "page" && <div className={`${bar} h-10 w-full rounded-xl`} />}
         <div className="card divide-y divide-slate-100">
           {Array.from({ length: variant === "page" ? 3 : 5 }, (_, i) => (

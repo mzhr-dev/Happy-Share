@@ -5,8 +5,9 @@ import { useState } from "react";
 type Tab = "expenses" | "balances";
 
 /**
- * Two tabs whose contents are already on the page, so switching is instant.
- * The address bar is updated so a refresh or the back button keeps the tab.
+ * Phones: two tabs whose contents are already on the page, so switching is
+ * instant (a white pill slides to the chosen tab). Desktop (lg): no tabs; the
+ * page shows balances in its side column instead.
  */
 export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expenses: React.ReactNode; balances: React.ReactNode }) {
   const [tab, setTab] = useState<Tab>(initial);
@@ -19,7 +20,13 @@ export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expen
   };
   return (
     <>
-      <div role="tablist" className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1 text-[15px] font-semibold">
+      <div role="tablist" className="relative grid grid-cols-2 rounded-full bg-slate-100 p-1 text-[15px] font-semibold lg:hidden">
+        <span
+          aria-hidden="true"
+          className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white shadow-[0_1px_3px_rgb(15_36_18/0.12)] transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+            tab === "balances" ? "translate-x-full" : ""
+          }`}
+        />
         {(["expenses", "balances"] as Tab[]).map((t) => (
           <button
             key={t}
@@ -27,15 +34,15 @@ export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expen
             role="tab"
             aria-selected={tab === t}
             onClick={() => pick(t)}
-            className={`rounded-lg py-2.5 transition ${tab === t ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+            className={`relative z-[1] rounded-full py-2.5 transition-colors ${tab === t ? "text-ink" : "text-slate-500 hover:text-ink"}`}
           >
             {t === "expenses" ? "Expenses" : "Balances"}
           </button>
         ))}
       </div>
-      <div className="mt-4" role="tabpanel">
-        <div hidden={tab !== "expenses"}>{expenses}</div>
-        <div hidden={tab !== "balances"}>{balances}</div>
+      <div className="mt-5 lg:mt-0" role="tabpanel">
+        <div className={tab === "expenses" ? "" : "hidden lg:block"}>{expenses}</div>
+        <div className={tab === "balances" ? "unfold lg:hidden" : "hidden"}>{balances}</div>
       </div>
     </>
   );

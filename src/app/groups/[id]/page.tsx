@@ -40,26 +40,37 @@ export default async function GroupPage({
         back="/groups"
         subtitle={`${activeCount} ${activeCount === 1 ? "person" : "people"}`}
         right={<GroupMenu id={id} repeating={data.repeatingCount} />}
+        wide
       />
-      <main className="mx-auto max-w-2xl px-4 pb-32 pt-4">
-        {isNew ? (
+      {isNew ? (
+        <main className="mx-auto max-w-2xl px-4 pb-32 pt-6 sm:px-6">
           <GettingStarted id={id} alone={activeCount < 2} />
-        ) : (
-          <>
+        </main>
+      ) : (
+        // Phones: one column with tabs. Desktop: expenses on the left; your balance and who owes whom pinned on the right.
+        <main className="mx-auto max-w-2xl px-4 pb-32 pt-5 sm:px-6 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10 lg:pt-8">
+          <aside className="space-y-6 lg:sticky lg:top-24 lg:order-2">
             <Summary data={data} meId={me.id} id={id} cur={cur} name={name} />
+            <div className="hidden lg:block">
+              <Balances data={data} meId={me.id} id={id} cur={cur} name={name} />
+            </div>
+          </aside>
+          <div className="mt-5 lg:order-1 lg:mt-0">
             <GroupTabs
               initial={sp.tab === "balances" ? "balances" : "expenses"}
               expenses={<Timeline data={data} meId={me.id} id={id} cur={cur} name={name} limit={limit} />}
               balances={<Balances data={data} meId={me.id} id={id} cur={cur} name={name} />}
             />
-          </>
-        )}
-      </main>
+          </div>
+        </main>
+      )}
 
-      <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper to-transparent pb-5 pt-8">
-        <div className="mx-auto max-w-2xl px-4">
-          <Link href={`/groups/${id}/expenses/new`} className="btn-primary w-full py-4 text-[17px] shadow-lg">
-            + Add expense
+      {/* Phones: a full-width bar at the bottom. Desktop: a floating pill in the corner. */}
+      <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper/95 to-transparent pb-5 pt-8 lg:inset-x-auto lg:right-8 lg:bottom-8 lg:bg-none lg:p-0">
+        <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:p-0">
+          <Link href={`/groups/${id}/expenses/new`} className="btn-primary w-full py-4 text-[17px] shadow-[0_8px_24px_rgb(16_138_0/0.3)] lg:px-7">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Add expense
           </Link>
         </div>
       </div>
@@ -80,15 +91,15 @@ function GroupMenu({ id, repeating }: { id: string; repeating: number }) {
       <MenuCloser />
       <summary
         aria-label="More"
-        className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full text-slate-700 hover:bg-slate-200/70 [&::-webkit-details-marker]:hidden"
+        className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-transparent text-slate-700 transition hover:border-rule hover:bg-white active:scale-95 group-open:border-rule group-open:bg-white [&::-webkit-details-marker]:hidden"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
         </svg>
       </summary>
-      <div className="absolute right-0 z-30 mt-2 w-60 overflow-hidden rounded-xl border border-rule bg-sheet py-1 shadow-xl">
+      <div className="pop-in absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-rule bg-white p-1.5 shadow-[0_12px_32px_rgb(15_36_18/0.14)]">
         {items.map((it) => (
-          <Link key={it.href} href={it.href} className="flex items-center gap-3 px-4 py-3 text-[15px] hover:bg-paper">
+          <Link key={it.href} href={it.href} className="flex items-center gap-3 rounded-xl px-3.5 py-3 text-[15px] transition hover:bg-slate-100">
             <span aria-hidden="true">{it.icon}</span>
             {it.label}
           </Link>
@@ -101,13 +112,13 @@ function GroupMenu({ id, repeating }: { id: string; repeating: number }) {
 /** A brand-new group: show what to do first instead of empty lists. */
 function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
   return (
-    <section className="card p-6">
-      <h2 className="font-[family-name:var(--font-display-face)] text-2xl font-extrabold tracking-tight">Start your khata</h2>
+    <section className="card p-6 sm:p-8">
+      <h2 className="text-[26px] font-semibold tracking-tight">Start your khata</h2>
       <p className="mt-1 text-slate-600">Two steps and Hisaab does the maths for you.</p>
       <ol className="mt-5 space-y-3">
         <li>
-          <Link href={`/groups/${id}/settings`} className={`flex items-center gap-4 rounded-xl border p-4 ${alone ? "border-ink bg-white" : "border-rule"}`}>
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-ink text-white" : "bg-credit-100 text-credit-800"}`}>
+          <Link href={`/groups/${id}/settings`} className={`flex items-center gap-4 rounded-2xl border p-4 transition hover:border-credit-700 ${alone ? "border-credit-700 bg-credit-50/50" : "border-rule"}`}>
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-credit-700 text-white" : "bg-credit-100 text-credit-800"}`}>
               {alone ? "1" : "✓"}
             </span>
             <span className="flex-1">
@@ -118,8 +129,8 @@ function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
           </Link>
         </li>
         <li>
-          <Link href={`/groups/${id}/expenses/new`} className={`flex items-center gap-4 rounded-xl border p-4 ${alone ? "border-rule" : "border-ink bg-white"}`}>
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-slate-200 text-slate-600" : "bg-ink text-white"}`}>2</span>
+          <Link href={`/groups/${id}/expenses/new`} className={`flex items-center gap-4 rounded-2xl border p-4 transition hover:border-credit-700 ${alone ? "border-rule" : "border-credit-700 bg-credit-50/50"}`}>
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-slate-100 text-slate-500" : "bg-credit-700 text-white"}`}>2</span>
             <span className="flex-1">
               <span className="block font-semibold">Add your first expense</span>
               <span className="text-sm text-slate-500">Groceries, rent, a bill: whatever someone paid for.</span>
@@ -140,28 +151,40 @@ function Summary({ data, meId, id, cur, name }: { data: Data; meId: string; id: 
   const settleHref = first
     ? `/groups/${id}/settle?from=${first.from}&to=${first.to}&amount=${toMajorString(first.amount)}`
     : `/groups/${id}/settle`;
+  const tone = mine < 0 ? "text-debit-700" : mine > 0 ? "text-credit-700" : "text-ink";
   return (
-    <section className={`cover ${mine < 0 ? "bg-debit-700" : mine > 0 ? "bg-credit-700" : "bg-ink"}`}>
-      <div className="relative z-[1]">
-        <div className="text-[15px] opacity-90">{mine < 0 ? "You owe" : mine > 0 ? "You get back" : "You're all settled up"}</div>
-        {mine !== 0 && <div className="amount mt-1 text-[42px] font-extrabold leading-none">{formatMoney(Math.abs(mine), cur)}</div>}
-        {myTransfers.length > 0 && (
-          <ul className="mt-3 space-y-1 text-[15px]">
-            {myTransfers.map((t, i) => (
-              <li key={i}>
-                {t.from === meId ? `Pay ${name(t.to)}` : `${name(t.from)} owes you`}{" "}
+    <section className="card p-6">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[15px] font-medium text-slate-600">{mine < 0 ? "You owe" : mine > 0 ? "You get back" : "Your balance"}</span>
+        <span
+          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+            mine < 0 ? "bg-debit-50 text-debit-700" : mine > 0 ? "bg-credit-50 text-credit-800" : "bg-slate-100 text-slate-600"
+          }`}
+        >
+          {mine === 0 ? "All settled" : `${myTransfers.length} ${myTransfers.length === 1 ? "payment" : "payments"} to clear`}
+        </span>
+      </div>
+      <div className={`amount mt-2 text-[44px] font-semibold leading-none ${tone}`}>{formatMoney(Math.abs(mine), cur)}</div>
+      {mine === 0 && <p className="mt-2 text-sm text-slate-500">{formatMoney(data.totalSpent, cur)} spent in this group so far.</p>}
+      {myTransfers.length > 0 && (
+        <ul className="mt-5 space-y-2.5 border-t border-rule pt-4 text-[15px]">
+          {myTransfers.map((t, i) => {
+            const other = t.from === meId ? t.to : t.from;
+            return (
+              <li key={i} className="flex items-center gap-3">
+                <Avatar name={data.nameOf.get(other) ?? "?"} id={other} size="sm" />
+                <span className="flex-1 truncate">{t.from === meId ? `You pay ${name(t.to)}` : `${name(t.from)} pays you`}</span>
                 <span className="num font-semibold">{formatMoney(t.amount, cur)}</span>
               </li>
-            ))}
-          </ul>
-        )}
-        {mine === 0 && <p className="mt-1 text-sm opacity-85">{formatMoney(data.totalSpent, cur)} spent in this group so far.</p>}
-        {myTransfers.length > 0 && (
-          <Link href={settleHref} className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-white px-4 py-3 text-[15px] font-bold text-ink shadow-sm hover:bg-white/90">
-            {mine < 0 ? "Settle up" : "Record a payment I got"}
-          </Link>
-        )}
-      </div>
+            );
+          })}
+        </ul>
+      )}
+      {myTransfers.length > 0 && (
+        <Link href={settleHref} className={`${mine < 0 ? "btn-primary" : "btn-secondary"} mt-5 w-full py-3`}>
+          {mine < 0 ? "Settle up" : "Record a payment I got"}
+        </Link>
+      )}
     </section>
   );
 }
@@ -187,8 +210,8 @@ function Timeline({ data, meId, id, cur, name, limit }: { data: Data; meId: stri
     <div className="space-y-5">
       {[...byMonth].map(([month, list]) => (
         <section key={month}>
-          <h2 className="mb-2 section-title">{month}</h2>
-          <ul className="card margin-rule divide-y divide-slate-100 overflow-hidden">
+          <h2 className="mb-2 px-1 text-sm font-semibold text-slate-500">{month}</h2>
+          <ul className="card divide-y divide-slate-100 overflow-hidden">
             {list.map((r) => (r.kind === "expense" ? <ExpenseRow key={r.key} e={r.e} meId={meId} id={id} cur={cur} name={name} /> : <PaymentRow key={r.key} s={r.s} id={id} cur={cur} name={name} />))}
           </ul>
         </section>
@@ -202,14 +225,15 @@ function Timeline({ data, meId, id, cur, name, limit }: { data: Data; meId: stri
   );
 }
 
-function DateBox({ d }: { d: Date }) {
+function Tile({ children, tone = "bg-slate-100" }: { children: React.ReactNode; tone?: string }) {
   return (
-    <div className="flex w-10 shrink-0 flex-col items-center text-slate-500">
-      <span className="text-[12px]">{d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}</span>
-      <span className="text-lg font-semibold leading-none text-slate-800">{d.getUTCDate()}</span>
-    </div>
+    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[22px] ${tone}`} aria-hidden="true">
+      {children}
+    </span>
   );
 }
+
+const shortDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 function ExpenseRow({ e, meId, id, cur, name }: { e: Data["expenses"][number]; meId: string; id: string; cur: string; name: (id: string) => string }) {
   const paid = e.payers.find((p) => p.memberId === meId)?.amount ?? 0;
@@ -219,16 +243,15 @@ function ExpenseRow({ e, meId, id, cur, name }: { e: Data["expenses"][number]; m
     e.payers.length === 0 ? "Paid from the old group fund" : e.payers.length === 1 ? `${name(e.payers[0].memberId)} paid` : `${e.payers.length} people paid`;
   return (
     <li>
-      <Link href={`/groups/${id}/expenses/${e.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
-        <DateBox d={e.date} />
-        <span className="text-xl" aria-hidden="true">{categoryOf(e.category).icon}</span>
+      <Link href={`/groups/${id}/expenses/${e.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-slate-50 active:bg-slate-100">
+        <Tile>{categoryOf(e.category).icon}</Tile>
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">
             {e.recurringBillId && <span title="Repeats every month or week" aria-label="Repeating">🔁 </span>}
             {e.description}
           </div>
-          <div className="text-xs text-slate-500">
-            {who} <span className="num">{formatMoney(e.amount, cur)}</span>
+          <div className="truncate text-[13px] text-slate-500">
+            {who} <span className="num">{formatMoney(e.amount, cur)}</span>, {shortDate(e.date)}
           </div>
         </div>
         <div className="text-right">
@@ -253,14 +276,13 @@ function ExpenseRow({ e, meId, id, cur, name }: { e: Data["expenses"][number]; m
 
 function PaymentRow({ s, id, cur, name }: { s: Data["settlements"][number]; id: string; cur: string; name: (id: string) => string }) {
   return (
-    <li className="flex items-center gap-3 bg-credit-50/40 px-4 py-3">
-      <DateBox d={s.date} />
-      <span className="text-xl" aria-hidden="true">🤝</span>
+    <li className="flex items-center gap-3 bg-credit-50/50 px-4 py-3.5">
+      <Tile tone="bg-credit-100">🤝</Tile>
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">
           {name(s.fromMemberId)} paid {name(s.toMemberId) === "You" ? "you" : name(s.toMemberId)}
         </div>
-        <div className="truncate text-xs text-slate-500">Payment{s.note ? `: ${s.note}` : ""}</div>
+        <div className="truncate text-[13px] text-slate-500">Payment, {shortDate(s.date)}{s.note ? `: ${s.note}` : ""}</div>
       </div>
       <span className="num text-sm font-semibold text-slate-700">{formatMoney(s.amount, cur)}</span>
       <ConfirmButton
@@ -292,7 +314,7 @@ function Balances({ data, meId, id, cur, name }: { data: Data; meId: string; id:
               {data.transfers.map((t, i) => {
                 const mine = t.from === meId || t.to === meId;
                 return (
-                  <li key={i} className={`flex items-center gap-3 px-4 py-3 ${mine ? "bg-amber-50/70" : ""}`}>
+                  <li key={i} className={`flex items-center gap-3 px-4 py-3 ${mine ? "bg-credit-50/60" : ""}`}>
                     <div className="min-w-0 flex-1 text-[15px]">
                       <span className="font-semibold">{name(t.from)}</span> {t.from === meId ? "pay" : "pays"}{" "}
                       <span className="font-semibold">{name(t.to) === "You" ? "you" : name(t.to)}</span>
