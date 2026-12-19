@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { deleteSettlement } from "@/app/actions/settlements";
-import { Avatar, Balance, EmptyState, PageHeader } from "@/components/ui";
 import { ConfirmButton } from "@/components/confirm-button";
+import { Avatar, Balance, PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
 import { categoryOf } from "@/lib/categories";
 import { loadGroupPage } from "@/lib/group-data";
 import { formatMoney, toMajorString } from "@/lib/money";
+import { MenuCloser } from "./menu-closer";
+import { GroupTabs } from "./tabs";
 
-type Tab = "expenses" | "balances" | "payments";
+type Data = Awaited<ReturnType<typeof loadGroupPage>>;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { group } = await requireMembership((await params).id);
@@ -23,267 +25,310 @@ export default async function GroupPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const tab: Tab = sp.tab === "balances" || sp.tab === "payments" ? sp.tab : "expenses";
   const { member: me, group } = await requireMembership(id);
   const limit = Math.min(Math.max(Number(sp.show) || 30, 30), 1000);
   const data = await loadGroupPage(id, limit);
   const cur = group.currency;
-  const myBalance = data.balances.get(me.id) ?? 0;
   const name = (mid: string) => (mid === me.id ? "You" : data.nameOf.get(mid) ?? "Someone");
   const activeCount = data.members.filter((m) => m.active).length;
+  const isNew = data.expenseCount === 0 && data.settlements.length === 0;
 
   return (
     <>
       <PageHeader
         title={group.name}
         back="/groups"
-        subtitle={`${activeCount} ${activeCount === 1 ? "person" : "people"}, ${formatMoney(data.totalSpent, cur)} spent so far`}
-        right={
-          <Link href={`/groups/${id}/settings`} className="btn-secondary px-3 py-2 text-sm" aria-label="Group settings and members">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-            People
-          </Link>
-        }
+        subtitle={`${activeCount} ${activeCount === 1 ? "person" : "people"}`}
+        right={<GroupMenu id={id} repeating={data.repeatingCount} />}
       />
       <main className="mx-auto max-w-2xl px-4 pb-32 pt-4">
-        {/* Your position */}
-        <section className={`cover ${myBalance < 0 ? "bg-debit-700" : myBalance > 0 ? "bg-credit-700" : "bg-ink"}`}>
-          <div className="text-sm opacity-85">
-            {myBalance > 0 ? "Overall, you get back" : myBalance < 0 ? "Overall, you owe" : "You are all settled up"}
-          </div>
-          <div className="amount mt-1 text-[40px] font-extrabold leading-none">{formatMoney(Math.abs(myBalance), cur)}</div>
-          {data.transfers.some((t) => t.from === me.id || t.to === me.id) && (
-            <ul className="mt-3 space-y-1 text-sm opacity-95">
-              {data.transfers
-                .filter((t) => t.from === me.id || t.to === me.id)
-                .map((t, i) => (
-                  <li key={i}>
-                    {t.from === me.id ? `Pay ${name(t.to)}` : `${name(t.from)} pays you`}{" "}
-                    <span className="num font-semibold">{formatMoney(t.amount, cur)}</span>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </section>
-
-        {/* Tabs */}
-        <nav className="mt-5 grid grid-cols-3 gap-1 rounded-xl bg-slate-200/70 p-1 text-sm font-semibold">
-          {(["expenses", "balances", "payments"] as Tab[]).map((t) => (
-            <Link
-              key={t}
-              href={`/groups/${id}?tab=${t}`}
-              replace
-              className={`rounded-lg py-2 text-center capitalize transition ${tab === t ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
-            >
-              {t === "balances" ? "Balances" : t === "payments" ? "Payments" : "Expenses"}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="mt-4">
-          {tab === "expenses" && (
-            data.expenses.length === 0 ? (
-              <EmptyState icon="🧾" title="No expenses yet">Tap “Add expense” when someone pays for something shared.</EmptyState>
-            ) : (
-              <>
-                <ExpenseList data={data} meId={me.id} groupId={id} cur={cur} />
-                {data.hasMore && (
-                  <Link href={`/groups/${id}?show=${limit + 50}`} scroll={false} className="btn-secondary mt-4 w-full">Show older</Link>
-                )}
-              </>
-            )
-          )}
-
-          {tab === "balances" && (
-            <div className="space-y-6">
-              <section>
-                <h2 className="mb-2 section-title">Who owes what</h2>
-                <ul className="card divide-y divide-slate-100">
-                  {data.members
-                    .filter((m) => m.active || (data.balances.get(m.id) ?? 0) !== 0)
-                    .sort((a, b) => (data.balances.get(b.id) ?? 0) - (data.balances.get(a.id) ?? 0))
-                    .map((m) => {
-                      const b = data.balances.get(m.id) ?? 0;
-                      return (
-                        <li key={m.id} className="flex items-center gap-3 px-4 py-3">
-                          <Avatar name={m.name} id={m.id} />
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate font-medium">{m.name}{m.id === me.id && <span className="text-slate-400"> (you)</span>}</div>
-                            <div className="text-xs text-slate-500">{b > 0 ? "gets back" : b < 0 ? "owes" : "settled up"}</div>
-                          </div>
-                          <Balance amount={b} currency={cur} />
-                        </li>
-                      );
-                    })}
-                </ul>
-              </section>
-              <section>
-                <h2 className="mb-1 section-title">Suggested payments</h2>
-                <p className="mb-2 text-xs text-slate-500">The fewest payments that settle everyone. Tap “Mark paid” once the money is handed over.</p>
-                {data.transfers.length === 0 ? (
-                  <EmptyState icon="✅" title="Everyone is settled up" />
-                ) : (
-                  <ul className="card divide-y divide-slate-100">
-                    {data.transfers.map((t, i) => {
-                      const mine = t.from === me.id || t.to === me.id;
-                      return (
-                        <li key={i} className={`flex items-center gap-3 px-4 py-3 ${mine ? "bg-amber-50/60" : ""}`}>
-                          <div className="min-w-0 flex-1 text-[15px]">
-                            <span className="font-semibold">{name(t.from)}</span>
-                            <span className="text-slate-400"> → </span>
-                            <span className="font-semibold">{name(t.to)}</span>
-                            <div className="num text-sm font-semibold text-credit-700">{formatMoney(t.amount, cur)}</div>
-                          </div>
-                          <Link
-                            href={`/groups/${id}/settle?from=${t.from}&to=${t.to}&amount=${toMajorString(t.amount)}`}
-                            className="btn-secondary px-3 py-1.5 text-sm"
-                          >
-                            Mark paid
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-            </div>
-          )}
-
-          {tab === "payments" && (
-            data.settlements.length === 0 ? (
-              <EmptyState icon="🤝" title="No payments recorded yet">
-                When someone pays back money, record it with “Settle up” so balances stay correct.
-              </EmptyState>
-            ) : (
-              <ul className="card divide-y divide-slate-100">
-                {data.settlements.map((s) => (
-                  <li key={s.id} className="flex items-center gap-3 px-4 py-3">
-                    <span className="text-xl">🤝</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[15px]">
-                        <span className="font-semibold">{name(s.fromMemberId)}</span> paid{" "}
-                        <span className="font-semibold">{name(s.toMemberId)}</span>
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        {fmtDate(s.date)}{s.note ? `, ${s.note}` : ""}
-                      </div>
-                    </div>
-                    <span className="num font-semibold">{formatMoney(s.amount, cur)}</span>
-                    <ConfirmButton
-                      action={deleteSettlement.bind(null, id, s.id)}
-                      message="Delete this payment? Balances will change back."
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-debit-50 hover:text-debit-700"
-                      label="Delete payment"
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
-                    </ConfirmButton>
-                  </li>
-                ))}
-              </ul>
-            )
-          )}
-        </div>
-
-        <div className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-medium text-slate-500">
-          <Link href={`/groups/${id}/report`} className="underline-offset-4 hover:underline">
-            📊 Monthly report
-          </Link>
-          <Link href={`/groups/${id}/recurring`} className="underline-offset-4 hover:underline">
-            🔁 Repeating bills{data.repeatingCount > 0 ? ` (${data.repeatingCount})` : ""}
-          </Link>
-          <Link href={`/groups/${id}/activity`} className="underline-offset-4 hover:underline">
-            View change history
-          </Link>
-        </div>
+        {isNew ? (
+          <GettingStarted id={id} alone={activeCount < 2} />
+        ) : (
+          <>
+            <Summary data={data} meId={me.id} id={id} cur={cur} name={name} />
+            <GroupTabs
+              initial={sp.tab === "balances" ? "balances" : "expenses"}
+              expenses={<Timeline data={data} meId={me.id} id={id} cur={cur} name={name} limit={limit} />}
+              balances={<Balances data={data} meId={me.id} id={id} cur={cur} name={name} />}
+            />
+          </>
+        )}
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper to-transparent pb-5 pt-8">
-        <div className="mx-auto grid max-w-2xl grid-cols-[1fr_2fr] gap-3 px-4">
-          <Link href={`/groups/${id}/settle`} className="btn-secondary py-3.5 text-base shadow-lg">Settle up</Link>
-          <Link href={`/groups/${id}/expenses/new`} className="btn-primary py-3.5 text-base shadow-lg">+ Add expense</Link>
+        <div className="mx-auto max-w-2xl px-4">
+          <Link href={`/groups/${id}/expenses/new`} className="btn-primary w-full py-4 text-[17px] shadow-lg">
+            + Add expense
+          </Link>
         </div>
       </div>
     </>
   );
 }
 
-function fmtDate(d: Date) {
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+/** Everything that isn't daily use lives behind one ⋯ button. */
+function GroupMenu({ id, repeating }: { id: string; repeating: number }) {
+  const items = [
+    { href: `/groups/${id}/settings`, icon: "👥", label: "People & invite" },
+    { href: `/groups/${id}/recurring`, icon: "🔁", label: `Repeating bills${repeating ? ` (${repeating})` : ""}` },
+    { href: `/groups/${id}/report`, icon: "📊", label: "Monthly report" },
+    { href: `/groups/${id}/activity`, icon: "🕘", label: "Change history" },
+  ];
+  return (
+    <details data-menu className="group relative">
+      <MenuCloser />
+      <summary
+        aria-label="More"
+        className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full text-slate-700 hover:bg-slate-200/70 [&::-webkit-details-marker]:hidden"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+        </svg>
+      </summary>
+      <div className="absolute right-0 z-30 mt-2 w-60 overflow-hidden rounded-xl border border-rule bg-sheet py-1 shadow-xl">
+        {items.map((it) => (
+          <Link key={it.href} href={it.href} className="flex items-center gap-3 px-4 py-3 text-[15px] hover:bg-paper">
+            <span aria-hidden="true">{it.icon}</span>
+            {it.label}
+          </Link>
+        ))}
+      </div>
+    </details>
+  );
 }
 
-function ExpenseList({
-  data,
-  meId,
-  groupId,
-  cur,
-}: {
-  data: Awaited<ReturnType<typeof loadGroupPage>>;
-  meId: string;
-  groupId: string;
-  cur: string;
-}) {
-  const byMonth = new Map<string, typeof data.expenses>();
-  for (const e of data.expenses) {
-    const key = e.date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-    byMonth.set(key, [...(byMonth.get(key) ?? []), e]);
+/** A brand-new group: show what to do first instead of empty lists. */
+function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
+  return (
+    <section className="card p-6">
+      <h2 className="font-[family-name:var(--font-display-face)] text-2xl font-extrabold tracking-tight">Start your khata</h2>
+      <p className="mt-1 text-slate-600">Two steps and Hisaab does the maths for you.</p>
+      <ol className="mt-5 space-y-3">
+        <li>
+          <Link href={`/groups/${id}/settings`} className={`flex items-center gap-4 rounded-xl border p-4 ${alone ? "border-ink bg-white" : "border-rule"}`}>
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-ink text-white" : "bg-credit-100 text-credit-800"}`}>
+              {alone ? "1" : "✓"}
+            </span>
+            <span className="flex-1">
+              <span className="block font-semibold">Invite friends</span>
+              <span className="text-sm text-slate-500">{alone ? "Share a link on WhatsApp, or just add their names." : "Done. Add more any time."}</span>
+            </span>
+            <span className="text-slate-400">›</span>
+          </Link>
+        </li>
+        <li>
+          <Link href={`/groups/${id}/expenses/new`} className={`flex items-center gap-4 rounded-xl border p-4 ${alone ? "border-rule" : "border-ink bg-white"}`}>
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-slate-200 text-slate-600" : "bg-ink text-white"}`}>2</span>
+            <span className="flex-1">
+              <span className="block font-semibold">Add your first expense</span>
+              <span className="text-sm text-slate-500">Groceries, rent, a bill: whatever someone paid for.</span>
+            </span>
+            <span className="text-slate-400">›</span>
+          </Link>
+        </li>
+      </ol>
+    </section>
+  );
+}
+
+/** One clear answer at the top: what do I owe, or what do I get back, and the next step. */
+function Summary({ data, meId, id, cur, name }: { data: Data; meId: string; id: string; cur: string; name: (id: string) => string }) {
+  const mine = data.balances.get(meId) ?? 0;
+  const myTransfers = data.transfers.filter((t) => t.from === meId || t.to === meId);
+  const first = myTransfers[0];
+  const settleHref = first
+    ? `/groups/${id}/settle?from=${first.from}&to=${first.to}&amount=${toMajorString(first.amount)}`
+    : `/groups/${id}/settle`;
+  return (
+    <section className={`cover ${mine < 0 ? "bg-debit-700" : mine > 0 ? "bg-credit-700" : "bg-ink"}`}>
+      <div className="relative z-[1]">
+        <div className="text-[15px] opacity-90">{mine < 0 ? "You owe" : mine > 0 ? "You get back" : "You're all settled up"}</div>
+        {mine !== 0 && <div className="amount mt-1 text-[42px] font-extrabold leading-none">{formatMoney(Math.abs(mine), cur)}</div>}
+        {myTransfers.length > 0 && (
+          <ul className="mt-3 space-y-1 text-[15px]">
+            {myTransfers.map((t, i) => (
+              <li key={i}>
+                {t.from === meId ? `Pay ${name(t.to)}` : `${name(t.from)} owes you`}{" "}
+                <span className="num font-semibold">{formatMoney(t.amount, cur)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {mine === 0 && <p className="mt-1 text-sm opacity-85">{formatMoney(data.totalSpent, cur)} spent in this group so far.</p>}
+        {myTransfers.length > 0 && (
+          <Link href={settleHref} className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-white px-4 py-3 text-[15px] font-bold text-ink shadow-sm hover:bg-white/90">
+            {mine < 0 ? "Settle up" : "Record a payment I got"}
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
+type Row =
+  | { kind: "expense"; date: Date; key: string; e: Data["expenses"][number] }
+  | { kind: "payment"; date: Date; key: string; s: Data["settlements"][number] };
+
+/** Expenses and payments in one list, newest first, grouped by month. */
+function Timeline({ data, meId, id, cur, name, limit }: { data: Data; meId: string; id: string; cur: string; name: (id: string) => string; limit: number }) {
+  const rows: Row[] = [
+    ...data.expenses.map((e) => ({ kind: "expense" as const, date: e.date, key: e.id, e, at: e.createdAt })),
+    ...data.settlements.map((s) => ({ kind: "payment" as const, date: s.date, key: s.id, s, at: s.createdAt })),
+  ].sort((a, b) => b.date.getTime() - a.date.getTime() || b.at.getTime() - a.at.getTime());
+
+  const byMonth = new Map<string, Row[]>();
+  for (const r of rows) {
+    const k = r.date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+    byMonth.set(k, [...(byMonth.get(k) ?? []), r]);
   }
-  const name = (mid: string) => (mid === meId ? "You" : data.nameOf.get(mid) ?? "Someone");
+
   return (
     <div className="space-y-5">
       {[...byMonth].map(([month, list]) => (
         <section key={month}>
           <h2 className="mb-2 section-title">{month}</h2>
           <ul className="card margin-rule divide-y divide-slate-100 overflow-hidden">
-            {list.map((e) => {
-              const paid = e.payers.find((p) => p.memberId === meId)?.amount ?? 0;
-              const share = e.splits.find((s) => s.memberId === meId)?.amount ?? 0;
-              const net = paid - share;
-              const payerText = e.fromFund
-                ? "Paid from the old group fund"
-                : e.payers.length === 1
-                  ? `${name(e.payers[0].memberId)} paid`
-                  : `${e.payers.length} people paid`;
-              return (
-                <li key={e.id}>
-                  <Link href={`/groups/${groupId}/expenses/${e.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
-                    <div className="flex w-10 shrink-0 flex-col items-center text-slate-500">
-                      <span className="text-[12px]">{e.date.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}</span>
-                      <span className="text-lg font-semibold leading-none text-slate-800">{e.date.getUTCDate()}</span>
-                    </div>
-                    <span className="text-xl">{categoryOf(e.category).icon}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">
-                        {e.recurringBillId && <span title="Repeating bill" aria-label="Repeating bill">🔁 </span>}
-                        {e.description}
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        {payerText} <span className="num">{formatMoney(e.amount, cur)}</span>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      {paid === 0 && share === 0 ? (
-                        <div className="text-xs text-slate-400">not involved</div>
-                      ) : e.fromFund ? (
-                        <>
-                          <div className="text-[11px] text-slate-500">your share</div>
-                          <div className="num text-sm font-semibold text-slate-700">{formatMoney(share, cur)}</div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="text-[11px] text-slate-500">{net >= 0 ? "you lent" : "you borrowed"}</div>
-                          <div className={`num text-sm font-semibold ${net >= 0 ? "text-credit-700" : "text-debit-700"}`}>
-                            {formatMoney(Math.abs(net), cur)}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
+            {list.map((r) => (r.kind === "expense" ? <ExpenseRow key={r.key} e={r.e} meId={meId} id={id} cur={cur} name={name} /> : <PaymentRow key={r.key} s={r.s} id={id} cur={cur} name={name} />))}
           </ul>
         </section>
       ))}
+      {data.hasMore && (
+        <Link href={`/groups/${id}?show=${limit + 50}`} scroll={false} className="btn-secondary w-full">
+          Show older
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function DateBox({ d }: { d: Date }) {
+  return (
+    <div className="flex w-10 shrink-0 flex-col items-center text-slate-500">
+      <span className="text-[12px]">{d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}</span>
+      <span className="text-lg font-semibold leading-none text-slate-800">{d.getUTCDate()}</span>
+    </div>
+  );
+}
+
+function ExpenseRow({ e, meId, id, cur, name }: { e: Data["expenses"][number]; meId: string; id: string; cur: string; name: (id: string) => string }) {
+  const paid = e.payers.find((p) => p.memberId === meId)?.amount ?? 0;
+  const share = e.splits.find((s) => s.memberId === meId)?.amount ?? 0;
+  const net = paid - share;
+  const who =
+    e.payers.length === 0 ? "Paid from the old group fund" : e.payers.length === 1 ? `${name(e.payers[0].memberId)} paid` : `${e.payers.length} people paid`;
+  return (
+    <li>
+      <Link href={`/groups/${id}/expenses/${e.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+        <DateBox d={e.date} />
+        <span className="text-xl" aria-hidden="true">{categoryOf(e.category).icon}</span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-medium">
+            {e.recurringBillId && <span title="Repeats every month or week" aria-label="Repeating">🔁 </span>}
+            {e.description}
+          </div>
+          <div className="text-xs text-slate-500">
+            {who} <span className="num">{formatMoney(e.amount, cur)}</span>
+          </div>
+        </div>
+        <div className="text-right">
+          {paid === 0 && share === 0 ? (
+            <div className="text-xs text-slate-400">not in this</div>
+          ) : e.payers.length === 0 || net === 0 ? (
+            <>
+              <div className="text-[11px] text-slate-500">your share</div>
+              <div className="num text-sm font-semibold text-slate-700">{formatMoney(share, cur)}</div>
+            </>
+          ) : (
+            <>
+              <div className="text-[11px] text-slate-500">{net > 0 ? "you get back" : "you owe"}</div>
+              <div className={`num text-sm font-semibold ${net > 0 ? "text-credit-700" : "text-debit-700"}`}>{formatMoney(Math.abs(net), cur)}</div>
+            </>
+          )}
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+function PaymentRow({ s, id, cur, name }: { s: Data["settlements"][number]; id: string; cur: string; name: (id: string) => string }) {
+  return (
+    <li className="flex items-center gap-3 bg-credit-50/40 px-4 py-3">
+      <DateBox d={s.date} />
+      <span className="text-xl" aria-hidden="true">🤝</span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">
+          {name(s.fromMemberId)} paid {name(s.toMemberId) === "You" ? "you" : name(s.toMemberId)}
+        </div>
+        <div className="truncate text-xs text-slate-500">Payment{s.note ? `: ${s.note}` : ""}</div>
+      </div>
+      <span className="num text-sm font-semibold text-slate-700">{formatMoney(s.amount, cur)}</span>
+      <ConfirmButton
+        action={deleteSettlement.bind(null, id, s.id)}
+        message="Delete this payment? Balances will change back."
+        className="rounded-lg p-1.5 text-slate-400 hover:bg-debit-50 hover:text-debit-700"
+        label="Delete payment"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
+      </ConfirmButton>
+    </li>
+  );
+}
+
+function Balances({ data, meId, id, cur, name }: { data: Data; meId: string; id: string; cur: string; name: (id: string) => string }) {
+  const people = data.members
+    .filter((m) => m.active || (data.balances.get(m.id) ?? 0) !== 0)
+    .sort((a, b) => (data.balances.get(b.id) ?? 0) - (data.balances.get(a.id) ?? 0));
+  return (
+    <div className="space-y-6">
+      <section>
+        <h2 className="mb-1 section-title">To settle up</h2>
+        {data.transfers.length === 0 ? (
+          <p className="card px-4 py-5 text-center text-[15px] text-slate-600">✅ Everyone is settled up. Nobody owes anything.</p>
+        ) : (
+          <>
+            <p className="mb-2 text-sm text-slate-500">The fewest payments that clear everything. Tap “Mark as paid” once the money is handed over.</p>
+            <ul className="card divide-y divide-slate-100">
+              {data.transfers.map((t, i) => {
+                const mine = t.from === meId || t.to === meId;
+                return (
+                  <li key={i} className={`flex items-center gap-3 px-4 py-3 ${mine ? "bg-amber-50/70" : ""}`}>
+                    <div className="min-w-0 flex-1 text-[15px]">
+                      <span className="font-semibold">{name(t.from)}</span> {t.from === meId ? "pay" : "pays"}{" "}
+                      <span className="font-semibold">{name(t.to) === "You" ? "you" : name(t.to)}</span>
+                      <div className="num text-base font-bold text-ink">{formatMoney(t.amount, cur)}</div>
+                    </div>
+                    <Link href={`/groups/${id}/settle?from=${t.from}&to=${t.to}&amount=${toMajorString(t.amount)}`} className="btn-secondary px-3 py-2 text-sm">
+                      Mark as paid
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </section>
+      <section>
+        <h2 className="mb-2 section-title">Everyone</h2>
+        <ul className="card divide-y divide-slate-100">
+          {people.map((m) => {
+            const b = data.balances.get(m.id) ?? 0;
+            return (
+              <li key={m.id} className="flex items-center gap-3 px-4 py-3">
+                <Avatar name={m.name} id={m.id} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">
+                    {m.name}
+                    {m.id === meId && <span className="text-slate-400"> (you)</span>}
+                  </div>
+                  <div className="text-xs text-slate-500">{b > 0 ? "gets back" : b < 0 ? "owes" : "settled up"}</div>
+                </div>
+                <Balance amount={b} currency={cur} />
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </div>
   );
 }

@@ -29,11 +29,12 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
     amount: toMajorString(expense.amount),
     category: expense.category,
     date: expense.date.toISOString().slice(0, 10),
-    splitType: type,
+    // The form offers "Equally" or "Custom amounts"; older percent/shares splits open as their amounts.
+    splitType: type === "equal" ? ("equal" as const) : ("exact" as const),
     payers: expense.payers.map((p) => ({ memberId: p.memberId, amount: toMajorString(p.amount) })),
     splits: expense.splits.map((s) => ({
       memberId: s.memberId,
-      value: type === "exact" ? toMajorString(s.amount) : type === "equal" ? "1" : String(s.input ?? ""),
+      value: type === "equal" ? "1" : toMajorString(s.amount),
     })),
   };
 
@@ -81,7 +82,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
           )}
         </section>
 
-        <h2 className="mb-2 section-title">Edit</h2>
+        <h2 className="mb-2 section-title">Change this expense</h2>
         <ExpenseForm groupId={id} currency={cur} people={[...people].sort((a, b) => Number(b.id === member.id) - Number(a.id === member.id))} meId={member.id} expenseId={expense.id} initial={initial} />
         <div className="pb-10">
           <ConfirmButton

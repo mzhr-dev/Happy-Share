@@ -29,10 +29,10 @@ export default async function SettlePage({
 
   return (
     <>
-      <PageHeader title="Record a payment" back={`/groups/${id}?tab=balances`} subtitle={group.name} />
+      <PageHeader title="Settle up" back={`/groups/${id}`} subtitle={group.name} />
       <main className="mx-auto max-w-2xl px-4 py-4">
         <p className="mb-4 text-sm text-slate-600">
-          Record money handed over between two people (cash, bank transfer, JazzCash, Easypaisa…). It reduces what they owe.
+          Once money is handed over (cash, JazzCash, Easypaisa, bank), save it here so Hisaab takes it off what they owe.
         </p>
         <SettleForm groupId={id} people={people} meId={member.id} currency={group.currency} defaults={{ from, to, amount }} />
       </main>

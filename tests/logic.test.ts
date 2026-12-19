@@ -196,3 +196,15 @@ describe("balances from database totals", () => {
     expect(Object.fromEntries(balancesFromTotals(ids, totals))).toEqual(Object.fromEntries(computeBalances(ids, expenses, settlements)));
   });
 });
+
+describe("category guess", () => {
+  it("understands English and Roman Urdu", async () => {
+    const { guessCategory } = await import("../src/lib/categories");
+    expect(guessCategory("Bijli ka bill")).toBe("utilities");
+    expect(guessCategory("Groceries from Imtiaz")).toBe("food");
+    expect(guessCategory("December rent")).toBe("rent");
+    expect(guessCategory("Careem to uni")).toBe("transport");
+    expect(guessCategory("PTCL wifi")).toBe("internet");
+    expect(guessCategory("Something random")).toBeNull();
+  });
+});

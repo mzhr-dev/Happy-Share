@@ -29,7 +29,7 @@ export async function recordSettlement(groupId: string, _: FormState, formData: 
   });
   await logActivity(groupId, user, `recorded that ${name(fromId)} paid ${name(toId)} ${formatMoney(amount, group.currency)}`);
   revalidatePath(`/groups/${groupId}`, "layout");
-  redirect(`/groups/${groupId}?tab=balances`);
+  redirect(`/groups/${groupId}`);
 }
 
 export async function deleteSettlement(groupId: string, settlementId: string) {
@@ -40,5 +40,5 @@ export async function deleteSettlement(groupId: string, settlementId: string) {
     await logActivity(groupId, user, `deleted the payment ${s.from.name} → ${s.to.name} (${formatMoney(s.amount, group.currency)})`);
   }
   revalidatePath(`/groups/${groupId}`, "layout");
-  redirect(`/groups/${groupId}?tab=payments`);
+  redirect(`/groups/${groupId}`);
 }
