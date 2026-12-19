@@ -79,33 +79,37 @@ export function MemberRow({
           <FormError error={state?.error} />
         </form>
       ) : (
-        <div className="flex items-center gap-3">
+        <div className="flex items-start gap-3">
           <Avatar name={member.name} id={member.id} />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-medium">
-              {member.name}
-              {isMe && <span className="text-slate-400"> (you)</span>}
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="truncate font-medium">
+                {member.name}
+                {isMe && <span className="text-slate-400"> (you)</span>}
+              </div>
+              <Balance amount={balance} currency={currency} className="shrink-0 text-sm" />
             </div>
-            <div className="text-xs text-slate-500">
-              {member.role === "admin" ? "Admin, " : ""}
-              {member.hasAccount ? (member.role === "admin" ? "joined" : "Joined") : member.role === "admin" ? "not joined yet" : "Not joined yet"}
+            <div className="flex items-center gap-1 text-xs text-slate-500">
+              <span className="mr-auto">
+                {member.role === "admin" ? "Admin, " : ""}
+                {member.hasAccount ? (member.role === "admin" ? "joined" : "Joined") : member.role === "admin" ? "not joined yet" : "Not joined yet"}
+              </span>
+              {canEdit && (
+                <button type="button" className="rounded-lg px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100" onClick={() => setEditing(true)}>
+                  Rename
+                </button>
+              )}
+              {canRemove && (
+                <ConfirmButton
+                  action={removeMember.bind(null, groupId, member.id)}
+                  message={`Remove ${member.name} from the group?`}
+                  className="rounded-lg px-2 py-1 text-sm font-medium text-debit-600 hover:bg-debit-50"
+                >
+                  Remove
+                </ConfirmButton>
+              )}
             </div>
           </div>
-          <Balance amount={balance} currency={currency} className="text-sm" />
-          {canEdit && (
-            <button type="button" className="rounded-lg px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100" onClick={() => setEditing(true)}>
-              Rename
-            </button>
-          )}
-          {canRemove && (
-            <ConfirmButton
-              action={removeMember.bind(null, groupId, member.id)}
-              message={`Remove ${member.name} from the group?`}
-              className="rounded-lg px-2 py-1 text-sm font-medium text-debit-600 hover:bg-debit-50"
-            >
-              Remove
-            </ConfirmButton>
-          )}
         </div>
       )}
     </li>

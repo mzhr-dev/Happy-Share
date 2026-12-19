@@ -39,7 +39,7 @@ export default async function GroupPage({
         title={group.name}
         back="/groups"
         subtitle={`${activeCount} ${activeCount === 1 ? "person" : "people"}`}
-        right={<GroupMenu id={id} repeating={data.repeatingCount} />}
+        right={<GroupMenu id={id} repeating={data.repeatingCount} isAdmin={me.role === "admin"} />}
         wide
       />
       {isNew ? (
@@ -79,7 +79,7 @@ export default async function GroupPage({
 }
 
 /** Everything that isn't daily use lives behind one ⋯ button. */
-function GroupMenu({ id, repeating }: { id: string; repeating: number }) {
+function GroupMenu({ id, repeating, isAdmin }: { id: string; repeating: number; isAdmin: boolean }) {
   const items = [
     { href: `/groups/${id}/settings`, icon: "👥", label: "People & invite" },
     { href: `/groups/${id}/recurring`, icon: "🔁", label: `Repeating bills${repeating ? ` (${repeating})` : ""}` },
@@ -104,6 +104,15 @@ function GroupMenu({ id, repeating }: { id: string; repeating: number }) {
             {it.label}
           </Link>
         ))}
+        {isAdmin && (
+          <>
+            <div className="mx-2 my-1 border-t border-rule" />
+            <Link href={`/groups/${id}/settings#delete-group`} className="flex items-center gap-3 rounded-xl px-3.5 py-3 text-[15px] font-semibold text-debit-700 transition hover:bg-debit-50">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+              Delete group
+            </Link>
+          </>
+        )}
       </div>
     </details>
   );

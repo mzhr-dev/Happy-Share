@@ -60,7 +60,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
         </section>
 
         {isAdmin && (
-          <section>
+          <section id="delete-group" className="scroll-mt-24">
             <h2 className="mb-2 section-title">Delete group</h2>
             <DeleteGroupForm groupId={id} name={group.name} />
           </section>
