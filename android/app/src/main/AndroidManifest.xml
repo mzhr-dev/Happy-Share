@@ -8,7 +8,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/Theme.Hisaab"
+        android:theme="@style/Theme.Paynest"
         android:supportsRtl="true">
 
         <meta-data
@@ -40,7 +40,7 @@
                 android:value="300" />
             <meta-data
                 android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY"
-                android:value="app.happyshare.hisaab.fileprovider" />
+                android:value="app.paynest.fileprovider" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -64,7 +64,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="app.happyshare.hisaab.fileprovider"
+            android:authorities="app.paynest.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

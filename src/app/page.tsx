@@ -24,10 +24,16 @@ const SAMPLE = {
   footnote: "Maya and Leo owe Sam $30 each",
 };
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   if (await getCurrentUser()) redirect("/groups");
+  const deleted = (await searchParams).deleted === "1";
   return (
     <div className="min-h-dvh bg-white">
+      {deleted && (
+        <p role="status" className="bg-credit-50 px-5 py-3 text-center text-[15px] text-credit-800">
+          Your account was deleted.
+        </p>
+      )}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
         <Logo className="text-xl" />
         <Link href="/login" className="rounded-full px-4 py-2 text-[15px] font-semibold text-ink transition hover:bg-slate-100">
@@ -60,6 +66,10 @@ export default async function Home() {
           <Receipt r={SAMPLE} />
         </figure>
       </main>
+      <footer className="mx-auto flex max-w-6xl gap-5 px-5 pb-8 text-sm text-slate-500 sm:px-8">
+        <Link href="/privacy" className="hover:text-ink">Privacy policy</Link>
+        <Link href="/delete-account" className="hover:text-ink">Delete your account</Link>
+      </footer>
     </div>
   );
 }

@@ -49,7 +49,7 @@ export function SettleForm({
       </div>
       <div>
         <label className="label" htmlFor="note">Note <span className="font-normal text-slate-500">(optional)</span></label>
-        <input id="note" name="note" className="field" maxLength={120} placeholder="e.g. paid by JazzCash" />
+        <input id="note" name="note" className="field" maxLength={120} placeholder="e.g. bank transfer" />
       </div>
       <FormError error={state?.error} />
       <SubmitButton>Save payment</SubmitButton>

@@ -44,7 +44,15 @@ export default async function GroupsPage() {
           <Logo className="text-lg" />
           <div className="flex items-center gap-3 text-sm text-slate-600">
             <span className="hidden sm:inline">{user.name}</span>
-            <UserButton />
+            <UserButton>
+              <UserButton.MenuItems>
+                <UserButton.Link
+                  label="Account and privacy"
+                  href="/account"
+                  labelIcon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /></svg>}
+                />
+              </UserButton.MenuItems>
+            </UserButton>
           </div>
         </div>
       </header>
@@ -100,6 +108,9 @@ export default async function GroupsPage() {
             ))}
           </ul>
         )}
+        <p className="mt-12 text-center text-sm text-slate-500">
+          <Link href="/account" className="hover:text-ink">Account and privacy</Link>
+        </p>
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper/95 to-transparent pb-5 pt-8 lg:inset-x-auto lg:right-8 lg:bottom-8 lg:bg-none lg:p-0">

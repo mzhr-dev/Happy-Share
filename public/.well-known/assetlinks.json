@@ -3,7 +3,7 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "app.happyshare.hisaab",
+      "package_name": "app.paynest",
       "sha256_cert_fingerprints": [
         "E2:97:E8:69:88:09:C3:23:36:23:30:FA:20:F0:21:B7:A2:61:53:C3:A4:BE:A4:F9:E0:60:6A:49:2B:D0:20:DA"
       ]

@@ -67,15 +67,20 @@ site full screen in Chrome. Site changes show up in the app straight away; you
 only rebuild the APK to change the icon, name or web address.
 
 Android trusts the app because `public/.well-known/assetlinks.json` lists the
-SHA-256 fingerprint of the signing key. **Keep the keystore and its password
-safe and out of git.** Every update must be signed with the same key.
+SHA-256 fingerprints of the keys the app is signed with: your upload key, and
+the key Google Play signs it with (copy that one from Play Console, under
+Test and release, App integrity). **Keep the keystore and its password safe
+and out of git.** Every upload to Google Play must be signed with the same key.
 
 Build (needs the Android SDK and Java 17+):
 
 ```bash
 cd android
-HISAAB_KEYSTORE=/path/to/hisaab-release.jks HISAAB_KEYSTORE_PASSWORD='...' gradle assembleRelease
+PAYNEST_KEYSTORE=/path/to/hisaab-release.jks PAYNEST_KEYSTORE_PASSWORD='...' gradle bundleRelease
 ```
 
-For an update, raise `versionCode` in `android/app/build.gradle`. The APK
-is written to `android/app/build/outputs/apk/release/app-release.apk`.
+For an update, raise `versionCode` in `android/app/build.gradle`. The bundle
+for Google Play is written to `android/app/build/outputs/bundle/release/app-release.aab`
+(`gradle assembleRelease` makes an APK you can install directly instead).
+
+Everything for the Play Store listing (texts, answers, images) is in `play-store/`.

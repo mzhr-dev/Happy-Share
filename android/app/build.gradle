@@ -7,15 +7,15 @@ def siteHost = "happy-share-smoky.vercel.app"
 def siteUrl = "https://" + siteHost + "/"
 
 android {
-    namespace "app.happyshare.hisaab"
-    compileSdk 35
+    namespace "app.paynest"
+    compileSdk 36
 
     defaultConfig {
-        applicationId "app.happyshare.hisaab"
+        applicationId "app.paynest"
         minSdk 21
-        targetSdk 35
-        versionCode 2
-        versionName "1.1"
+        targetSdk 36
+        versionCode 3
+        versionName "1.2"
 
         manifestPlaceholders = [hostName: siteHost, defaultUrl: siteUrl]
         resValue "string", "app_name", "Paynest"
@@ -24,14 +24,15 @@ android {
     }
 
     // The signing key is never kept in git. Pass its location and password
-    // when building:  HISAAB_KEYSTORE=... HISAAB_KEYSTORE_PASSWORD=... gradle assembleRelease
+    // when building:  PAYNEST_KEYSTORE=... PAYNEST_KEYSTORE_PASSWORD=... gradle bundleRelease
+    // (bundleRelease makes the .aab for Google Play; assembleRelease makes an .apk.)
     signingConfigs {
         release {
-            if (System.getenv("HISAAB_KEYSTORE")) {
-                storeFile file(System.getenv("HISAAB_KEYSTORE"))
-                storePassword System.getenv("HISAAB_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("HISAAB_KEY_ALIAS") ?: "hisaab"
-                keyPassword System.getenv("HISAAB_KEYSTORE_PASSWORD")
+            if (System.getenv("PAYNEST_KEYSTORE")) {
+                storeFile file(System.getenv("PAYNEST_KEYSTORE"))
+                storePassword System.getenv("PAYNEST_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("PAYNEST_KEY_ALIAS") ?: "hisaab" // the key inside the keystore was named "hisaab"
+                keyPassword System.getenv("PAYNEST_KEYSTORE_PASSWORD")
             }
         }
     }
@@ -39,7 +40,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            if (System.getenv("HISAAB_KEYSTORE")) {
+            if (System.getenv("PAYNEST_KEYSTORE")) {
                 signingConfig signingConfigs.release
             }
         }
