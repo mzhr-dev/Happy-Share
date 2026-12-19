@@ -156,7 +156,7 @@ export function ExpenseForm({
                   onClick={() => setPayer(p.id)}
                   aria-pressed={payer === p.id}
                   className={`rounded-full border px-4 py-2.5 text-[15px] font-semibold transition active:scale-95 ${
-                    payer === p.id ? "border-credit-700 bg-credit-50 text-credit-800 ring-1 ring-credit-700" : "border-slate-300 bg-white text-slate-700 hover:border-credit-700"
+                    payer === p.id ? "border-credit-700 bg-credit-50 text-credit-800 ring-1 ring-credit-700" : "border-slate-300 bg-sheet text-slate-700 hover:border-credit-700"
                   }`}
                 >
                   {p.id === meId ? "You" : p.name}
@@ -178,7 +178,7 @@ export function ExpenseForm({
                 </div>
               )}
             </div>
-            <button type="button" className="shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold text-credit-700 transition hover:bg-white active:scale-95" onClick={() => setShowSplit(!showSplit)}>
+            <button type="button" className="shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold text-credit-700 transition hover:bg-sheet active:scale-95" onClick={() => setShowSplit(!showSplit)}>
               {showSplit ? "Done" : "Change"}
             </button>
           </div>
@@ -191,7 +191,7 @@ export function ExpenseForm({
                     key={m}
                     type="button"
                     onClick={() => setMode(m)}
-                    className={`rounded-full py-2 transition ${mode === m ? "bg-white text-ink shadow-sm" : "text-slate-600"}`}
+                    className={`rounded-full py-2 transition ${mode === m ? "bg-sheet text-ink shadow-sm dark:bg-slate-300" : "text-slate-600"}`}
                   >
                     {m === "equal" ? "Equally" : "Custom amounts"}
                   </button>

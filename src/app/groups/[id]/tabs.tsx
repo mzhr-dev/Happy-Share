@@ -23,7 +23,7 @@ export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expen
       <div role="tablist" className="relative grid grid-cols-2 rounded-full bg-slate-100 p-1 text-[15px] font-semibold lg:hidden">
         <span
           aria-hidden="true"
-          className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white shadow-[0_1px_3px_rgb(15_36_18/0.12)] transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+          className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-sheet shadow-[0_1px_3px_rgb(15_36_18/0.12)] dark:bg-slate-300 transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
             tab === "balances" ? "translate-x-full" : ""
           }`}
         />

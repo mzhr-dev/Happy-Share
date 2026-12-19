@@ -53,7 +53,7 @@ export function PageHeader({
   wide?: boolean; // pages with a two-column desktop layout
 }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-rule bg-white/85 backdrop-blur-md">
+    <header className="sticky top-0 z-20 border-b border-rule bg-sheet/85 backdrop-blur-md">
       <div className={`mx-auto flex items-center gap-3 px-4 py-3 sm:px-6 ${wide ? "max-w-6xl" : "max-w-2xl"}`}>
         {back && (
           <Link href={back} aria-label="Back" className="-ml-2 rounded-full p-2 text-slate-600 transition hover:bg-slate-100 active:scale-95">
@@ -103,7 +103,7 @@ export function Skeleton({ variant = "page" }: { variant?: "page" | "group" | "l
   const bar = "animate-pulse rounded-md bg-slate-200/80";
   return (
     <div aria-busy="true" aria-label="Loading">
-      <div className="sticky top-0 z-20 border-b border-rule bg-white">
+      <div className="sticky top-0 z-20 border-b border-rule bg-sheet">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3.5">
           <div className={`${bar} h-6 w-6 rounded-full`} />
           <div className="flex-1 space-y-1.5">

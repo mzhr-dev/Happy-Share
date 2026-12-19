@@ -91,13 +91,13 @@ function GroupMenu({ id, repeating }: { id: string; repeating: number }) {
       <MenuCloser />
       <summary
         aria-label="More"
-        className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-transparent text-slate-700 transition hover:border-rule hover:bg-white active:scale-95 group-open:border-rule group-open:bg-white [&::-webkit-details-marker]:hidden"
+        className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-transparent text-slate-700 transition hover:border-rule hover:bg-sheet active:scale-95 group-open:border-rule group-open:bg-sheet [&::-webkit-details-marker]:hidden"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
         </svg>
       </summary>
-      <div className="pop-in absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-rule bg-white p-1.5 shadow-[0_12px_32px_rgb(15_36_18/0.14)]">
+      <div className="pop-in absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-rule bg-sheet p-1.5 shadow-[0_12px_32px_rgb(15_36_18/0.14)]">
         {items.map((it) => (
           <Link key={it.href} href={it.href} className="flex items-center gap-3 rounded-xl px-3.5 py-3 text-[15px] transition hover:bg-slate-100">
             <span aria-hidden="true">{it.icon}</span>
@@ -118,7 +118,7 @@ function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
       <ol className="mt-5 space-y-3">
         <li>
           <Link href={`/groups/${id}/settings`} className={`flex items-center gap-4 rounded-2xl border p-4 transition hover:border-credit-700 ${alone ? "border-credit-700 bg-credit-50/50" : "border-rule"}`}>
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-credit-700 text-white" : "bg-credit-100 text-credit-800"}`}>
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-credit-700 text-on-accent" : "bg-credit-100 text-credit-800"}`}>
               {alone ? "1" : "✓"}
             </span>
             <span className="flex-1">
@@ -130,7 +130,7 @@ function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
         </li>
         <li>
           <Link href={`/groups/${id}/expenses/new`} className={`flex items-center gap-4 rounded-2xl border p-4 transition hover:border-credit-700 ${alone ? "border-rule" : "border-credit-700 bg-credit-50/50"}`}>
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-slate-100 text-slate-500" : "bg-credit-700 text-white"}`}>2</span>
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-slate-100 text-slate-500" : "bg-credit-700 text-on-accent"}`}>2</span>
             <span className="flex-1">
               <span className="block font-semibold">Add your first expense</span>
               <span className="text-sm text-slate-500">Groceries, rent, a bill: whatever someone paid for.</span>

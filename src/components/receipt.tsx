@@ -22,7 +22,7 @@ export type ReceiptData = {
 export function Receipt({ r, print = true }: { r: ReceiptData; print?: boolean }) {
   const m = (n: number) => formatMoney(n, r.currency);
   const paper = (
-    <div className="receipt-shadow">
+    <div className="receipt-shadow theme-light">
       <article className="receipt text-[14px] leading-relaxed text-ink" aria-label={`Receipt for ${r.description}`}>
         <header className="text-center">
           <div className="text-[13px] text-slate-500">{r.groupName}</div>

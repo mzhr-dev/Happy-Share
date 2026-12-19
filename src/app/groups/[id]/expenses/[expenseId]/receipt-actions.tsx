@@ -82,7 +82,7 @@ export function ReceiptActions({
     <div>
       {/* Off screen copy of the receipt, without the printer animation. */}
       <div aria-hidden="true" className="pointer-events-none fixed left-[-10000px] top-0">
-        <div ref={cardRef} className="w-[400px] bg-paper p-7">
+        <div ref={cardRef} className="theme-light w-[400px] bg-paper p-7">
           {card}
           <div className="mt-5 flex items-center justify-center gap-2 text-[13px] font-semibold text-slate-500">
             <svg width="18" height="18" viewBox="0 0 64 64" aria-hidden="true">

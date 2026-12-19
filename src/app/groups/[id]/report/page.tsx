@@ -62,7 +62,7 @@ export default async function ReportPage({
           )}
         </nav>
 
-        <section className="cover bg-ink">
+        <section className="cover bg-cover">
           <div className="text-sm opacity-85">Spent this month</div>
           <div className="amount mt-1 text-[40px] font-extrabold leading-none">{m(r.total)}</div>
           <div className="mt-1 text-sm opacity-90">

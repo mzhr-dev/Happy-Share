@@ -28,7 +28,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   if (await getCurrentUser()) redirect("/groups");
   const deleted = (await searchParams).deleted === "1";
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-sheet">
       {deleted && (
         <p role="status" className="bg-credit-50 px-5 py-3 text-center text-[15px] text-credit-800">
           Your account was deleted.

@@ -4,7 +4,7 @@ import { Logo } from "./ui";
 /** Plain reading layout for the privacy policy and the delete-account page (no login needed). */
 export function LegalPage({ title, updated, children }: { title: string; updated?: string; children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-sheet">
       <header className="mx-auto flex max-w-2xl items-center justify-between px-5 py-5">
         <Link href="/" aria-label="Paynest home"><Logo className="text-lg" /></Link>
       </header>

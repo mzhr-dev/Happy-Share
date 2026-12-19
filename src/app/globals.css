@@ -7,14 +7,20 @@
   --font-sans: var(--font-body);
   --font-display: var(--font-body);
   --font-mono: var(--font-receipt);
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 
-  --color-paper: #f5f7f4; /* page background */
-  --color-sheet: #ffffff; /* surfaces */
-  --color-ink: #0f2412; /* text: green-black */
+/* Colours. paper = page, sheet = surfaces, ink = text, rule = hairlines.
+   credit (green) = actions and money coming back; debit (red) = money owed;
+   slate = neutrals with a hint of green. on-accent = text on a green button. */
+@theme {
+  --color-paper: #f5f7f4;
+  --color-sheet: #ffffff;
+  --color-ink: #0f2412;
   --color-ink-soft: #22392a;
-  --color-rule: #e2e8df; /* hairlines */
-
-  /* brand green: actions, and money coming back to you */
+  --color-rule: #e2e8df;
+  --color-on-accent: #ffffff;
+  --color-cover: #0f2412;
   --color-credit-50: #effbea;
   --color-credit-100: #dcf5d0;
   --color-credit-300: #95d97a;
@@ -22,16 +28,12 @@
   --color-credit-700: #108a00;
   --color-credit-800: #0c6e00;
   --color-credit-900: #0a5200;
-
-  /* money owed */
   --color-debit-50: #fdf1ef;
   --color-debit-100: #fadcd8;
   --color-debit-200: #f2b8b0;
   --color-debit-600: #d93a2b;
   --color-debit-700: #c22f22;
   --color-debit-800: #9b241a;
-
-  /* neutrals with a hint of green, replacing Tailwind's blue-grey slate */
   --color-slate-50: #f6f8f5;
   --color-slate-100: #eef2ec;
   --color-slate-200: #e2e8df;
@@ -42,8 +44,79 @@
   --color-slate-700: #3a4439;
   --color-slate-800: #252f25;
   --color-slate-900: #142014;
+}
 
-  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+/* Dark mode: follows the phone unless the person picks Light or Dark
+   (the "dark" class is set by a small script in the page head). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  color-scheme: dark;
+  --color-paper: #0e1511;
+  --color-sheet: #161f19;
+  --color-ink: #e9f0e8;
+  --color-ink-soft: #c8d3c7;
+  --color-rule: #26332b;
+  --color-on-accent: #06200a;
+  --color-cover: #1d2b21;
+  --color-credit-50: #132a19;
+  --color-credit-100: #1b3b23;
+  --color-credit-300: #2f6b2a;
+  --color-credit-600: #4cc23a;
+  --color-credit-700: #5ccf48;
+  --color-credit-800: #7ddb6b;
+  --color-credit-900: #a3e894;
+  --color-debit-50: #2c1714;
+  --color-debit-100: #3d1d19;
+  --color-debit-200: #5e2c25;
+  --color-debit-600: #f0705f;
+  --color-debit-700: #f4806f;
+  --color-debit-800: #f7a497;
+  --color-slate-50: #131c16;
+  --color-slate-100: #1b251e;
+  --color-slate-200: #243029;
+  --color-slate-300: #344239;
+  --color-slate-400: #68776b;
+  --color-slate-500: #8d9a8f;
+  --color-slate-600: #a7b3a8;
+  --color-slate-700: #c2ccc2;
+  --color-slate-800: #dce3db;
+  --color-slate-900: #eef2ed;
+}
+
+/* The receipt (and the picture made from it) is always white paper. */
+.dark .theme-light {
+  color-scheme: light;
+  --color-paper: #f5f7f4;
+  --color-sheet: #ffffff;
+  --color-ink: #0f2412;
+  --color-ink-soft: #22392a;
+  --color-rule: #e2e8df;
+  --color-on-accent: #ffffff;
+  --color-cover: #0f2412;
+  --color-credit-50: #effbea;
+  --color-credit-100: #dcf5d0;
+  --color-credit-300: #95d97a;
+  --color-credit-600: #14a800;
+  --color-credit-700: #108a00;
+  --color-credit-800: #0c6e00;
+  --color-credit-900: #0a5200;
+  --color-debit-50: #fdf1ef;
+  --color-debit-100: #fadcd8;
+  --color-debit-200: #f2b8b0;
+  --color-debit-600: #d93a2b;
+  --color-debit-700: #c22f22;
+  --color-debit-800: #9b241a;
+  --color-slate-50: #f6f8f5;
+  --color-slate-100: #eef2ec;
+  --color-slate-200: #e2e8df;
+  --color-slate-300: #cdd6c9;
+  --color-slate-400: #97a394;
+  --color-slate-500: #677364;
+  --color-slate-600: #515c4f;
+  --color-slate-700: #3a4439;
+  --color-slate-800: #252f25;
+  --color-slate-900: #142014;
 }
 
 :root {
@@ -81,7 +154,7 @@ h1, h2, h3 {
 }
 
 @utility field {
-  @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-[16px] text-ink outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-credit-700 focus:ring-4 focus:ring-credit-600/15;
+  @apply w-full rounded-xl border border-slate-300 bg-sheet px-4 py-3 text-[16px] text-ink outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-credit-700 focus:ring-4 focus:ring-credit-600/15;
 }
 
 @utility label {
@@ -94,15 +167,15 @@ h1, h2, h3 {
 }
 
 @utility btn-primary {
-  @apply btn bg-credit-700 text-white hover:bg-credit-800;
+  @apply btn bg-credit-700 text-on-accent hover:bg-credit-800;
 }
 
 @utility btn-secondary {
-  @apply btn border border-slate-300 bg-white text-ink hover:border-credit-700 hover:text-credit-800;
+  @apply btn border border-slate-300 bg-sheet text-ink hover:border-credit-700 hover:text-credit-800;
 }
 
 @utility btn-danger {
-  @apply btn border border-debit-200 bg-white text-debit-700 hover:border-debit-600 hover:bg-debit-50;
+  @apply btn border border-debit-200 bg-sheet text-debit-700 hover:border-debit-600 hover:bg-debit-50;
 }
 
 @utility card {
@@ -219,3 +292,5 @@ h1, h2, h3 {
 .legal li + li { margin-top: 0.4rem; }
 .legal a:not(.btn-primary) { font-weight: 600; color: var(--color-credit-800); text-decoration: underline; }
 .legal strong { color: var(--color-ink); font-weight: 600; }
+
+.dark .printer-slot { background: var(--color-slate-300); }

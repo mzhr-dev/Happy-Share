@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { DeleteAccountForm } from "./delete-form";
+import { ThemePicker } from "./theme-picker";
 
 export const metadata = { title: "Your account" };
 
@@ -17,6 +18,11 @@ export default async function AccountPage() {
           <p className="mt-4 text-sm text-slate-600">
             Read how Paynest uses your data in the <Link href="/privacy" className="font-semibold text-credit-800 underline">privacy policy</Link>.
           </p>
+        </section>
+
+        <section className="card p-5">
+          <h2 className="mb-3 text-lg font-semibold">Appearance</h2>
+          <ThemePicker />
         </section>
 
         <section className="card border-debit-200 p-5">

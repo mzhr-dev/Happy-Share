@@ -17,10 +17,28 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#161f19" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
+
+// Saved choice ("light", "dark", or nothing = follow the phone) lives in localStorage.
+const THEME_SCRIPT = `(function(){
+  var m = window.matchMedia("(prefers-color-scheme: dark)");
+  function apply(){
+    var t = null; try { t = localStorage.getItem("theme"); } catch (e) {}
+    var dark = t === "dark" || (t !== "light" && m.matches);
+    document.documentElement.classList.toggle("dark", dark);
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function(el){ el.setAttribute("content", dark ? "#161f19" : "#ffffff"); });
+  }
+  window.__applyTheme = apply;
+  apply();
+  m.addEventListener("change", apply);
+  document.addEventListener("DOMContentLoaded", apply);
+})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -28,9 +46,28 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       signInUrl="/login"
       signUpUrl="/signup"
       afterSignOutUrl="/"
-      appearance={{ variables: { colorPrimary: "#108a00", fontFamily: "var(--font-body)", borderRadius: "12px" } }}
+      appearance={{
+        // Theme colours, so the login screens follow light and dark mode too.
+        variables: {
+          colorPrimary: "var(--color-credit-700)",
+          colorPrimaryForeground: "var(--color-on-accent)",
+          colorBackground: "var(--color-sheet)",
+          colorForeground: "var(--color-ink)",
+          colorMutedForeground: "var(--color-slate-500)",
+          colorInput: "var(--color-sheet)",
+          colorInputForeground: "var(--color-ink)",
+          colorNeutral: "var(--color-ink)",
+          colorDanger: "var(--color-debit-700)",
+          fontFamily: "var(--font-body)",
+          borderRadius: "12px",
+        },
+      }}
     >
-      <html lang="en">
+      <html lang="en" suppressHydrationWarning>
+        <head>
+          {/* Picks light or dark before the page paints, so there's no flash. */}
+          <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        </head>
         <body className={`${body.variable} ${receipt.variable} min-h-dvh antialiased`}>{children}</body>
       </html>
     </ClerkProvider>
