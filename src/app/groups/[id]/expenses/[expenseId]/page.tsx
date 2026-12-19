@@ -71,6 +71,8 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
         )}
         <ReceiptActions
           text={receiptText(receipt)}
+          fileName={`${receipt.description.replace(/[^\p{L}\p{N} ]+/gu, "").trim() || "Receipt"} receipt.png`}
+          card={<Receipt r={receipt} print={false} />}
           editForm={
             <ExpenseForm
               groupId={id}

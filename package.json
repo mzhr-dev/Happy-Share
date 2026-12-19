@@ -13,6 +13,7 @@
   "dependencies": {
     "@clerk/nextjs": "^7.15.2",
     "@prisma/client": "^6.19.3",
+    "html-to-image": "^1.11.13",
     "next": "15.5.31",
     "prisma": "^6.19.3",
     "react": "^19.1.10",
