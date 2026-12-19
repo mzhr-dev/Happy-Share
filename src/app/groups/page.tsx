@@ -51,7 +51,7 @@ export default async function GroupsPage() {
 
       <main className="mx-auto max-w-5xl px-4 pb-32 pt-8 sm:px-6 lg:pt-12">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <h1 className="text-[30px] font-semibold leading-tight tracking-tight sm:text-[36px]">Salaam, {user.name.split(" ")[0]}</h1>
+          <h1 className="text-[30px] font-semibold leading-tight tracking-tight sm:text-[36px]">Hi, {user.name.split(" ")[0]}</h1>
 
           {groups.length > 0 && (
             <div className="grid grid-cols-2 gap-3 lg:w-[420px]">
@@ -74,7 +74,7 @@ export default async function GroupsPage() {
         <h2 className="mb-3 mt-10 section-title">Your groups</h2>
         {groups.length === 0 ? (
           <EmptyState icon="👥" title="No groups yet">
-            Make one for your hostel room, a trip or your shop, then add the people who share costs.
+            Make one for your flat, a trip or your team, then add the people who share costs.
           </EmptyState>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">

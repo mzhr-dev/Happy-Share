@@ -113,8 +113,8 @@ function GroupMenu({ id, repeating }: { id: string; repeating: number }) {
 function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
   return (
     <section className="card p-6 sm:p-8">
-      <h2 className="text-[26px] font-semibold tracking-tight">Start your khata</h2>
-      <p className="mt-1 text-slate-600">Two steps and Hisaab does the maths for you.</p>
+      <h2 className="text-[26px] font-semibold tracking-tight">Set up your group</h2>
+      <p className="mt-1 text-slate-600">Two steps, then Paynest works out who owes whom.</p>
       <ol className="mt-5 space-y-3">
         <li>
           <Link href={`/groups/${id}/settings`} className={`flex items-center gap-4 rounded-2xl border p-4 transition hover:border-credit-700 ${alone ? "border-credit-700 bg-credit-50/50" : "border-rule"}`}>

@@ -9,7 +9,7 @@ import { CURRENCIES } from "@/lib/money";
 
 export function InviteBox({ groupId, url, groupName, isAdmin }: { groupId: string; url: string; groupName: string; isAdmin: boolean }) {
   const [copied, setCopied] = useState(false);
-  const message = `Join our group "${groupName}" on Hisaab to track shared expenses: ${url}`;
+  const message = `Join our group "${groupName}" on Paynest to track shared expenses: ${url}`;
   return (
     <div className="card space-y-3 p-4">
       <p className="text-sm text-slate-600">Anyone with this link can join the group. When they join, they can pick their name if you already added it.</p>

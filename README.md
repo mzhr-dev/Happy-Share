@@ -1,11 +1,11 @@
-# Hisaab: shared expense tracker
+# Paynest: shared expense tracker
 
-Track money spent together by hostel roommates, student groups, trips or small business partners.
-Hisaab shows who has paid more, who owes, and the **fewest payments** that settle everyone.
+Track money spent together by flatmates, friends on a trip, student groups or small teams.
+Paynest shows who has paid more, who owes, and the **fewest payments** that settle everyone.
 
 ## What's in Version 1
 - Sign up / log in with [Clerk](https://clerk.com) (email, Google and more; forgot-password included)
-- Groups with any currency (PKR by default), invite link + "Share on WhatsApp"
+- Groups with any currency (picked from your country by default), invite link + "Share on WhatsApp"
 - People who don't have an account yet (added by name; they claim their name when they join)
 - Expenses with category and date, paid by one person or several
 - Split equally, by exact amounts, by percent, or by shares

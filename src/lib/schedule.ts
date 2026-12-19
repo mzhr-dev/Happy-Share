@@ -19,7 +19,7 @@ export function nextOccurrence(date: Date, frequency: Frequency, dayOfMonth: num
   return atNoonUTC(y, m, Math.min(dayOfMonth ?? date.getUTCDate(), lastDay));
 }
 
-/** A bill is due from the start of its day (UTC), i.e. 5 am in Pakistan. */
+/** A bill is due from the start of its day (UTC). */
 export function isDue(date: Date, now = new Date()) {
   return date.getTime() - 12 * 60 * 60 * 1000 <= now.getTime();
 }

@@ -91,7 +91,7 @@ export function Logo({ className = "" }: { className?: string }) {
         <path d="M8 6.5h12v14.5l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z" fill="#fff" />
         <path d="M11 11h6M11 14.5h4" stroke="#108a00" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
-      Hisaab
+      Paynest
     </span>
   );
 }

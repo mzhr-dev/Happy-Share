@@ -9,10 +9,10 @@ const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
 const receipt = Spline_Sans_Mono({ variable: "--font-receipt", subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
-  title: { default: "Hisaab: shared expenses", template: "%s · Hisaab" },
+  title: { default: "Paynest: shared expenses", template: "%s · Paynest" },
   description: "Track shared expenses with roommates, friends and partners. See who owes whom and settle up in the fewest payments.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Hisaab", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Paynest", statusBarStyle: "default" },
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
 };
 

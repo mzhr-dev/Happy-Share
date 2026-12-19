@@ -12,7 +12,7 @@ export type ReceiptData = {
   payers: { name: string; amount: number }[]; // empty = old group fund
   shares: { name: string; amount: number; isMe?: boolean }[];
   splitLabel: string; // "Split equally between 3"
-  footnote?: string; // "Added by Ali", "Added by a repeating bill"
+  footnote?: string; // "Added by Sam", "Added by a repeating bill"
 };
 
 /**
@@ -67,7 +67,7 @@ export function Receipt({ r, print = true }: { r: ReceiptData; print?: boolean }
           {r.footnote && <div>{r.footnote}</div>}
           <div className="mt-1 flex items-center justify-center gap-1.5 text-credit-800">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            Kept in Hisaab
+            Kept in Paynest
           </div>
         </footer>
       </article>

@@ -4,24 +4,24 @@ import { Receipt } from "@/components/receipt";
 import { Logo } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 
-// What a real expense looks like in Hisaab: one shop receipt, split three ways.
+// What a real expense looks like in Paynest: one shop receipt, split three ways.
 const SAMPLE = {
-  groupName: "Room 12, Iqbal Hall",
+  groupName: "Flat 4B",
   number: "A7F3Q2",
-  icon: "🍛",
+  icon: "🛒",
   description: "Groceries",
   category: "Food & groceries",
   date: new Date("2026-12-02T12:00:00Z"),
-  amount: 300000,
-  currency: "PKR",
-  payers: [{ name: "Ali", amount: 300000 }],
+  amount: 9000,
+  currency: "USD",
+  payers: [{ name: "Sam", amount: 9000 }],
   shares: [
-    { name: "Ali", amount: 100000 },
-    { name: "Bilal", amount: 100000 },
-    { name: "Chand", amount: 100000 },
+    { name: "Sam", amount: 3000 },
+    { name: "Maya", amount: 3000 },
+    { name: "Leo", amount: 3000 },
   ],
   splitLabel: "Split equally between 3",
-  footnote: "Bilal and Chand owe Ali Rs 1,000 each",
+  footnote: "Maya and Leo owe Sam $30 each",
 };
 
 export default async function Home() {
@@ -38,19 +38,19 @@ export default async function Home() {
       <main className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-16 pt-8 sm:px-8 lg:min-h-[calc(100dvh-84px)] lg:grid-cols-[1fr_400px] lg:gap-20 lg:pb-24 lg:pt-0">
         <section>
           <h1 className="text-[46px] font-semibold leading-[1.02] tracking-[-0.035em] sm:text-[68px]">
-            Room ka hisaab,
+            Shared costs,
             <br />
-            saaf saaf.
+            settled simply.
           </h1>
           <p className="mt-6 max-w-[36ch] text-[19px] leading-relaxed text-slate-600">
-            Add what each person spends. Hisaab splits it, keeps every receipt, and tells everyone who pays whom.
+            Add what each person spends. Paynest splits it, keeps every receipt, and tells everyone who pays whom.
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <Link href="/signup" className="btn-primary px-7 py-4 text-[17px]">Start for free</Link>
             <Link href="/login" className="btn-secondary px-7 py-4 text-[17px]">I have an account</Link>
           </div>
           <ul className="mt-12 grid max-w-lg gap-4 text-[15px] text-slate-600 sm:grid-cols-3">
-            <li><span className="block font-semibold text-ink">Hostels and flats</span>Rent, bijli, groceries</li>
+            <li><span className="block font-semibold text-ink">Flatmates</span>Rent, bills, groceries</li>
             <li><span className="block font-semibold text-ink">Trips</span>Fuel, hotels, food</li>
             <li><span className="block font-semibold text-ink">Small shops</span>Stock and supplies</li>
           </ul>

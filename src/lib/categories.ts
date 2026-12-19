@@ -1,6 +1,6 @@
 export const CATEGORIES: Record<string, { label: string; icon: string }> = {
   general: { label: "General", icon: "🧾" },
-  food: { label: "Food & groceries", icon: "🍛" },
+  food: { label: "Food & groceries", icon: "🛒" },
   rent: { label: "Rent", icon: "🏠" },
   utilities: { label: "Electricity, gas & water", icon: "💡" },
   internet: { label: "Internet & mobile", icon: "📶" },
@@ -13,17 +13,17 @@ export const CATEGORIES: Record<string, { label: string; icon: string }> = {
 };
 export const categoryOf = (key: string) => CATEGORIES[key] ?? CATEGORIES.general;
 
-// Words people type, in English and Roman Urdu, mapped to a category.
+// Common words people type, mapped to a category.
 const HINTS: [string, string[]][] = [
-  ["rent", ["rent", "kiraya", "kiraaya", "hostel fee", "room"]],
-  ["utilities", ["bijli", "electric", "electricity", "light bill", "gas", "sui gas", "water", "pani", "paani", "wapda", "k-electric", "lesco", "iesco"]],
-  ["internet", ["wifi", "wi-fi", "internet", "net bill", "ptcl", "mobile", "load", "package", "jazz", "zong", "telenor", "ufone"]],
-  ["food", ["grocery", "groceries", "sabzi", "doodh", "milk", "atta", "khana", "food", "dinner", "lunch", "breakfast", "nashta", "biryani", "pizza", "chai", "tea", "fruit", "bread", "anday", "eggs", "chicken", "meat", "gosht", "foodpanda", "mart"]],
-  ["transport", ["petrol", "fuel", "uber", "careem", "indrive", "rickshaw", "bus", "train", "taxi", "bykea", "parking", "toll"]],
-  ["entertainment", ["movie", "cinema", "outing", "trip", "party", "game", "match", "picnic"]],
-  ["study", ["book", "books", "notes", "photocopy", "print", "fee", "fees", "stationery", "course"]],
-  ["stock", ["stock", "supplies", "maal", "inventory", "packing"]],
-  ["shopping", ["shopping", "clothes", "kapray", "shoes", "daraz"]],
+  ["rent", ["rent", "lease", "deposit", "room", "airbnb", "hotel", "hostel"]],
+  ["utilities", ["electric", "electricity", "power", "light bill", "gas", "water", "heating", "utilities", "council tax"]],
+  ["internet", ["wifi", "wi-fi", "internet", "broadband", "phone", "mobile", "netflix", "spotify", "subscription"]],
+  ["food", ["grocery", "groceries", "supermarket", "milk", "food", "dinner", "lunch", "breakfast", "brunch", "pizza", "coffee", "tea", "fruit", "bread", "eggs", "chicken", "meat", "takeaway", "takeout", "restaurant", "snacks"]],
+  ["transport", ["petrol", "fuel", "gas station", "uber", "lyft", "bolt", "bus", "train", "metro", "taxi", "flight", "flights", "parking", "toll", "car rental"]],
+  ["entertainment", ["movie", "movies", "cinema", "outing", "trip", "party", "game", "match", "concert", "tickets", "drinks", "bar", "picnic"]],
+  ["study", ["book", "books", "notes", "print", "printing", "fee", "fees", "stationery", "course", "tuition"]],
+  ["stock", ["stock", "supplies", "inventory", "packing", "materials"]],
+  ["shopping", ["shopping", "clothes", "shoes", "amazon", "gift", "gifts"]],
 ];
 
 /** Best guess at a category from an expense description, or null. */

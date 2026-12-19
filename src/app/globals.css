@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Hisaab: clean white surfaces, one fresh green, hairline borders.
+/* Paynest: clean white surfaces, one fresh green, hairline borders.
    Green means money coming back (and the main action); red only means money owed.
    The one decorative element is the receipt (see .receipt). */
 @theme inline {
@@ -149,7 +149,7 @@ h1, h2, h3 {
   border-top: 1.5px dashed var(--color-slate-300);
   margin: 14px 0;
 }
-/* "Name ........ Rs 450": dotted leader between a label and its amount */
+/* "Name ........ $45": dotted leader between a label and its amount */
 .receipt-line {
   display: flex;
   align-items: baseline;

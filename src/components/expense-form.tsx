@@ -125,7 +125,7 @@ export function ExpenseForm({
             maxLength={120}
             autoFocus={!expenseId}
             autoComplete="off"
-            placeholder="e.g. Groceries, bijli bill, dinner"
+            placeholder="e.g. Groceries, electric bill, dinner"
           />
         </div>
 
@@ -135,7 +135,7 @@ export function ExpenseForm({
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-slate-500">{symbol}</span>
             <input
               id="amount"
-              className="field num py-3.5 pl-14 text-2xl font-bold"
+              className={`field num py-3.5 text-2xl font-bold ${symbol.length <= 1 ? "pl-10" : symbol.length === 2 ? "pl-14" : "pl-[4.5rem]"}`}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               inputMode="decimal"

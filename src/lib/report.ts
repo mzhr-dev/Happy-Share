@@ -105,6 +105,6 @@ export function reportText(
   lines.push("", "*To settle up now*");
   if (opts.transfers.length === 0) lines.push("Everyone is settled up ✅");
   for (const t of opts.transfers) lines.push(`${opts.nameOf(t.from)} → ${opts.nameOf(t.to)}: ${m(t.amount)}`);
-  lines.push("", `Open Hisaab: ${opts.link}`);
+  lines.push("", `Open Paynest: ${opts.link}`);
   return lines.join("\n");
 }

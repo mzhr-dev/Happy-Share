@@ -18,7 +18,7 @@ describe("money", () => {
   it("formats", () => {
     expect(formatMoney(120000, "PKR")).toBe("Rs 1,200");
     expect(formatMoney(-120050, "PKR")).toBe("−Rs 1,200.50");
-    expect(formatMoney(500, "USD", { signed: true })).toBe("+$ 5");
+    expect(formatMoney(500, "USD", { signed: true })).toBe("+$5");
     expect(toMajorString(1250)).toBe("12.50");
   });
 });
@@ -198,13 +198,13 @@ describe("balances from database totals", () => {
 });
 
 describe("category guess", () => {
-  it("understands English and Roman Urdu", async () => {
+  it("guesses from common words", async () => {
     const { guessCategory } = await import("../src/lib/categories");
-    expect(guessCategory("Bijli ka bill")).toBe("utilities");
-    expect(guessCategory("Groceries from Imtiaz")).toBe("food");
+    expect(guessCategory("Electricity bill")).toBe("utilities");
+    expect(guessCategory("Groceries from the supermarket")).toBe("food");
     expect(guessCategory("December rent")).toBe("rent");
-    expect(guessCategory("Careem to uni")).toBe("transport");
-    expect(guessCategory("PTCL wifi")).toBe("internet");
+    expect(guessCategory("Uber to the airport")).toBe("transport");
+    expect(guessCategory("Home wifi")).toBe("internet");
     expect(guessCategory("Something random")).toBeNull();
   });
 });

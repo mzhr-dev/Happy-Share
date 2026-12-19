@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-// Lets people "install" Hisaab on their phone's home screen like an app.
+// Lets people "install" Paynest on their phone's home screen like an app.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Hisaab: shared expenses",
-    short_name: "Hisaab",
+    name: "Paynest: shared expenses",
+    short_name: "Paynest",
     description: "Track shared expenses and settle up with the fewest payments.",
     start_url: "/groups",
     display: "standalone",
