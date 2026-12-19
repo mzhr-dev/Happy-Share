@@ -97,9 +97,9 @@ Tablet screenshots are optional; skip them.
 Add instructions:
 - Name: `Reviewer login`
 - Username / Password: a test account you create yourself (see below)
-- Instructions: `Log in with the email and password above. The account already has a sample group called "Flat 4B" with expenses.`
+- Instructions: `Log in with the email and password above. The account has two sample groups ("Sample: Flat 4B" and "Sample: Weekend trip") with expenses, payments and repeating bills.`
 
-To make the test account: open the website in a private browser window, sign up with a spare email address and a password, create a group with a few people and add three or four expenses. Then log out and log in again in another private window to check it works without extra steps. Type the email and password only into Play Console, nowhere else.
+To make the test account: open the website in a private browser window and sign up with a spare email address and a password. On the empty groups screen, tap **Add sample groups**. Then log out and log in again in another private window to check it works without extra steps. Type the email and password only into Play Console, nowhere else.
 
 **Content rating**: start the questionnaire.
 - Category: All other app types (utility, productivity, communication).

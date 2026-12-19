@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
 import { loadGroupSummary } from "@/lib/group-data";
+import { DeleteGroupForm } from "./delete-group";
 import { AddMemberForm, GroupSettingsForm, InviteBox, MemberRow } from "./forms";
 
 export const metadata = { title: "People & settings" };
@@ -57,6 +58,13 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
             <p className="card p-4 text-sm text-slate-600">Only the group admin can rename the group or change its currency.</p>
           )}
         </section>
+
+        {isAdmin && (
+          <section>
+            <h2 className="mb-2 section-title">Delete group</h2>
+            <DeleteGroupForm groupId={id} name={group.name} />
+          </section>
+        )}
       </main>
     </>
   );

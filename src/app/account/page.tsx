@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { SampleDataButton } from "@/components/sample-data-button";
 import { DeleteAccountForm } from "./delete-form";
 import { ThemePicker } from "./theme-picker";
 
@@ -23,6 +24,15 @@ export default async function AccountPage() {
         <section className="card p-5">
           <h2 className="mb-3 text-lg font-semibold">Appearance</h2>
           <ThemePicker />
+        </section>
+
+        <section className="card p-5">
+          <h2 className="text-lg font-semibold">Sample data</h2>
+          <p className="mb-4 mt-1 text-sm text-slate-600">
+            Adds two groups with made-up people, expenses, payments and repeating bills, so you can try every part of
+            Paynest. Delete them any time from each group&apos;s People &amp; settings page.
+          </p>
+          <SampleDataButton />
         </section>
 
         <section className="card border-debit-200 p-5">

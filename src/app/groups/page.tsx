@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
+import { SampleDataButton } from "@/components/sample-data-button";
 import { Balance, EmptyState, Logo } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { balancesFromTotals } from "@/lib/balances";
@@ -81,9 +82,15 @@ export default async function GroupsPage() {
 
         <h2 className="mb-3 mt-10 section-title">Your groups</h2>
         {groups.length === 0 ? (
-          <EmptyState icon="👥" title="No groups yet">
-            Make one for your flat, a trip or your team, then add the people who share costs.
-          </EmptyState>
+          <>
+            <EmptyState icon="👥" title="No groups yet">
+              Make one for your flat, a trip or your team, then add the people who share costs.
+            </EmptyState>
+            <div className="mx-auto mt-4 max-w-xs text-center">
+              <p className="mb-2 text-sm text-slate-500">Or look around first with made-up expenses:</p>
+              <SampleDataButton />
+            </div>
+          </>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {groups.map((g) => (

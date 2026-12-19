@@ -149,3 +149,33 @@ export async function joinGroup(code: string, _: FormState, formData: FormData):
   }
   redirect(`/groups/${group.id}`);
 }
+
+/** Adds two sample groups to try the app with (see lib/sample-data). */
+export async function addSampleGroups(_: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const currency = String(formData.get("currency") ?? "USD");
+  const existing = await db.member.count({ where: { userId: user.id, active: true, group: { name: { startsWith: "Sample: " } } } });
+  if (existing > 0) return { error: "You already have sample groups. Delete them first to add fresh ones." };
+  const { createSampleGroups } = await import("@/lib/sample-data");
+  const first = await createSampleGroups(user, currency in CURRENCIES ? currency : "USD");
+  revalidatePath("/groups");
+  redirect(`/groups/${first}`);
+}
+
+/** Deletes a whole group and everything in it. Admins only. */
+export async function deleteGroup(groupId: string, _: FormState, formData: FormData): Promise<FormState> {
+  const { member, group } = await requireMembership(groupId);
+  if (member.role !== "admin") return { error: "Only a group admin can delete the group." };
+  if (String(formData.get("confirm") ?? "").trim().toLowerCase() !== group.name.trim().toLowerCase()) {
+    return { error: "Type the group's name exactly to confirm." };
+  }
+  await db.$transaction([
+    db.expensePayer.deleteMany({ where: { expense: { groupId } } }),
+    db.expenseSplit.deleteMany({ where: { expense: { groupId } } }),
+    db.settlement.deleteMany({ where: { groupId } }),
+    db.fundEntry.deleteMany({ where: { groupId } }),
+    db.group.delete({ where: { id: groupId } }),
+  ]);
+  revalidatePath("/groups");
+  redirect("/groups");
+}
