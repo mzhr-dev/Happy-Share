@@ -82,14 +82,16 @@ export function EmptyState({ icon, title, children }: { icon: string; title: str
   );
 }
 
-/** A green square with a small torn-edge receipt in it. */
+/** The Paynest mark: a coin resting in a nest, white on a green square. */
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 font-semibold tracking-tight text-ink ${className}`}>
-      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-        <rect width="28" height="28" rx="8" fill="#108a00" />
-        <path d="M8 6.5h12v14.5l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z" fill="#fff" />
-        <path d="M11 11h6M11 14.5h4" stroke="#108a00" strokeWidth="1.6" strokeLinecap="round" />
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="15" fill="#108a00" />
+        <g transform="translate(0 -4)">
+          <path d="M11 27a21 21 0 0 0 42 0" fill="none" stroke="#fff" strokeWidth="6.5" strokeLinecap="round" />
+          <circle cx="32" cy="32.5" r="8.5" fill="#fff" />
+        </g>
       </svg>
       Paynest
     </span>
