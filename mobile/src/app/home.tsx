@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney } from "@shared/money";
 import { loanStatus } from "@shared/loans";
 import { Segmented } from "@/components/form";
-import { ProfilePhoto } from "@/components/photo";
+import { MenuButton, MenuDrawer } from "@/components/menu";
 import { Avatar, Balance, BottomAction, Button, Card, Chevron, EmptyState, FormError, GroupTile, HAIR, IconButton, ListCard, Logo, Row, SectionTitle, Skeleton, T } from "@/components/ui";
 import { useAct, useApi, type GroupsResponse, type LoansResponse, type MeResponse } from "@/lib/api";
 import { tap } from "@/lib/haptics";
@@ -24,6 +24,7 @@ export default function Home() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab === "loans" ? "loans" : "groups");
   const pager = useRef<ScrollViewInstance>(null);
+  const [menu, setMenu] = useState(false);
   const me = useApi<MeResponse>("/api/v1/me");
   const groups = useApi<GroupsResponse>("/api/v1/groups");
   const loans = useApi<LoansResponse>("/api/v1/loans");
@@ -48,8 +49,8 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: t.paper }}>
       <View style={{ paddingTop: insets.top, backgroundColor: t.sheet, borderBottomWidth: HAIR, borderBottomColor: t.rule, zIndex: 20 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
-          <Logo word={width >= 360} />
-          <View style={{ width: 168 }}>
+          <Logo word={width >= 400} />
+          <View style={{ flex: 1, maxWidth: 168, minWidth: 140 }}>
             <Segmented
               size="sm"
               value={tab}
@@ -60,22 +61,13 @@ export default function Home() {
               ]}
             />
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
             <IconButton name="bell" label="Notifications" badge={me.data?.unread} onPress={() => router.push("/notifications")} />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Your account"
-              onPress={() => {
-                tap();
-                router.push("/account");
-              }}
-              style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.95 : 1 }] })}
-            >
-              <ProfilePhoto name={name} size={36} />
-            </Pressable>
+            <MenuButton open={menu} onPress={() => setMenu(true)} />
           </View>
         </View>
       </View>
+      <MenuDrawer open={menu} onClose={() => setMenu(false)} name={name} email={me.data?.user.email ?? ""} unread={me.data?.unread} />
 
       <ScrollView
         ref={pager}

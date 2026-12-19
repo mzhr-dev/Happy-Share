@@ -2,14 +2,14 @@
   "expo": {
     "name": "Paynest",
     "slug": "paynest",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "paynest",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "app.paynest.preview",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#108a00",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -26,11 +26,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#f5f7f4",
-          "image": "./assets/images/splash-icon.png",
+          "backgroundColor": "#000000",
+          "image": "./assets/images/splash-blank.png",
           "imageWidth": 96,
           "dark": {
-            "backgroundColor": "#0e1511"
+            "backgroundColor": "#000000"
           }
         }
       ],

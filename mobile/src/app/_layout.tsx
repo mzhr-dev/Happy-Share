@@ -9,6 +9,7 @@ import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Intro } from "@/components/intro";
 import { ConfirmProvider } from "@/components/sheet";
 import { AppLock } from "@/lib/lock";
 import { SessionProvider } from "@/lib/session";
@@ -31,6 +32,7 @@ function Shell() {
         </Stack>
         <AppLock />
       </ConfirmProvider>
+      <Intro />
     </>
   );
 }
