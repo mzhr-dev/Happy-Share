@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BottomAction, HomeHeader } from "@/components/home-nav";
+import { BottomAction, DesktopAction, HomeHeader } from "@/components/home-nav";
+import { SwipeNav } from "@/components/swipe-nav";
 import { SampleDataButton } from "@/components/sample-data-button";
 import { Balance, EmptyState } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
@@ -42,6 +43,7 @@ export default async function GroupsPage() {
     <>
       <HomeHeader userName={user.name} active="groups" />
 
+      <SwipeNav right="/loans">
       <main className="mx-auto max-w-5xl px-4 pb-32 pt-8 sm:px-6 lg:pt-12">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <h1 className="text-[30px] font-semibold leading-tight tracking-tight sm:text-[36px]">Hi, {user.name.split(" ")[0]}</h1>
@@ -50,13 +52,13 @@ export default async function GroupsPage() {
             <div className="grid grid-cols-2 gap-3 lg:w-[420px]">
               {[...sums].map(([cur, t]) => (
                 <div key={cur} className="contents">
-                  <div className="card px-5 py-4">
+                  <div className="card min-w-0 px-4 py-4 sm:px-5">
                     <div className="text-sm text-slate-500">You get back{sums.size > 1 ? ` (${cur})` : ""}</div>
-                    <div className={`amount mt-1 text-[26px] font-semibold ${t.owed ? "text-credit-700" : "text-slate-400"}`}>{formatMoney(t.owed, cur)}</div>
+                    <div className={`amount mt-1 text-[clamp(1.15rem,6vw,1.625rem)] font-semibold [overflow-wrap:anywhere] ${t.owed ? "text-credit-700" : "text-slate-400"}`}>{formatMoney(t.owed, cur)}</div>
                   </div>
-                  <div className="card px-5 py-4">
+                  <div className="card min-w-0 px-4 py-4 sm:px-5">
                     <div className="text-sm text-slate-500">You owe{sums.size > 1 ? ` (${cur})` : ""}</div>
-                    <div className={`amount mt-1 text-[26px] font-semibold ${t.owe ? "text-debit-700" : "text-slate-400"}`}>{formatMoney(t.owe, cur)}</div>
+                    <div className={`amount mt-1 text-[clamp(1.15rem,6vw,1.625rem)] font-semibold [overflow-wrap:anywhere] ${t.owe ? "text-debit-700" : "text-slate-400"}`}>{formatMoney(t.owe, cur)}</div>
                   </div>
                 </div>
               ))}
@@ -64,7 +66,10 @@ export default async function GroupsPage() {
           )}
         </div>
 
-        <h2 className="mb-3 mt-10 section-title">Your groups</h2>
+        <div className="mb-3 mt-10 flex items-center justify-between gap-3">
+          <h2 className="section-title">Your groups</h2>
+          <DesktopAction href="/groups/new">New group</DesktopAction>
+        </div>
         {groups.length === 0 ? (
           <>
             <EmptyState icon="👥" title="No groups yet">
@@ -78,10 +83,10 @@ export default async function GroupsPage() {
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {groups.map((g) => (
-              <li key={g.id}>
+              <li key={g.id} className="min-w-0">
                 <Link
                   href={`/groups/${g.id}`}
-                  className="card flex items-center gap-4 p-5 transition duration-200 hover:-translate-y-0.5 hover:border-credit-700 hover:shadow-[0_10px_24px_rgb(15_36_18/0.08)] active:translate-y-0"
+                  className="card flex items-center gap-3 p-4 transition sm:gap-4 sm:p-5 duration-200 hover:-translate-y-0.5 hover:border-credit-700 hover:shadow-[0_10px_24px_rgb(15_36_18/0.08)] active:translate-y-0"
                 >
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-credit-50 text-lg font-semibold text-credit-800">
                     {g.name[0]?.toUpperCase()}
@@ -90,7 +95,7 @@ export default async function GroupsPage() {
                     <div className="truncate text-[17px] font-semibold">{g.name}</div>
                     <div className="text-sm text-slate-500">{g.people} {g.people === 1 ? "person" : "people"}</div>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     <div className="text-xs text-slate-500">{g.mine > 0 ? "you get back" : g.mine < 0 ? "you owe" : "settled"}</div>
                     <Balance amount={g.mine} currency={g.currency} className="text-[15px]" />
                   </div>
@@ -103,6 +108,7 @@ export default async function GroupsPage() {
           <Link href="/account" className="hover:text-ink">Account and privacy</Link>
         </p>
       </main>
+      </SwipeNav>
 
       <BottomAction href="/groups/new">New group</BottomAction>
     </>

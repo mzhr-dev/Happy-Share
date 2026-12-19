@@ -34,7 +34,9 @@ export function InviteBox({ groupId, url, groupName, isAdmin }: { groupId: strin
         <ConfirmButton
           action={resetInviteLink.bind(null, groupId)}
           message="Make a new link? The old link will stop working."
-          className="text-xs font-medium text-slate-500 underline underline-offset-4"
+          confirmLabel="Make new link"
+          tone="normal"
+          className="py-2 text-xs font-medium text-slate-500 underline underline-offset-4"
         >
           Reset link (if it was shared with the wrong people)
         </ConfirmButton>
@@ -89,13 +91,13 @@ export function MemberRow({
               </div>
               <Balance amount={balance} currency={currency} className="shrink-0 text-sm" />
             </div>
-            <div className="flex items-center gap-1 text-xs text-slate-500">
-              <span className="mr-auto">
+            <div className="flex flex-wrap items-center gap-x-1 text-xs text-slate-500">
+              <span className="mr-auto whitespace-nowrap">
                 {member.role === "admin" ? "Admin, " : ""}
                 {member.hasAccount ? (member.role === "admin" ? "joined" : "Joined") : member.role === "admin" ? "not joined yet" : "Not joined yet"}
               </span>
               {canEdit && (
-                <button type="button" className="rounded-lg px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100" onClick={() => setEditing(true)}>
+                <button type="button" className="rounded-lg px-2.5 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100" onClick={() => setEditing(true)}>
                   Rename
                 </button>
               )}
@@ -103,7 +105,7 @@ export function MemberRow({
                 <ConfirmButton
                   action={removeMember.bind(null, groupId, member.id)}
                   message={`Remove ${member.name} from the group?`}
-                  className="rounded-lg px-2 py-1 text-sm font-medium text-debit-600 hover:bg-debit-50"
+                  className="rounded-lg px-2.5 py-2 text-sm font-medium text-debit-600 hover:bg-debit-50"
                 >
                   Remove
                 </ConfirmButton>

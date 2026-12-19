@@ -24,7 +24,7 @@ export function ShareReminder({ text, label }: { text: string; label: string }) 
   return (
     <button
       type="button"
-      className="mt-3 text-sm font-semibold text-slate-600 underline decoration-slate-300 underline-offset-4 hover:text-ink"
+      className="mt-1 py-2.5 text-sm font-semibold text-slate-600 underline decoration-slate-300 underline-offset-4 hover:text-ink"
       onClick={async () => {
         if (navigator.share) {
           try {

@@ -265,7 +265,7 @@ export function ExpenseForm({
         </button>
         {showMore && (
           <div className="unfold space-y-4 border-t border-rule px-5 pb-5 pt-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[370px]:grid-cols-2">
               <div>
                 <label className="label" htmlFor="date">Date</label>
                 <input id="date" type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} required />

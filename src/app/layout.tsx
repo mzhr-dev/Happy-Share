@@ -1,6 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, Spline_Sans_Mono } from "next/font/google";
+import { NativeFeel } from "@/components/native-feel";
 import "./globals.css";
 
 // Instrument Sans: one clean family for everything, with clear figures for money.
@@ -23,6 +24,11 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  // An app screen, not a document: no pinch zoom, and draw under notches (pages pad themselves).
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content", // the keyboard shrinks the page, so bottom buttons stay visible
 };
 
 // Saved choice ("light", "dark", or nothing = follow the phone) lives in localStorage.
@@ -68,7 +74,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {/* Picks light or dark before the page paints, so there's no flash. */}
           <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         </head>
-        <body className={`${body.variable} ${receipt.variable} min-h-dvh antialiased`}>{children}</body>
+        <body className={`${body.variable} ${receipt.variable} min-h-dvh antialiased`}>
+          <NativeFeel />
+          {children}
+        </body>
       </html>
     </ClerkProvider>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { deleteLoanEntry, deleteLoanPerson } from "@/app/actions/loans";
 import { ConfirmButton } from "@/components/confirm-button";
+import { SwipeRow } from "@/components/swipe-row";
 import { Avatar, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -73,7 +74,8 @@ export default async function LoanPersonPage({ params }: { params: Promise<{ id:
           ) : (
             <ul className="card divide-y divide-slate-100">
               {rows.map((e) => (
-                <li key={e.id} className="flex items-center gap-3 px-4 py-3.5">
+                <SwipeRow key={e.id} onDelete={deleteLoanEntry.bind(null, id, e.id)}>
+                <div className="flex items-center gap-3 px-4 py-3.5">
                   <span
                     aria-hidden="true"
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-semibold ${
@@ -95,19 +97,21 @@ export default async function LoanPersonPage({ params }: { params: Promise<{ id:
                   <ConfirmButton
                     action={deleteLoanEntry.bind(null, id, e.id)}
                     message="Delete this amount? The total will change back."
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-debit-50 hover:text-debit-700"
+                    confirmLabel="Delete"
+                    className="-m-1 rounded-lg p-2.5 text-slate-400 hover:bg-debit-50 hover:text-debit-700"
                     label="Delete amount"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
                   </ConfirmButton>
-                </li>
+                </div>
+                </SwipeRow>
               ))}
             </ul>
           )}
         </section>
 
         <details className="card group px-5 py-4">
-          <summary className="cursor-pointer text-sm font-semibold text-slate-600">Edit {person.name}</summary>
+          <summary className="-my-2 cursor-pointer py-2 text-sm font-semibold text-slate-600">Edit {person.name}</summary>
           <div className="mt-4 space-y-5">
             <RenameForm id={id} name={person.name} />
             <div className="border-t border-rule pt-4">
@@ -115,6 +119,7 @@ export default async function LoanPersonPage({ params }: { params: Promise<{ id:
               <ConfirmButton
                 action={deleteLoanPerson.bind(null, id)}
                 message={`Delete ${person.name} and all of their history?`}
+                confirmLabel="Delete"
                 className="btn-danger w-full"
               >
                 Delete {person.name}

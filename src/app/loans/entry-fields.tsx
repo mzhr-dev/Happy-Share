@@ -39,7 +39,7 @@ export function EntryFields({
           );
         })}
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[370px]:grid-cols-2">
         <div>
           <label className="label" htmlFor="amount">
             Amount ({CURRENCIES[currency]?.symbol ?? currency})

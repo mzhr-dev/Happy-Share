@@ -53,10 +53,10 @@ export default async function ReportPage({
       <PageHeader title="Monthly report" back={`/groups/${id}`} subtitle={group.name} />
       <main className="mx-auto max-w-2xl px-4 pb-32 pt-4">
         <nav className="mb-4 flex items-center justify-between">
-          <Link href={`/groups/${id}/report?month=${shiftMonth(month, -1)}`} replace className="btn-secondary px-3 py-2" aria-label="Previous month">‹</Link>
+          <Link href={`/groups/${id}/report?month=${shiftMonth(month, -1)}`} replace className="btn-secondary h-10 w-10 p-0" aria-label="Previous month">‹</Link>
           <h2 className="text-lg font-bold">{monthLabel(month)}</h2>
           {month < thisMonth ? (
-            <Link href={`/groups/${id}/report?month=${shiftMonth(month, 1)}`} replace className="btn-secondary px-3 py-2" aria-label="Next month">›</Link>
+            <Link href={`/groups/${id}/report?month=${shiftMonth(month, 1)}`} replace className="btn-secondary h-10 w-10 p-0" aria-label="Next month">›</Link>
           ) : (
             <span className="w-10" />
           )}
@@ -157,7 +157,7 @@ export default async function ReportPage({
         </Section>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper to-transparent pb-5 pt-8">
+      <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper to-transparent safe-bottom pt-8">
         <div className="mx-auto max-w-2xl px-4">
           <ShareReport text={text} />
         </div>

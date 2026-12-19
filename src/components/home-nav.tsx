@@ -11,7 +11,7 @@ export function HomeHeader({ userName, active }: { userName: string; active: "gr
   return (
     <header className="sticky top-0 z-20 border-b border-rule bg-sheet/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Logo className="text-lg" />
+        <Logo className="shrink-0 text-lg" wordClassName="max-[359px]:sr-only" />
         <nav aria-label="Sections" className="relative grid grid-cols-2 rounded-full bg-slate-100 p-1 text-sm font-semibold">
           <span
             aria-hidden="true"
@@ -49,16 +49,26 @@ export function HomeHeader({ userName, active }: { userName: string; active: "gr
   );
 }
 
-/** The big green button pinned to the bottom (phones) or floating in the corner (desktop). */
+/** The big green button pinned to the bottom on phones and tablets (desktop shows <DesktopAction> in the page instead). */
 export function BottomAction({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper/95 to-transparent pb-5 pt-8 lg:inset-x-auto lg:right-8 lg:bottom-8 lg:bg-none lg:p-0">
-      <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:p-0">
-        <Link href={href} className="btn-primary w-full py-4 text-[17px] shadow-[0_8px_24px_rgb(16_138_0/0.3)] lg:px-7">
+    <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper/95 to-transparent safe-bottom pt-8 lg:hidden">
+      <div className="mx-auto max-w-2xl px-4 sm:px-6">
+        <Link href={href} className="btn-primary w-full py-4 text-[17px] shadow-[0_8px_24px_rgb(16_138_0/0.3)]">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           {children}
         </Link>
       </div>
     </div>
+  );
+}
+
+/** Desktop version of the main button, placed in the page next to a heading. */
+export function DesktopAction({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="btn-primary hidden px-5 lg:inline-flex">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      {children}
+    </Link>
   );
 }

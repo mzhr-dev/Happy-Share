@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BottomAction, HomeHeader } from "@/components/home-nav";
+import { BottomAction, DesktopAction, HomeHeader } from "@/components/home-nav";
+import { SwipeNav } from "@/components/swipe-nav";
 import { Avatar, Balance, EmptyState } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -31,6 +32,7 @@ export default async function LoansPage() {
   return (
     <>
       <HomeHeader userName={user.name} active="loans" />
+      <SwipeNav left="/groups">
       <main className="mx-auto max-w-5xl px-4 pb-32 pt-8 sm:px-6 lg:pt-12">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -41,13 +43,13 @@ export default async function LoansPage() {
             <div className="grid grid-cols-2 gap-3 lg:w-[420px]">
               {[...totals].map(([cur, t]) => (
                 <div key={cur} className="contents">
-                  <div className="card px-5 py-4">
+                  <div className="card min-w-0 px-4 py-4 sm:px-5">
                     <div className="text-sm text-slate-500">You&apos;ll get{totals.size > 1 ? ` (${cur})` : ""}</div>
-                    <div className={`amount mt-1 text-[26px] font-semibold ${t.owed ? "text-credit-700" : "text-slate-400"}`}>{formatMoney(t.owed, cur)}</div>
+                    <div className={`amount mt-1 text-[clamp(1.15rem,6vw,1.625rem)] font-semibold [overflow-wrap:anywhere] ${t.owed ? "text-credit-700" : "text-slate-400"}`}>{formatMoney(t.owed, cur)}</div>
                   </div>
-                  <div className="card px-5 py-4">
+                  <div className="card min-w-0 px-4 py-4 sm:px-5">
                     <div className="text-sm text-slate-500">You&apos;ll give{totals.size > 1 ? ` (${cur})` : ""}</div>
-                    <div className={`amount mt-1 text-[26px] font-semibold ${t.owe ? "text-debit-700" : "text-slate-400"}`}>{formatMoney(t.owe, cur)}</div>
+                    <div className={`amount mt-1 text-[clamp(1.15rem,6vw,1.625rem)] font-semibold [overflow-wrap:anywhere] ${t.owe ? "text-debit-700" : "text-slate-400"}`}>{formatMoney(t.owe, cur)}</div>
                   </div>
                 </div>
               ))}
@@ -55,7 +57,10 @@ export default async function LoansPage() {
           )}
         </div>
 
-        <h2 className="mb-3 mt-10 section-title">People</h2>
+        <div className="mb-3 mt-10 flex items-center justify-between gap-3">
+          <h2 className="section-title">People</h2>
+          <DesktopAction href="/loans/new">Add person</DesktopAction>
+        </div>
         {list.length === 0 ? (
           <EmptyState icon="🤝" title="No loans yet">
             Lent a friend some cash, or borrowed from family? Add the person and the amount, and Paynest keeps the running total.
@@ -78,6 +83,7 @@ export default async function LoansPage() {
           </ul>
         )}
       </main>
+      </SwipeNav>
       <BottomAction href="/loans/new">Add person</BottomAction>
     </>
   );

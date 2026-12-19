@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { deleteSettlement } from "@/app/actions/settlements";
 import { ConfirmButton } from "@/components/confirm-button";
+import { BottomAction, DesktopAction } from "@/components/home-nav";
+import { SwipeRow } from "@/components/swipe-row";
 import { Avatar, Balance, PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
 import { categoryOf } from "@/lib/categories";
@@ -39,7 +41,12 @@ export default async function GroupPage({
         title={group.name}
         back="/groups"
         subtitle={`${activeCount} ${activeCount === 1 ? "person" : "people"}`}
-        right={<GroupMenu id={id} repeating={data.repeatingCount} isAdmin={me.role === "admin"} />}
+        right={
+          <div className="flex items-center gap-2">
+            <DesktopAction href={`/groups/${id}/expenses/new`}>Add expense</DesktopAction>
+            <GroupMenu id={id} repeating={data.repeatingCount} isAdmin={me.role === "admin"} />
+          </div>
+        }
         wide
       />
       {isNew ? (
@@ -65,15 +72,8 @@ export default async function GroupPage({
         </main>
       )}
 
-      {/* Phones: a full-width bar at the bottom. Desktop: a floating pill in the corner. */}
-      <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper/95 to-transparent pb-5 pt-8 lg:inset-x-auto lg:right-8 lg:bottom-8 lg:bg-none lg:p-0">
-        <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:p-0">
-          <Link href={`/groups/${id}/expenses/new`} className="btn-primary w-full py-4 text-[17px] shadow-[0_8px_24px_rgb(16_138_0/0.3)] lg:px-7">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            Add expense
-          </Link>
-        </div>
-      </div>
+      {/* Phones and tablets: a full-width bar at the bottom. Desktop: the button sits in the top bar. */}
+      <BottomAction href={`/groups/${id}/expenses/new`}>Add expense</BottomAction>
     </>
   );
 }
@@ -285,7 +285,8 @@ function ExpenseRow({ e, meId, id, cur, name }: { e: Data["expenses"][number]; m
 
 function PaymentRow({ s, id, cur, name }: { s: Data["settlements"][number]; id: string; cur: string; name: (id: string) => string }) {
   return (
-    <li className="flex items-center gap-3 bg-credit-50/50 px-4 py-3.5">
+    <SwipeRow onDelete={deleteSettlement.bind(null, id, s.id)}>
+    <div className="flex items-center gap-3 bg-credit-50/50 px-4 py-3.5">
       <Tile tone="bg-credit-100">🤝</Tile>
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">
@@ -297,12 +298,14 @@ function PaymentRow({ s, id, cur, name }: { s: Data["settlements"][number]; id: 
       <ConfirmButton
         action={deleteSettlement.bind(null, id, s.id)}
         message="Delete this payment? Balances will change back."
-        className="rounded-lg p-1.5 text-slate-400 hover:bg-debit-50 hover:text-debit-700"
+        confirmLabel="Delete"
+        className="-m-1 rounded-lg p-2.5 text-slate-400 hover:bg-debit-50 hover:text-debit-700"
         label="Delete payment"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
       </ConfirmButton>
-    </li>
+    </div>
+    </SwipeRow>
   );
 }
 

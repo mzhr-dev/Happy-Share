@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { haptic } from "@/lib/haptics";
+import { useSwipe } from "@/lib/use-swipe";
 
 type Tab = "expenses" | "balances";
 
@@ -18,6 +20,11 @@ export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expen
     else url.searchParams.set("tab", t);
     window.history.replaceState(window.history.state, "", url);
   };
+  // Phones: swipe left for Balances, right for Expenses.
+  const swipe = useSwipe({
+    onLeft: () => tab === "expenses" && window.innerWidth < 1024 && (haptic(), pick("balances")),
+    onRight: () => tab === "balances" && window.innerWidth < 1024 && (haptic(), pick("expenses")),
+  });
   return (
     <>
       <div role="tablist" className="relative grid grid-cols-2 rounded-full bg-slate-100 p-1 text-[15px] font-semibold lg:hidden">
@@ -40,7 +47,7 @@ export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expen
           </button>
         ))}
       </div>
-      <div className="mt-5 lg:mt-0" role="tabpanel">
+      <div className="mt-5 min-h-[50vh] lg:mt-0 lg:min-h-0" role="tabpanel" {...swipe}>
         <div className={tab === "expenses" ? "" : "hidden lg:block"}>{expenses}</div>
         <div className={tab === "balances" ? "unfold lg:hidden" : "hidden"}>{balances}</div>
       </div>

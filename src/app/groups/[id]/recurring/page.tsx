@@ -64,6 +64,7 @@ export default async function RecurringPage({ params }: { params: Promise<{ id: 
                         action={pauseRecurringBill.bind(null, id, b.id)}
                         message={`Pause "${b.description}"? It won't be added until you resume it.`}
                         className="btn-secondary px-3 py-1.5"
+                        tone="normal"
                       >
                         Pause
                       </ConfirmButton>
@@ -72,6 +73,7 @@ export default async function RecurringPage({ params }: { params: Promise<{ id: 
                         action={resumeRecurringBill.bind(null, id, b.id)}
                         message={`Resume "${b.description}"? Dates missed while it was paused are not added.`}
                         className="btn-secondary px-3 py-1.5"
+                        tone="normal"
                       >
                         Resume
                       </ConfirmButton>
