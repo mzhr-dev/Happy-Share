@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { haptic } from "@/lib/haptics";
+import "@/lib/install-prompt"; // start listening for "install app" as early as possible
 
 const TRIGGER = 72; // how far to pull (after resistance) before letting go refreshes
 

@@ -1,3 +1,4 @@
+import { OnlyInBrowser } from "@/components/get-app";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Receipt } from "@/components/receipt";
@@ -55,6 +56,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <Link href="/signup" className="btn-primary px-7 py-4 text-[17px]">Start for free</Link>
             <Link href="/login" className="btn-secondary px-7 py-4 text-[17px]">I have an account</Link>
           </div>
+          <OnlyInBrowser>
+            <Link href="/download" className="mt-5 inline-flex items-center gap-2 text-[15px] font-semibold text-credit-800 hover:underline">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+              Get the app for Android or iPhone
+            </Link>
+          </OnlyInBrowser>
           <ul className="mt-12 grid max-w-lg gap-4 text-[15px] text-slate-600 sm:grid-cols-3">
             <li><span className="block font-semibold text-ink">Flatmates</span>Rent, bills, groceries</li>
             <li><span className="block font-semibold text-ink">Trips</span>Fuel, hotels, food</li>
@@ -69,6 +76,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       <footer className="mx-auto flex max-w-6xl gap-5 px-5 pb-8 text-sm text-slate-500 sm:px-8">
         <Link href="/privacy" className="hover:text-ink">Privacy policy</Link>
         <Link href="/delete-account" className="hover:text-ink">Delete your account</Link>
+        <Link href="/download" className="ml-auto font-semibold text-credit-800 hover:text-ink">Get the app</Link>
       </footer>
     </div>
   );

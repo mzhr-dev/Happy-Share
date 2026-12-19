@@ -17,6 +17,7 @@ const ICONS = {
   trash: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13M9 7V4h6v3" /></>,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
   finger: <><path d="M7 11a5 5 0 0110 0v2" /><path d="M12 11v4a6 6 0 01-1 3.5" /><path d="M4 13v-2a8 8 0 0116 0v3" /><path d="M9 21c1-1.5 1.5-3 1.5-5" /></>,
+  download: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
   spark: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" />,
 } as const;
 

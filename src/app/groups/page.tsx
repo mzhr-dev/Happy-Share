@@ -1,3 +1,4 @@
+import { GetAppBanner } from "@/components/get-app";
 import Link from "next/link";
 import { BottomAction, DesktopAction, HomeHeader } from "@/components/home-nav";
 import { SwipeNav } from "@/components/swipe-nav";
@@ -46,6 +47,7 @@ export default async function GroupsPage() {
 
       <SwipeNav right="/loans">
       <main className="mx-auto max-w-5xl px-4 pb-32 pt-8 sm:px-6 lg:pt-12">
+        <GetAppBanner />
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <h1 className="text-[30px] font-semibold leading-tight tracking-tight sm:text-[36px]">Hi, {user.name.split(" ")[0]}</h1>
 

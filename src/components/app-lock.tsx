@@ -7,7 +7,7 @@ import { Logo } from "@/components/ui";
 import { disableLock, HIDDEN_AT, lockId, RELOCK_AFTER_MS, UNLOCKED, verifyLock } from "@/lib/app-lock";
 
 // Pages anyone can see stay open; everything with your money is locked.
-const OPEN = ["/", "/login", "/signup", "/privacy", "/delete-account"];
+const OPEN = ["/", "/login", "/signup", "/privacy", "/delete-account", "/download"];
 const isOpen = (path: string) => OPEN.some((p) => path === p || (p !== "/" && path.startsWith(`${p}/`)));
 
 /** Covers the app until the fingerprint is given, when the lock is on for this device. */

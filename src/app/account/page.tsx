@@ -1,3 +1,4 @@
+import { OnlyInBrowser } from "@/components/get-app";
 import Link from "next/link";
 import { currentUser } from "@clerk/nextjs/server";
 import { ProfilePhoto } from "@/components/profile-photo";
@@ -57,6 +58,12 @@ export default async function AccountPage() {
             <LockSetting />
           </Row>
         </RowGroup>
+
+        <OnlyInBrowser>
+          <RowGroup title="App">
+            <LinkRow href="/download" icon="download" title="Get the Paynest app" hint="For Android, iPhone or your computer" />
+          </RowGroup>
+        </OnlyInBrowser>
 
         <RowGroup title="Try Paynest">
           <Row icon="spark">
