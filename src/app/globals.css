@@ -285,6 +285,42 @@ h1, h2, h3 {
   }
 }
 
+/* ---------- Page and tab slides ---------- */
+@keyframes page-from-right { from { opacity: 0; transform: translate3d(28px, 0, 0); } }
+@keyframes page-from-left { from { opacity: 0; transform: translate3d(-28px, 0, 0); } }
+html[data-nav="forward"] main,
+html[data-nav="left"] main {
+  animation: page-from-right 280ms var(--ease-out-soft) backwards;
+}
+html[data-nav="back"] main,
+html[data-nav="right"] main {
+  animation: page-from-left 280ms var(--ease-out-soft) backwards;
+}
+@media (max-width: 1023px) {
+  .tab-in-right { animation: page-from-right 240ms var(--ease-out-soft) backwards; }
+  .tab-in-left { animation: page-from-left 240ms var(--ease-out-soft) backwards; }
+}
+/* Grows at the left edge while you swipe back. */
+.swipe-back-arrow {
+  position: fixed;
+  left: 4px;
+  top: 50%;
+  z-index: 60;
+  display: flex;
+  height: 40px;
+  width: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  box-shadow: 0 4px 14px rgb(15 36 18 / 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, -50%, 0) scale(0.6);
+}
+.swipe-back-arrow[data-ready="1"] { background: var(--color-credit-600); color: #fff; }
+
 /* ---------- Reading pages (privacy policy, delete account) ---------- */
 .legal h2 { margin-top: 2rem; font-size: 1.25rem; font-weight: 600; color: var(--color-ink); }
 .legal ul { list-style: disc; padding-left: 1.25rem; }

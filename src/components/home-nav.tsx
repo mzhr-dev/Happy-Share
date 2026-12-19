@@ -52,7 +52,7 @@ export function HomeHeader({ userName, active }: { userName: string; active: "gr
 /** The big green button pinned to the bottom on phones and tablets (desktop shows <DesktopAction> in the page instead). */
 export function BottomAction({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper/95 to-transparent safe-bottom pt-8 lg:hidden">
+    <div data-slide className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-paper via-paper/95 to-transparent safe-bottom pt-8 lg:hidden">
       <div className="mx-auto max-w-2xl px-4 sm:px-6">
         <Link href={href} className="btn-primary w-full py-4 text-[17px] shadow-[0_8px_24px_rgb(16_138_0/0.3)]">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>

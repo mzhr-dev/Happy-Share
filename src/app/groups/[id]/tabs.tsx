@@ -13,17 +13,33 @@ type Tab = "expenses" | "balances";
  */
 export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expenses: React.ReactNode; balances: React.ReactNode }) {
   const [tab, setTab] = useState<Tab>(initial);
+  const [drag, setDrag] = useState(0);
+  const [settling, setSettling] = useState(false);
+  const [moved, setMoved] = useState(false); // only slide after the first switch, not on page load
   const pick = (t: Tab) => {
     setTab(t);
+    setMoved(true);
     const url = new URL(window.location.href);
     if (t === "expenses") url.searchParams.delete("tab");
     else url.searchParams.set("tab", t);
     window.history.replaceState(window.history.state, "", url);
   };
-  // Phones: swipe left for Balances, right for Expenses.
+  // Phones: swipe left for Balances, right for Expenses. The list follows the finger.
+  const phone = () => window.innerWidth < 1024;
   const swipe = useSwipe({
-    onLeft: () => tab === "expenses" && window.innerWidth < 1024 && (haptic(), pick("balances")),
-    onRight: () => tab === "balances" && window.innerWidth < 1024 && (haptic(), pick("expenses")),
+    onLeft: tab === "expenses" ? () => phone() && (haptic(), pick("balances")) : undefined,
+    onRight: tab === "balances" ? () => phone() && (haptic(), pick("expenses")) : undefined,
+    onDrag: (dx, switched) => {
+      if (!phone()) return;
+      if (dx === null) {
+        setSettling(!switched);
+        setDrag(0);
+        return;
+      }
+      setSettling(false);
+      const allowed = (dx < 0 && tab === "expenses") || (dx > 0 && tab === "balances");
+      setDrag(allowed ? dx * 0.4 : dx * 0.1);
+    },
   });
   return (
     <>
@@ -47,9 +63,17 @@ export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expen
           </button>
         ))}
       </div>
-      <div className="mt-5 min-h-[50vh] lg:mt-0 lg:min-h-0" role="tabpanel" {...swipe}>
-        <div className={tab === "expenses" ? "" : "hidden lg:block"}>{expenses}</div>
-        <div className={tab === "balances" ? "unfold lg:hidden" : "hidden"}>{balances}</div>
+      <div className="mt-5 min-h-[50vh] touch-pan-y lg:mt-0 lg:min-h-0" role="tabpanel" {...swipe}>
+        <div
+          style={{
+            transform: drag ? `translate3d(${drag}px,0,0)` : undefined,
+            opacity: drag ? 1 - Math.min(Math.abs(drag) / 320, 0.3) : undefined,
+            transition: settling ? "transform 220ms var(--ease-out-soft), opacity 220ms var(--ease-out-soft)" : "none",
+          }}
+        >
+          <div className={tab === "expenses" ? (moved ? "tab-in-left" : "") : "hidden lg:block"}>{expenses}</div>
+          <div className={tab === "balances" ? (moved ? "tab-in-right lg:hidden" : "lg:hidden") : "hidden"}>{balances}</div>
+        </div>
       </div>
     </>
   );

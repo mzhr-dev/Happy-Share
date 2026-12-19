@@ -57,7 +57,7 @@ export function AppLock() {
 
   if (!show) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Paynest is locked" className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-paper px-6 text-center">
+    <div data-locked role="dialog" aria-modal="true" aria-label="Paynest is locked" className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-paper px-6 text-center">
       <Logo className="text-xl" />
       <div className="pop-in mt-10 flex h-20 w-20 items-center justify-center rounded-full bg-credit-50 text-credit-700">
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

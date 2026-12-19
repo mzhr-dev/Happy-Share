@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, Spline_Sans_Mono } from "next/font/google";
 import { AppLock } from "@/components/app-lock";
 import { NativeFeel } from "@/components/native-feel";
+import { NavMotion } from "@/components/nav-motion";
 import "./globals.css";
 
 // Instrument Sans: one clean family for everything, with clear figures for money.
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </head>
         <body className={`${body.variable} ${receipt.variable} min-h-dvh antialiased`}>
           <NativeFeel />
+          <NavMotion />
           <AppLock />
           {children}
         </body>

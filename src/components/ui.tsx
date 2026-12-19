@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SwipeBack } from "./swipe-back";
 import { formatMoney } from "@/lib/money";
 
 const AVATAR_COLORS = [
@@ -39,6 +40,22 @@ export function balanceLabel(amount: number) {
   return amount > 0 ? "gets back" : amount < 0 ? "owes" : "settled up";
 }
 
+/** The round back arrow at the top left of inner pages. */
+export function BackButton({ href, label = "Back" }: { href: string; label?: string }) {
+  return (
+    <Link
+      href={href}
+      data-back
+      aria-label={label}
+      className="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-rule bg-sheet text-ink shadow-[0_1px_2px_rgb(15_36_18/0.06)] transition hover:bg-slate-100 active:scale-90"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </Link>
+  );
+}
+
 export function PageHeader({
   title,
   back,
@@ -53,14 +70,13 @@ export function PageHeader({
   wide?: boolean; // pages with a two-column desktop layout
 }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-rule bg-sheet/85 backdrop-blur-md">
+    <header data-slide className="sticky top-0 z-20 border-b border-rule bg-sheet/85 backdrop-blur-md">
       <div className={`mx-auto flex items-center gap-3 px-4 py-3 sm:px-6 ${wide ? "max-w-6xl" : "max-w-2xl"}`}>
         {back && (
-          <Link href={back} aria-label="Back" className="-ml-2 rounded-full p-2 text-slate-600 transition hover:bg-slate-100 active:scale-95">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-          </Link>
+          <>
+            <BackButton href={back} />
+            <SwipeBack href={back} />
+          </>
         )}
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold tracking-tight">{title}</h1>
