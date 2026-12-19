@@ -29,7 +29,7 @@ export function CreateGroupForm() {
         </p>
       </div>
       <details className="rounded-xl bg-paper px-4 py-3">
-        <summary className="-my-2 cursor-pointer py-2 text-sm font-semibold text-slate-600">Currency: {CURRENCIES[currency]?.label}</summary>
+        <summary className="disclosure -my-2 cursor-pointer py-2 text-sm font-semibold text-slate-600">Currency: {CURRENCIES[currency]?.label}</summary>
         <select id="currency" name="currency" className="field mt-3" value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Currency">
           {Object.entries(CURRENCIES).map(([code, c]) => (
             <option key={code} value={code}>{c.label}</option>

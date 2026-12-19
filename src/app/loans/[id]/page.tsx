@@ -110,7 +110,7 @@ export default async function LoanPersonPage({ params }: { params: Promise<{ id:
         </section>
 
         <details className="card group px-5 py-4">
-          <summary className="-my-2 cursor-pointer py-2 text-sm font-semibold text-slate-600">Edit {person.name}</summary>
+          <summary className="disclosure -my-2 cursor-pointer py-2 text-sm font-semibold text-slate-600">Edit {person.name}</summary>
           <div className="mt-4 space-y-5">
             <RenameForm id={id} name={person.name} />
             <div className="border-t border-rule pt-4">
