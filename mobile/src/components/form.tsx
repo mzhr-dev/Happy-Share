@@ -1,6 +1,6 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Platform, Pressable, Switch, TextInput, View, type LayoutChangeEvent, type TextInputProps, type ViewStyle } from "react-native";
+import { Animated, Platform, Pressable, Switch, TextInput, View, type LayoutChangeEvent, type TextInputProps, type ViewStyle, type TextInputInstance } from "react-native";
 import { tap } from "@/lib/haptics";
 import { useTheme } from "@/lib/theme";
 import { Icon } from "./icons";
@@ -33,11 +33,12 @@ export function Hint({ children, style }: { children: React.ReactNode; style?: V
 }
 
 /** .field: rounded-xl, slate-300 border, green border and soft ring when focused. */
-export function Field({ prefix, big, style, ...rest }: TextInputProps & { prefix?: string; big?: boolean }) {
+export function Field({ prefix, big, style, ref, ...rest }: TextInputProps & { prefix?: string; big?: boolean; ref?: React.Ref<TextInputInstance> }) {
   const t = useTheme();
   const [focus, setFocus] = useState(false);
   const input = (
     <TextInput
+      ref={ref}
       placeholderTextColor={t.slate400}
       selectionColor={t.credit700}
       cursorColor={t.credit700}

@@ -1,10 +1,9 @@
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Receipt } from "@/components/paper";
-import { Button, FormError, Logo, T } from "@/components/ui";
+import { Button, Logo, T } from "@/components/ui";
 import { SITE_URL } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
@@ -33,22 +32,10 @@ const SAMPLE = {
 export default function Welcome() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { ready, signedIn, signIn } = useSession();
-  const [busy, setBusy] = useState<"sign-in" | "sign-up" | null>(null);
-  const [error, setError] = useState("");
+  const { ready, signedIn } = useSession();
   if (ready && signedIn) return <Redirect href="/home" />;
 
-  const go = async (mode: "sign-in" | "sign-up") => {
-    setBusy(mode);
-    setError("");
-    try {
-      await signIn(mode);
-    } catch {
-      setError("Couldn't open sign-in. Check your internet and try again.");
-    } finally {
-      setBusy(null);
-    }
-  };
+  const go = (mode: "sign-in" | "sign-up") => router.push({ pathname: "/auth", params: { mode } });
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.sheet }} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 24 }}>
@@ -69,10 +56,9 @@ export default function Welcome() {
           Add what each person spends. Paynest splits it, keeps every receipt, and tells everyone who pays whom.
         </T>
         <View style={{ marginTop: 36, gap: 12 }}>
-          <Button label="Start for free" size="lg" onPress={() => go("sign-up")} busy={busy === "sign-up"} disabled={!ready || !!busy} />
-          <Button label="I have an account" kind="secondary" size="lg" onPress={() => go("sign-in")} busy={busy === "sign-in"} disabled={!ready || !!busy} />
+          <Button label="Start for free" size="lg" onPress={() => go("sign-up")} disabled={!ready} />
+          <Button label="I have an account" kind="secondary" size="lg" onPress={() => go("sign-in")} disabled={!ready} />
         </View>
-        <FormError error={error} style={{ marginTop: 12 }} />
         <View style={{ marginTop: 48, flexDirection: "row", gap: 16 }}>
           {[
             ["Flatmates", "Rent, bills, groceries"],

@@ -1,7 +1,7 @@
 import { ClerkProvider, useAuth, useUser } from "@clerk/expo";
-import { useHostedAuth } from "@clerk/expo/hosted-auth";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { createContext, useContext, useMemo } from "react";
+import { AuthFlowsCtx, testFlows, useClerkAuthFlows } from "./auth-flows";
 
 /**
  * Who is signed in. Normally this is Clerk (the same accounts as the website).
@@ -13,7 +13,6 @@ type Session = {
   signedIn: boolean;
   photo: string | null;
   getToken: () => Promise<string | null>;
-  signIn: (mode: "sign-in" | "sign-up") => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -24,21 +23,22 @@ const KEY = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
 function ClerkSession({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn, getToken, signOut } = useAuth();
   const { user } = useUser();
-  const { startHostedAuth } = useHostedAuth();
+  const flows = useClerkAuthFlows();
   const value = useMemo<Session>(
     () => ({
       ready: isLoaded,
       signedIn: !!isSignedIn,
       photo: user?.hasImage ? user.imageUrl : null,
       getToken: () => getToken(),
-      signIn: async (mode) => {
-        await startHostedAuth({ mode });
-      },
       signOut: () => signOut(),
     }),
-    [isLoaded, isSignedIn, getToken, signOut, user, startHostedAuth],
+    [isLoaded, isSignedIn, getToken, signOut, user],
   );
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={value}>
+      <AuthFlowsCtx.Provider value={flows}>{children}</AuthFlowsCtx.Provider>
+    </Ctx.Provider>
+  );
 }
 
 const testSession: Session = {
@@ -46,12 +46,16 @@ const testSession: Session = {
   signedIn: true,
   photo: null,
   getToken: async () => null,
-  signIn: async () => {},
   signOut: async () => {},
 };
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
-  if (TEST) return <Ctx.Provider value={testSession}>{children}</Ctx.Provider>;
+  if (TEST)
+    return (
+      <Ctx.Provider value={testSession}>
+        <AuthFlowsCtx.Provider value={testFlows}>{children}</AuthFlowsCtx.Provider>
+      </Ctx.Provider>
+    );
   return (
     <ClerkProvider publishableKey={KEY} tokenCache={tokenCache}>
       <ClerkSession>{children}</ClerkSession>
