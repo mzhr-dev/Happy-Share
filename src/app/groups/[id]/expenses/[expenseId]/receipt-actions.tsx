@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { useSharePicture } from "@/lib/use-share-picture";
 
 /**
  * Share / Edit under a receipt. Share sends the receipt as a PNG picture that
@@ -21,60 +22,7 @@ export function ReceiptActions({
   deleteButton: React.ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
-  const [status, setStatus] = useState<"" | "busy" | "saved" | "copied">("");
-  const cardRef = useRef<HTMLDivElement>(null);
-  const picture = useRef<Promise<File | null> | null>(null);
-
-  // Make the picture once fonts have loaded, so tapping Share opens the share sheet straight away.
-  function makePicture() {
-    picture.current ??= (async () => {
-      try {
-        await document.fonts.ready;
-        const { toBlob } = await import("html-to-image");
-        const node = cardRef.current!;
-        const blob = await toBlob(node, { pixelRatio: 3, backgroundColor: "#f5f7f4", width: node.offsetWidth, height: node.offsetHeight });
-        return blob ? new File([blob], fileName, { type: "image/png" }) : null;
-      } catch {
-        picture.current = null;
-        return null;
-      }
-    })();
-    return picture.current;
-  }
-  useEffect(() => {
-    const t = setTimeout(makePicture, 600);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  function flash(s: typeof status) {
-    setStatus(s);
-    setTimeout(() => setStatus(""), 2000);
-  }
-
-  async function share() {
-    setStatus("busy");
-    const file = await makePicture();
-    if (file && navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: fileName.replace(/\.png$/, "") });
-        setStatus("");
-      } catch {
-        setStatus(""); // closed the share sheet
-      }
-      return;
-    }
-    if (file) {
-      // No share sheet (most computers): download the picture instead.
-      const url = URL.createObjectURL(file);
-      const a = Object.assign(document.createElement("a"), { href: url, download: fileName });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return flash("saved");
-    }
-    await navigator.clipboard.writeText(text);
-    flash("copied");
-  }
+  const { cardRef, share, status } = useSharePicture({ fileName, text });
 
   const label = { "": "Share", busy: "Preparing…", saved: "Saved", copied: "Copied" }[status];
 

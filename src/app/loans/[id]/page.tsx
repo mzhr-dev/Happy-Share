@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { loanBalance, loanStatus } from "@/lib/loans";
 import { formatMoney } from "@/lib/money";
 import { notFound } from "next/navigation";
-import { RenameForm, ShareReminder } from "./client";
+import { RenameForm } from "./client";
 
 async function load(id: string) {
   const user = await requireUser();
@@ -43,12 +43,6 @@ export default async function LoanPersonPage({ params }: { params: Promise<{ id:
     return row;
   });
 
-  const reminder =
-    balance > 0
-      ? `Hi ${first}, a quick reminder: you owe me ${formatMoney(balance, cur)}.`
-      : balance < 0
-        ? `Hi ${first}, just so we agree: I owe you ${formatMoney(-balance, cur)}. I'll pay you back soon.`
-        : "";
 
   return (
     <>
@@ -64,7 +58,12 @@ export default async function LoanPersonPage({ params }: { params: Promise<{ id:
             <Link href={`/loans/${id}/add?type=gave`} className="btn border-2 border-debit-700 bg-sheet py-3 text-debit-800 hover:bg-debit-50">↑ You gave</Link>
             <Link href={`/loans/${id}/add?type=got`} className="btn border-2 border-credit-700 bg-sheet py-3 text-credit-800 hover:bg-credit-50">↓ You got</Link>
           </div>
-          {reminder && <ShareReminder text={reminder} label={balance > 0 ? "Send a reminder" : "Send a note"} />}
+          {balance !== 0 && (
+            <Link href={`/loans/${id}/reminder`} className="mt-1 inline-flex items-center gap-1.5 py-2.5 text-sm font-semibold text-slate-600 underline decoration-slate-300 underline-offset-4 hover:text-ink">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
+              {balance > 0 ? "Send a reminder" : "Send a note"}
+            </Link>
+          )}
         </section>
 
         <section>
