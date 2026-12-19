@@ -142,7 +142,7 @@ export async function setRole(groupId: string, memberId: string, role: string): 
   if (!ROLES.some((r) => r.key === role)) return { error: "Pick a role." };
   const target = await db.member.findFirst({ where: { id: memberId, groupId, active: true } });
   if (!target) return { error: "Member not found." };
-  if (role !== "member" && !target.userId) return { error: `${target.name} needs to join with the invite link before they can get this role.` };
+  if (role === "admin" && !target.userId) return { error: `${target.name} needs to join with the invite link before they can be an admin. You can make them a manager now.` };
   if (target.role === "admin" && role !== "admin") {
     const admins = await db.member.count({ where: { groupId, active: true, role: "admin" } });
     if (admins <= 1) return { error: "A group needs at least one admin. Make someone else admin first." };

@@ -107,6 +107,7 @@ export function MemberRow({
                 )}
                 {member.hasAccount ? "Joined" : "Not joined yet"}
               </span>
+              <span className="flex flex-wrap items-center gap-1">
               {canSetRole && (
                 <select
                   aria-label={`Role for ${member.name}`}
@@ -121,13 +122,17 @@ export function MemberRow({
                       else haptic();
                     });
                   }}
-                  className="rounded-lg border border-slate-300 bg-sheet py-1.5 pl-2 pr-1 text-sm font-medium text-ink"
+                  className="w-[7rem] rounded-lg border border-slate-300 bg-sheet py-1.5 pl-2 pr-1 text-sm font-medium text-ink"
                 >
-                  {ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                  {ROLES.map((r) => (
+                    <option key={r.key} value={r.key} disabled={r.key === "admin" && !member.hasAccount}>
+                      {r.key === "admin" && !member.hasAccount ? "Admin (after joining)" : r.label}
+                    </option>
+                  ))}
                 </select>
               )}
               {canEdit && (
-                <button type="button" className="rounded-lg px-2.5 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100" onClick={() => setEditing(true)}>
+                <button type="button" className="rounded-lg px-2 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100" onClick={() => setEditing(true)}>
                   Rename
                 </button>
               )}
@@ -135,12 +140,16 @@ export function MemberRow({
                 <ConfirmButton
                   action={removeMember.bind(null, groupId, member.id)}
                   message={`Remove ${member.name} from the group?`}
-                  className="rounded-lg px-2.5 py-2 text-sm font-medium text-debit-600 hover:bg-debit-50"
+                  className="rounded-lg px-2 py-2 text-sm font-medium text-debit-600 hover:bg-debit-50"
                 >
                   Remove
                 </ConfirmButton>
               )}
+              </span>
             </div>
+            {canSetRole && !member.hasAccount && member.role === "manager" && (
+              <p className="mt-1 text-xs text-slate-500">They become a manager as soon as they join with the invite link.</p>
+            )}
             {roleError && <p role="alert" className="mt-1 text-xs text-debit-700">{roleError}</p>}
           </div>
         </div>

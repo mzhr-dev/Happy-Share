@@ -67,7 +67,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
         <section>
           <h2 className="mb-1 section-title">People ({active.length})</h2>
           <p className="mb-2 text-sm text-slate-500">
-            {isAdmin ? "Give someone a role: managers can run the group with you. People need to join with the invite link first." : "Admins and managers run the group and approve changes."}
+            {isAdmin ? "Pick a role next to each person. Managers can run the group with you and approve changes." : "Admins and managers run the group and approve changes."}
           </p>
           <ul className="card divide-y divide-slate-100">
             {active.map((m) => (
@@ -80,7 +80,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
                 isMe={m.id === me.id}
                 canEdit={m.id === me.id || canActOn(me.role, m.role)}
                 canRemove={m.id !== me.id && canActOn(me.role, m.role)}
-                canSetRole={isAdmin && !!m.userId}
+                canSetRole={isAdmin}
               />
             ))}
           </ul>
