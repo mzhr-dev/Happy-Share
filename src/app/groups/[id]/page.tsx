@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { deleteFundEntry } from "@/app/actions/fund";
 import { deleteSettlement } from "@/app/actions/settlements";
 import { Avatar, Balance, EmptyState, PageHeader } from "@/components/ui";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -8,7 +7,7 @@ import { categoryOf } from "@/lib/categories";
 import { loadGroupData } from "@/lib/group-data";
 import { formatMoney, toMajorString } from "@/lib/money";
 
-type Tab = "expenses" | "balances" | "payments" | "fund";
+type Tab = "expenses" | "balances" | "payments";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { group } = await requireMembership((await params).id);
@@ -24,7 +23,7 @@ export default async function GroupPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const tab: Tab = sp.tab === "balances" || sp.tab === "payments" || sp.tab === "fund" ? sp.tab : "expenses";
+  const tab: Tab = sp.tab === "balances" || sp.tab === "payments" ? sp.tab : "expenses";
   const { member: me, group } = await requireMembership(id);
   const data = await loadGroupData(id);
   const cur = group.currency;
@@ -67,15 +66,15 @@ export default async function GroupPage({
         </section>
 
         {/* Tabs */}
-        <nav className="mt-5 grid grid-cols-4 gap-1 rounded-xl bg-slate-200/70 p-1 text-sm font-semibold">
-          {(["expenses", "balances", "payments", "fund"] as Tab[]).map((t) => (
+        <nav className="mt-5 grid grid-cols-3 gap-1 rounded-xl bg-slate-200/70 p-1 text-sm font-semibold">
+          {(["expenses", "balances", "payments"] as Tab[]).map((t) => (
             <Link
               key={t}
               href={`/groups/${id}?tab=${t}`}
               replace
               className={`rounded-lg py-2 text-center capitalize transition ${tab === t ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
             >
-              {t === "balances" ? "Balances" : t === "payments" ? "Payments" : t === "fund" ? "Fund" : "Expenses"}
+              {t === "balances" ? "Balances" : t === "payments" ? "Payments" : "Expenses"}
             </Link>
           ))}
         </nav>
@@ -143,8 +142,6 @@ export default async function GroupPage({
               </section>
             </div>
           )}
-
-          {tab === "fund" && <FundTab data={data} meId={me.id} groupId={id} cur={cur} />}
 
           {tab === "payments" && (
             data.settlements.length === 0 ? (
@@ -236,7 +233,7 @@ function ExpenseList({
               const share = e.splits.find((s) => s.memberId === meId)?.amount ?? 0;
               const net = paid - share;
               const payerText = e.fromFund
-                ? "💰 From the fund"
+                ? "Paid from the old group fund"
                 : e.payers.length === 1
                   ? `${name(e.payers[0].memberId)} paid`
                   : `${e.payers.length} people paid`;
@@ -281,117 +278,6 @@ function ExpenseList({
           </ul>
         </section>
       ))}
-    </div>
-  );
-}
-
-function FundTab({
-  data,
-  meId,
-  groupId,
-  cur,
-}: {
-  data: Awaited<ReturnType<typeof loadGroupData>>;
-  meId: string;
-  groupId: string;
-  cur: string;
-}) {
-  const { fund } = data;
-  const name = (mid: string) => (mid === meId ? "You" : data.nameOf.get(mid) ?? "Someone");
-  const putIn = new Map<string, number>();
-  for (const f of data.fundEntries) putIn.set(f.memberId, (putIn.get(f.memberId) ?? 0) + f.amount);
-  const used = new Map<string, number>();
-  for (const e of data.expenses)
-    if (e.fromFund) for (const s of e.splits) used.set(s.memberId, (used.get(s.memberId) ?? 0) + s.amount);
-  const people = data.members.filter((m) => m.active || (fund.positions.get(m.id) ?? 0) !== 0);
-  const started = data.fundEntries.length > 0 || data.expenses.some((e) => e.fromFund);
-
-  return (
-    <div className="space-y-6">
-      <section className={`card p-5 ${fund.left < 0 ? "border-amber-300 bg-amber-50" : ""}`}>
-        <div className="text-sm text-slate-600">{fund.left < 0 ? "The fund is short by" : "Money in the fund"}</div>
-        <div className={`amount mt-1 text-[34px] font-extrabold leading-tight ${fund.left < 0 ? "text-amber-800" : "text-credit-800"}`}>
-          {formatMoney(Math.abs(fund.left), cur)}
-        </div>
-        <div className="mt-1 text-xs text-slate-500">
-          {formatMoney(fund.putIn, cur)} put in, {formatMoney(fund.spent, cur)} spent
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <Link href={`/groups/${groupId}/fund/new?dir=in`} className="btn-primary py-2.5">+ Add money</Link>
-          <Link href={`/groups/${groupId}/fund/new?dir=out`} className="btn-secondary py-2.5">Take money out</Link>
-        </div>
-      </section>
-
-      {!started ? (
-        <EmptyState icon="💰" title="No group fund yet">
-          Everyone puts money in (say Rs 5,000 each month). Then, when adding an expense, choose <strong>Paid from → Group fund</strong>.
-          Each person&apos;s share comes out of the money they put in.
-        </EmptyState>
-      ) : (
-        <>
-          <section>
-            <h2 className="mb-1 section-title">Each person</h2>
-            <p className="mb-2 text-xs text-slate-500">What they put in, minus their share of what the fund paid for.</p>
-            <ul className="card divide-y divide-slate-100">
-              {people
-                .sort((a, b) => (fund.positions.get(a.id) ?? 0) - (fund.positions.get(b.id) ?? 0))
-                .map((m) => {
-                  const pos = fund.positions.get(m.id) ?? 0;
-                  return (
-                    <li key={m.id} className="flex items-center gap-3 px-4 py-3">
-                      <Avatar name={m.name} id={m.id} />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-medium">{m.name}{m.id === meId && <span className="text-slate-400"> (you)</span>}</div>
-                        <div className="text-xs text-slate-500">
-                          put in {formatMoney(putIn.get(m.id) ?? 0, cur)}, used {formatMoney(used.get(m.id) ?? 0, cur)}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[11px] text-slate-500">{pos > 0 ? "has left" : pos < 0 ? "should add" : "even"}</div>
-                        <div className={`num text-sm font-semibold ${pos < 0 ? "text-amber-700" : "text-credit-700"}`}>
-                          {formatMoney(Math.abs(pos), cur)}
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="mb-2 section-title">Money in and out</h2>
-            {data.fundEntries.length === 0 ? (
-              <EmptyState icon="🪙" title="Nobody has added money yet" />
-            ) : (
-              <ul className="card divide-y divide-slate-100">
-                {data.fundEntries.map((f) => (
-                  <li key={f.id} className="flex items-center gap-3 px-4 py-3">
-                    <span className="text-xl">{f.amount > 0 ? "📥" : "📤"}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[15px]">
-                        <span className="font-semibold">{name(f.memberId)}</span> {f.amount > 0 ? "added money" : "took money out"}
-                      </div>
-                      <div className="text-xs text-slate-500">{fmtDate(f.date)}{f.note ? `, ${f.note}` : ""}</div>
-                    </div>
-                    <span className={`num font-semibold ${f.amount > 0 ? "text-credit-700" : "text-slate-700"}`}>
-                      {f.amount > 0 ? "+" : "−"}{formatMoney(Math.abs(f.amount), cur)}
-                    </span>
-                    <ConfirmButton
-                      action={deleteFundEntry.bind(null, groupId, f.id)}
-                      message="Delete this fund entry?"
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-debit-50 hover:text-debit-700"
-                      label="Delete fund entry"
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
-                    </ConfirmButton>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="mt-2 text-xs text-slate-500">Things paid from the fund are in the Expenses tab, marked 💰.</p>
-          </section>
-        </>
-      )}
     </div>
   );
 }

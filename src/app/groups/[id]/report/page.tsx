@@ -26,8 +26,7 @@ export default async function ReportPage({
   const m = (n: number) => formatMoney(n, cur);
   const name = (mid: string) => (mid === me.id ? "You" : data.nameOf.get(mid) ?? "Someone");
 
-  const r = buildMonthReport(month, data.members.map((x) => x.id), data.expenses, data.settlements, data.fundEntries);
-  const fundUsed = data.fundEntries.length > 0 || data.expenses.some((e) => e.fromFund);
+  const r = buildMonthReport(month, data.members.map((x) => x.id), data.expenses, data.settlements);
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? "https";
@@ -36,7 +35,6 @@ export default async function ReportPage({
     currency: cur,
     nameOf: (mid) => data.nameOf.get(mid) ?? "Someone",
     transfers: data.transfers,
-    fundLeft: fundUsed ? data.fund.left : null,
     link: `${proto}://${host}/groups/${id}`,
   });
   const maxCat = Math.max(1, ...r.categories.map((c) => c.amount));
@@ -60,7 +58,6 @@ export default async function ReportPage({
           <div className="amount mt-1 text-[40px] font-extrabold leading-none">{m(r.total)}</div>
           <div className="mt-1 text-sm opacity-90">
             {r.count} {r.count === 1 ? "expense" : "expenses"}
-            {r.fromFund > 0 && `, ${m(r.fromFund)} of it from the fund`}
           </div>
         </section>
 
@@ -116,7 +113,7 @@ export default async function ReportPage({
                     <span className="w-12 shrink-0 text-xs text-slate-500">
                       {e.date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}
                     </span>
-                    <span className="min-w-0 flex-1 truncate">{e.fromFund && "💰 "}{e.description}</span>
+                    <span className="min-w-0 flex-1 truncate">{e.description}</span>
                     <span className="num font-semibold">{m(e.amount)}</span>
                   </li>
                 ))}
@@ -125,14 +122,12 @@ export default async function ReportPage({
           </>
         )}
 
-        {(r.settledCount > 0 || r.fundIn > 0 || r.fundOut > 0) && (
+        {r.settledCount > 0 && (
           <Section title="Money moved this month">
             <ul className="card divide-y divide-slate-100 text-[15px]">
               {r.settledCount > 0 && (
                 <li className="flex justify-between px-4 py-2.5"><span>🤝 Paid back between people ({r.settledCount})</span><span className="num">{m(r.settledTotal)}</span></li>
               )}
-              {r.fundIn > 0 && <li className="flex justify-between px-4 py-2.5"><span>📥 Added to the fund</span><span className="num">{m(r.fundIn)}</span></li>}
-              {r.fundOut > 0 && <li className="flex justify-between px-4 py-2.5"><span>📤 Taken out of the fund</span><span className="num">{m(r.fundOut)}</span></li>}
             </ul>
           </Section>
         )}
@@ -150,7 +145,6 @@ export default async function ReportPage({
               ))}
             </ul>
           )}
-          {fundUsed && <p className="mt-2 text-sm text-slate-600">💰 Money in the fund now: <span className="num font-semibold">{m(data.fund.left)}</span></p>}
         </Section>
       </main>
 

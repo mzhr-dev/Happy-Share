@@ -51,7 +51,7 @@ export default async function RecurringPage({ params }: { params: Promise<{ id: 
                       </div>
                       <div className="text-sm text-slate-600">{describeSchedule(b.frequency, b.dayOfMonth, b.nextDate)}</div>
                       <div className="mt-1 text-xs text-slate-500">
-                        {b.fromFund ? "💰 From the fund" : payers.length === 1 ? `${name(payers[0].memberId)} pays` : `${payers.length} people pay`}, split between{" "}
+                        {payers.length === 1 ? `${name(payers[0].memberId)} pays` : `${payers.length} people pay`}, split between{" "}
                         {splits.map((s) => name(s.memberId)).join(", ")}
                       </div>
                       {b.active && <div className="mt-1 text-xs font-medium text-credit-800">Next: {fmt(b.nextDate)}</div>}

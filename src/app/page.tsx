@@ -31,7 +31,7 @@ export default async function Home() {
             <Link href="/login" className="btn-secondary px-6 py-3.5 text-[17px]">Log in</Link>
           </div>
           <p className="mt-6 max-w-[40ch] text-[15px] text-slate-600">
-            Splits rent, bills and groceries, keeps a shared fund, and adds monthly bills on its own.
+            Splits rent, bills and groceries, and adds monthly bills on its own.
           </p>
         </section>
 

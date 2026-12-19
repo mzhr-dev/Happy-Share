@@ -29,12 +29,14 @@ export async function addDueBills(groupIds: string[]) {
     const ids = [...new Set([...payers, ...splits].map((x) => x.memberId))];
     const activeCount = await db.member.count({ where: { id: { in: ids }, groupId: bill.groupId, active: true } });
 
-    // Someone in this bill has left the group: pause it so nobody is charged by mistake.
-    if (activeCount !== ids.length) {
+    // Someone in this bill has left the group, or it was paid from the removed group fund:
+    // pause it so nobody is charged by mistake.
+    if (activeCount !== ids.length || bill.fromFund) {
+      const why = bill.fromFund ? "the group fund was removed from Hisaab" : "someone in it left the group";
       const paused = await db.recurringBill.updateMany({ where: { id: bill.id, active: true }, data: { active: false } });
       if (paused.count)
         await db.activity.create({
-          data: { groupId: bill.groupId, actorName: "Hisaab", message: `paused the repeating bill "${bill.description}" because someone in it left the group` },
+          data: { groupId: bill.groupId, actorName: "Hisaab", message: `paused the repeating bill "${bill.description}" because ${why}` },
         });
       continue;
     }

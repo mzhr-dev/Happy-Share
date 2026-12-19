@@ -95,16 +95,14 @@ export async function removeMember(groupId: string, memberId: string): Promise<F
   const target = await db.member.findFirst({ where: { id: memberId, groupId, active: true } });
   if (!target) return { error: "Member not found." };
   if (target.id === me.id) return { error: "You can't remove yourself." };
-  const { balance, inFund } = await memberBalance(groupId, memberId);
+  const balance = await memberBalance(groupId, memberId);
   if (balance !== 0) return { error: `${target.name} still owes or is owed money. Settle up first.` };
-  if (inFund > 0) return { error: `${target.name} still has money in the group fund. Give it back with "Take money out" first.` };
-  if (inFund < 0) return { error: `${target.name} has used more from the group fund than they put in. They should add money first.` };
 
   const used =
     (await db.expensePayer.count({ where: { memberId } })) +
     (await db.expenseSplit.count({ where: { memberId } })) +
     (await db.settlement.count({ where: { OR: [{ fromMemberId: memberId }, { toMemberId: memberId }] } })) +
-    (await db.fundEntry.count({ where: { memberId } }));
+    (await db.fundEntry.count({ where: { memberId } })); // old group-fund records
   // Keep people who appear in old expenses (marked inactive) so history stays correct.
   if (used > 0) await db.member.update({ where: { id: memberId }, data: { active: false, userId: null } });
   else await db.member.delete({ where: { id: memberId } });
