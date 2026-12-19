@@ -1,51 +1,53 @@
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "./session";
 
 /** The Paynest server. The app talks to the same database as the website. */
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "https://happy-share-smoky.vercel.app").replace(/\/$/, "");
+/** Links shared with other people always point at the public website. */
+export const SITE_URL = "https://happy-share-smoky.vercel.app";
 
-export type GroupSummary = { id: string; name: string; icon: string; currency: string; people: number; role: string; balance: number };
-export type GroupsResponse = { groups: GroupSummary[]; totals: { currency: string; owed: number; owe: number }[] };
-export type MeResponse = { user: { id: string; name: string; email: string }; unread: number };
-export type GroupResponse = {
-  group: { id: string; name: string; icon: string; currency: string; requireApproval: boolean };
-  me: { memberId: string; role: string; balance: number };
-  totalSpent: number;
-  expenseCount: number;
-  people: { id: string; name: string; role: string; joined: boolean; isMe: boolean; balance: number }[];
-  transfers: { from: string; to: string; amount: number }[];
-  names: Record<string, string>;
-  expenses: { id: string; description: string; amount: number; category: string; date: string; paidBy: string[]; myShare: number; iPaid: number }[];
-  payments: { id: string; from: string; to: string; amount: number; date: string; note: string | null }[];
-  hasMore: boolean;
-};
+// Last answer for each path, so going back to a screen shows it at once while it refreshes.
+const cache = new Map<string, unknown>();
+let generation = 0; // bumped after every change, so screens reload when shown again
 
-/** Loads a JSON path from the server with the signed-in person's token. */
-export function useApi<T>(path: string) {
+const NO_CONNECTION = "No connection. Pull down to try again.";
+
+async function request(path: string, token: string | null, init?: RequestInit) {
+  const res = await fetch(API_URL + path, {
+    ...init,
+    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init?.body ? { "Content-Type": "application/json" } : {}) },
+    credentials: "include",
+  });
+  const body = await res.json().catch(() => ({}));
+  return { res, body };
+}
+
+/** Loads a JSON path with the signed-in person's token; reloads whenever the screen is shown again after a change. */
+export function useApi<T>(path: string | null) {
   const { getToken, signOut } = useSession();
-  const [data, setData] = useState<T | null>(null);
+  const [data, setData] = useState<T | null>(() => (path ? ((cache.get(path) as T) ?? null) : null));
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const alive = useRef(true);
+  const seen = useRef(-1);
 
   const load = useCallback(
     async (pull = false) => {
+      if (!path) return;
+      seen.current = generation;
       if (pull) setRefreshing(true);
       try {
-        const token = await getToken();
-        const res = await fetch(API_URL + path, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          credentials: "include",
-        });
-        const body = await res.json().catch(() => ({}));
+        const { res, body } = await request(path, await getToken());
         if (res.status === 401) await signOut();
         if (!res.ok) throw new Error(body.error ?? "Couldn't load. Pull down to try again.");
+        cache.set(path, body);
         if (alive.current) {
           setData(body as T);
           setError(null);
         }
       } catch (e) {
-        if (alive.current) setError(e instanceof Error && e.message !== "Network request failed" ? e.message : "No connection. Pull down to try again.");
+        if (alive.current) setError(e instanceof Error && !/network|fetch/i.test(e.message) ? e.message : NO_CONNECTION);
       } finally {
         if (alive.current) setRefreshing(false);
       }
@@ -55,11 +57,167 @@ export function useApi<T>(path: string) {
 
   useEffect(() => {
     alive.current = true;
+    if (path) setData((cache.get(path) as T) ?? null);
     load();
     return () => {
       alive.current = false;
     };
-  }, [load]);
+  }, [load, path]);
 
-  return { data, error, refreshing, refresh: () => load(true) };
+  // Coming back to this screen after something changed: load again.
+  useFocusEffect(
+    useCallback(() => {
+      if (seen.current !== -1 && seen.current !== generation) load();
+    }, [load]),
+  );
+
+  return { data, error, refreshing, refresh: () => load(true), reload: () => load(false) };
 }
+
+export type ActResult = { ok: boolean; error?: string; go?: string };
+
+/**
+ * Changes something on the server by running the website's own action
+ * (so every rule, approval and notification is the same as on the website).
+ */
+export function useAct() {
+  const { getToken, signOut } = useSession();
+  return useCallback(
+    async (action: string, opts: { args?: string[]; form?: Record<string, string>; input?: unknown } = {}): Promise<ActResult> => {
+      try {
+        const { res, body } = await request("/api/v1/do", await getToken(), { method: "POST", body: JSON.stringify({ action, ...opts }) });
+        if (res.status === 401) {
+          await signOut();
+          return { ok: false, error: "Please sign in again." };
+        }
+        if (res.ok && body.ok) generation++;
+        if (!res.ok && !body.error) return { ok: false, error: res.status === 404 ? "This was deleted." : "Something went wrong. Please try again." };
+        return body as ActResult;
+      } catch {
+        return { ok: false, error: "No connection. Check your internet and try again." };
+      }
+    },
+    [getToken, signOut],
+  );
+}
+
+/** Marks every loaded screen as out of date (e.g. after the fingerprint lock or a pull elsewhere). */
+export function invalidateAll() {
+  generation++;
+}
+
+// ---------- Shapes of the server's answers ----------
+
+export type Transfer = { from: string; to: string; amount: number };
+export type GroupSummary = { id: string; name: string; icon: string; currency: string; people: number; role: string; balance: number };
+export type GroupsResponse = { groups: GroupSummary[]; totals: { currency: string; owed: number; owe: number }[] };
+export type MeResponse = { user: { id: string; name: string; email: string }; unread: number };
+
+export type GroupMember = { id: string; name: string; role: string; joined: boolean; active: boolean; balance: number };
+export type GroupExpense = {
+  id: string;
+  description: string;
+  amount: number;
+  category: string;
+  date: string;
+  createdAt: string;
+  repeating: boolean;
+  payers: { memberId: string; amount: number }[];
+  splits: { memberId: string; amount: number }[];
+};
+export type GroupPayment = { id: string; from: string; to: string; amount: number; date: string; createdAt: string; note: string | null };
+export type GroupResponse = {
+  group: { id: string; name: string; icon: string; currency: string; requireApproval: boolean; membersCanAddPeople: boolean; inviteUrl: string };
+  me: { memberId: string; role: string };
+  waiting: number;
+  repeatingCount: number;
+  totalSpent: number;
+  expenseCount: number;
+  members: GroupMember[];
+  transfers: Transfer[];
+  expenses: GroupExpense[];
+  payments: GroupPayment[];
+  hasMore: boolean;
+  show: number;
+};
+
+export type ExpenseResponse = {
+  receipt: {
+    groupName: string;
+    number: string;
+    icon: string;
+    description: string;
+    category: string;
+    date: string;
+    amount: number;
+    currency: string;
+    payers: { name: string; amount: number }[];
+    shares: { name: string; amount: number; isMe: boolean }[];
+    splitLabel: string;
+    footnote: string;
+  };
+  repeating: boolean;
+  initial: {
+    description: string;
+    amount: string;
+    category: string;
+    date: string;
+    splitType: "equal" | "exact";
+    payers: { memberId: string; amount: string }[];
+    splits: { memberId: string; value: string }[];
+  };
+};
+
+export type ApprovalsResponse = {
+  manages: boolean;
+  requireApproval: boolean;
+  pending: { id: string; kind: string; summary: string; memberId: string; memberName: string; isMine: boolean; createdAt: string; details: string[] }[];
+  done: { id: string; summary: string; status: string; isMine: boolean; memberName: string; decidedBy: string | null; decidedAt: string | null }[];
+};
+
+export type RecurringResponse = {
+  bills: {
+    id: string;
+    description: string;
+    amount: number;
+    category: string;
+    frequency: string;
+    dayOfMonth: number | null;
+    nextDate: string;
+    active: boolean;
+    payers: string[];
+    splits: string[];
+  }[];
+};
+
+export type ActivityResponse = { items: { id: string; actorName: string; message: string; createdAt: string }[] };
+
+export type ReportResponse = {
+  month: string;
+  thisMonth: string;
+  report: {
+    month: string;
+    total: number;
+    count: number;
+    categories: { key: string; label: string; icon: string; amount: number; percent: number }[];
+    people: { memberId: string; share: number; paid: number }[];
+    top: { description: string; amount: number; date: string }[];
+    settledTotal: number;
+    settledCount: number;
+  };
+  transfers: Transfer[];
+  names: Record<string, string>;
+  text: string;
+};
+
+export type LoansResponse = { people: { id: string; name: string; currency: string; balance: number }[]; totals: { currency: string; owed: number; owe: number }[] };
+export type LoanEntry = { id: string; type: "gave" | "got"; amount: number; note: string | null; date: string };
+export type LoanResponse = { person: { id: string; name: string; currency: string }; me: string; entries: LoanEntry[] };
+
+export type NotificationsResponse = {
+  items: { id: string; kind: string; title: string; body: string; url: string | null; readAt: string | null; createdAt: string }[];
+};
+
+export type JoinResponse =
+  | { found: false }
+  | { found: true; groupId: string; name: string; member: boolean; userName: string; names: string[]; unclaimed: { id: string; name: string }[] };

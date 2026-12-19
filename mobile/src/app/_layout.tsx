@@ -1,19 +1,66 @@
+import { Fraunces_500Medium_Italic, Fraunces_600SemiBold } from "@expo-google-fonts/fraunces";
+import { InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold } from "@expo-google-fonts/instrument-sans";
+import { SplineSansMono_400Regular, SplineSansMono_500Medium, SplineSansMono_600SemiBold, SplineSansMono_700Bold } from "@expo-google-fonts/spline-sans-mono";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useColorScheme } from "react-native";
+import * as SystemUI from "expo-system-ui";
+import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { ConfirmProvider } from "@/components/sheet";
+import { AppLock } from "@/lib/lock";
 import { SessionProvider } from "@/lib/session";
-import { useTheme } from "@/lib/theme";
+import { ThemeProvider, useTheme } from "@/lib/theme";
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+function Shell() {
+  const t = useTheme();
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(t.paper).catch(() => {});
+  }, [t.paper]);
+  return (
+    <>
+      <StatusBar style={t.dark ? "light" : "dark"} />
+      <ConfirmProvider>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.paper }, animation: "slide_from_right", gestureEnabled: true, fullScreenGestureEnabled: true }}>
+          <Stack.Screen name="index" options={{ animation: "fade" }} />
+          <Stack.Screen name="home" options={{ animation: "fade" }} />
+        </Stack>
+        <AppLock />
+      </ConfirmProvider>
+    </>
+  );
+}
 
 export default function RootLayout() {
-  const t = useTheme();
-  const scheme = useColorScheme();
+  const [loaded, failed] = useFonts({
+    InstrumentSans_400Regular,
+    InstrumentSans_500Medium,
+    InstrumentSans_600SemiBold,
+    InstrumentSans_700Bold,
+    SplineSansMono_400Regular,
+    SplineSansMono_500Medium,
+    SplineSansMono_600SemiBold,
+    SplineSansMono_700Bold,
+    Fraunces_500Medium_Italic,
+    Fraunces_600SemiBold,
+  });
+  useEffect(() => {
+    if (loaded || failed) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded, failed]);
+  if (!loaded && !failed) return null;
   return (
-    <SafeAreaProvider>
-      <SessionProvider>
-        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.paper }, animation: "slide_from_right" }} />
-      </SessionProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <SessionProvider>
+            <Shell />
+          </SessionProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

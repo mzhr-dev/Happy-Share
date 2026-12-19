@@ -1,0 +1,23 @@
+import { router } from "expo-router";
+
+/** Turns a website address an action answered with into the app screen, and goes there. */
+export function goTo(go: string | undefined, fallback: string) {
+  const url = go ?? fallback;
+  const [path, query] = url.split("?");
+  let target = path;
+  if (path === "/groups" || path === "/") target = "/home";
+  else if (path === "/loans") target = "/home?tab=loans";
+  if (query && target !== "/home") target += `?${query}`;
+  router.dismissTo(target as never);
+}
+
+/** The app screen for a website address (notification links). */
+export function appPath(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const path = url.replace(/^https?:\/\/[^/]+/, "").split("#")[0];
+  if (path === "/groups" || path === "/") return "/home";
+  if (path === "/loans") return "/home?tab=loans";
+  if (/^\/groups\/[^/]+\/expenses\/new/.test(path)) return path.replace(/\/expenses\/new.*/, "/expense");
+  if (/^\/(groups|loans|join|notifications|account)/.test(path)) return path;
+  return null;
+}

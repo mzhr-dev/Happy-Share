@@ -1,37 +1,64 @@
+import { headers } from "next/headers";
 import { apiMembership, json } from "@/lib/api";
+import { db } from "@/lib/db";
 import { loadGroupPage } from "@/lib/group-data";
+import { canManage } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
-/** One group: people and balances, who should pay whom, and recent activity. */
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+/** One group: everything the group screen, settle up and settings need. */
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const show = Math.min(Math.max(Number(new URL(req.url).searchParams.get("show")) || 30, 30), 1000);
   return json(async () => {
     const { member: me, group } = await apiMembership(id);
-    const data = await loadGroupPage(id, 50);
-    const people = data.members
-      .filter((m) => m.active)
-      .map((m) => ({ id: m.id, name: m.name, role: m.role, joined: !!m.userId, isMe: m.id === me.id, balance: data.balances.get(m.id) ?? 0 }));
+    const manages = canManage(me.role);
+    const [data, waiting] = await Promise.all([
+      loadGroupPage(id, show),
+      db.changeRequest.count({ where: { groupId: id, status: "pending", ...(manages ? {} : { memberId: me.id }) } }),
+    ]);
+    const h = await headers();
+    const host = h.get("x-forwarded-host") ?? h.get("host") ?? "happy-share-smoky.vercel.app";
+    const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
     return {
-      group: { id: group.id, name: group.name, icon: group.icon, currency: group.currency, requireApproval: group.requireApproval },
-      me: { memberId: me.id, role: me.role, balance: data.balances.get(me.id) ?? 0 },
+      group: {
+        id: group.id,
+        name: group.name,
+        icon: group.icon,
+        currency: group.currency,
+        requireApproval: group.requireApproval,
+        membersCanAddPeople: group.membersCanAddPeople,
+        inviteUrl: `${proto}://${host}/join/${group.inviteCode}`,
+      },
+      me: { memberId: me.id, role: me.role },
+      waiting,
+      repeatingCount: data.repeatingCount,
       totalSpent: data.totalSpent,
       expenseCount: data.expenseCount,
-      people,
-      transfers: data.transfers.map((t) => ({ from: t.from, to: t.to, amount: t.amount })),
-      names: Object.fromEntries(data.nameOf),
+      members: data.members.map((m) => ({ id: m.id, name: m.name, role: m.role, joined: !!m.userId, active: m.active, balance: data.balances.get(m.id) ?? 0 })),
+      transfers: data.transfers,
       expenses: data.expenses.map((e) => ({
         id: e.id,
         description: e.description,
         amount: e.amount,
         category: e.category,
         date: e.date.toISOString(),
-        paidBy: e.payers.map((p) => p.memberId),
-        myShare: e.splits.find((s) => s.memberId === me.id)?.amount ?? 0,
-        iPaid: e.payers.find((p) => p.memberId === me.id)?.amount ?? 0,
+        createdAt: e.createdAt.toISOString(),
+        repeating: !!e.recurringBillId,
+        payers: e.payers.map((p) => ({ memberId: p.memberId, amount: p.amount })),
+        splits: e.splits.map((s) => ({ memberId: s.memberId, amount: s.amount })),
       })),
-      payments: data.settlements.map((s) => ({ id: s.id, from: s.fromMemberId, to: s.toMemberId, amount: s.amount, date: s.date.toISOString(), note: s.note })),
+      payments: data.settlements.map((s) => ({
+        id: s.id,
+        from: s.fromMemberId,
+        to: s.toMemberId,
+        amount: s.amount,
+        date: s.date.toISOString(),
+        createdAt: s.createdAt.toISOString(),
+        note: s.note,
+      })),
       hasMore: data.hasMore,
+      show,
     };
   });
 }
