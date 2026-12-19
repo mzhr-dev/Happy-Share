@@ -55,6 +55,18 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       signInUrl="/login"
       signUpUrl="/signup"
       afterSignOutUrl="/"
+      localization={{
+        // Plainer labels on the profile screens.
+        userProfile: {
+          start: {
+            profileSection: { title: "You", primaryButton: "Edit" },
+            emailAddressesSection: { title: "Email", primaryButton: "Add another email" },
+            connectedAccountsSection: { title: "Signed in with", primaryButton: "Connect an account" },
+            passwordSection: { title: "Password", primaryButton__setPassword: "Set a password", primaryButton__updatePassword: "Change password" },
+            activeDevicesSection: { title: "Where you're signed in", destructiveAction: "Sign out of this device" },
+          },
+        },
+      }}
       appearance={{
         // Theme colours, so the login screens follow light and dark mode too.
         variables: {

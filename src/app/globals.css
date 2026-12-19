@@ -491,3 +491,58 @@ summary.disclosure::after {
   transition: transform 200ms var(--ease-out-soft);
 }
 details[open] > summary.disclosure::after { transform: rotate(180deg); }
+
+/* ---------- Clerk's profile screens (/account/profile), in Paynest's style ----------
+   Each Clerk section becomes one of our cards, actions become pill buttons, and
+   Clerk's own page title is hidden because our header already says it. */
+.pn-profile .cl-rootBox,
+.pn-profile .cl-cardBox { width: 100%; max-width: none; display: block; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.pn-profile .cl-scrollBox,
+.pn-profile .cl-pageScrollBox { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; }
+.pn-profile .cl-navbar,
+.pn-profile .cl-navbarMobileMenuRow,
+.pn-profile .cl-profilePage > .cl-header,
+.pn-profile .cl-profileSection__danger { display: none; }
+.pn-profile .cl-page { gap: 0; }
+.pn-profile .cl-profilePage { display: flex; flex-direction: column; gap: 14px; }
+
+.pn-profile .cl-profileSection {
+  flex-direction: column-reverse; gap: 10px;
+  padding: 18px; border: 1px solid var(--color-rule); border-radius: 1rem; background: var(--color-sheet);
+}
+.pn-profile .cl-profileSectionHeader { padding: 0; }
+.pn-profile .cl-profileSectionTitleText { font-size: 14px; font-weight: 600; color: var(--color-slate-500); }
+.pn-profile .cl-profileSectionContent { gap: 10px; }
+.pn-profile .cl-profileSectionItem { padding-inline: 0; overflow-wrap: anywhere; }
+.pn-profile .cl-profileSectionItem__profile { flex-wrap: wrap; gap: 14px; }
+.pn-profile .cl-userPreviewMainIdentifierText { white-space: normal; font-size: 17px; font-weight: 600; }
+.pn-profile .cl-avatarBox { width: 56px; height: 56px; }
+.pn-profile .cl-activeDeviceListItem { padding: 12px 0; border-top: 1px solid var(--color-rule); }
+.pn-profile .cl-activeDeviceListItem:first-child { border-top: 0; padding-top: 2px; }
+.pn-profile .cl-activeDeviceListItem * { overflow-wrap: anywhere; }
+
+/* "Edit", "Add another email", "Change password": quiet pill buttons. */
+.pn-profile .cl-profileSectionPrimaryButton {
+  width: auto; align-self: flex-start; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 0 16px; border: 1px solid var(--color-slate-300); border-radius: 9999px;
+  background: var(--color-sheet); color: var(--color-credit-800); font-size: 15px; font-weight: 600; box-shadow: none;
+}
+.pn-profile .cl-profileSectionPrimaryButton:hover { border-color: var(--color-credit-700); background: var(--color-credit-50); }
+.pn-profile .cl-profileSectionItem__profile .cl-profileSectionPrimaryButton { margin-left: auto; }
+
+/* The little forms that open inside a section. */
+.pn-profile .cl-actionCard { padding: 18px; border: 1px solid var(--color-rule); border-radius: 1rem; background: var(--color-slate-50); box-shadow: none; }
+.pn-profile .cl-formHeaderTitle { font-size: 17px; font-weight: 600; }
+.pn-profile .cl-formFieldLabel { font-size: 15px; font-weight: 600; color: var(--color-ink); }
+.pn-profile .cl-formFieldInput { min-height: 48px; border-radius: 0.75rem; font-size: 16px; background: var(--color-sheet); }
+.pn-profile .cl-formButtonPrimary,
+.pn-profile .cl-formButtonReset { min-height: 44px; padding: 0 22px; border-radius: 9999px; font-size: 16px; font-weight: 600; box-shadow: none; }
+.pn-profile .cl-formButtonPrimary { background: var(--color-credit-700); color: var(--color-on-accent); }
+.pn-profile .cl-formButtonPrimary:hover { background: var(--color-credit-800); }
+.pn-profile .cl-formButtonReset { border: 1px solid var(--color-slate-300); background: var(--color-sheet); color: var(--color-ink); }
+.pn-profile .cl-badge { border-radius: 9999px; padding: 2px 10px; border: 0; background: var(--color-credit-50); color: var(--color-credit-800); font-weight: 600; box-shadow: none; }
+.dark .pn-profile .cl-badge { background: color-mix(in srgb, var(--color-credit-600) 18%, transparent); color: var(--color-credit-300); }
+.pn-profile .cl-menuButton { border-radius: 9999px; }
+
+.pn-profile .cl-footer { margin-top: 18px; background: transparent; opacity: 0.75; }
+.pn-profile .cl-footer > * { background: transparent; }

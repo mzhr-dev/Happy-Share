@@ -3,30 +3,20 @@
 import { ClerkLoading, UserProfile } from "@clerk/nextjs";
 
 /**
- * Clerk's profile screens, shown as a normal full page: no popup, no side menu
- * (our Profile / Security switch above does that job), no card around it.
+ * Clerk's profile screens as a normal full page. The look comes from the
+ * ".pn-profile" rules in globals.css, so each section reads like our own cards.
  */
 export function ProfileManager() {
   return (
-    <>
+    <div className="pn-profile">
       <ClerkLoading>
-        <p className="card px-5 py-10 text-center text-sm text-slate-500">Loading your profile…</p>
+        <div className="space-y-3.5" aria-label="Loading your profile">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="card h-28 animate-pulse bg-slate-50" />
+          ))}
+        </div>
       </ClerkLoading>
-      <UserProfile
-      path="/account/profile"
-      routing="path"
-      appearance={{
-        elements: {
-          rootBox: "w-full!",
-          cardBox: "w-full! max-w-none! shadow-none! border-0! rounded-2xl! bg-transparent! grid-cols-1!",
-          navbar: "hidden!",
-          navbarMobileMenuRow: "hidden!",
-          scrollBox: "rounded-2xl! border! border-rule! shadow-none! bg-sheet!",
-          pageScrollBox: "px-4! py-5! sm:px-6!",
-          footer: "bg-transparent!",
-        },
-      }}
-      />
-    </>
+      <UserProfile path="/account/profile" routing="path" />
+    </div>
   );
 }
