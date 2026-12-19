@@ -498,7 +498,9 @@ details[open] > summary.disclosure::after { transform: rotate(180deg); }
 .pn-profile .cl-rootBox,
 .pn-profile .cl-cardBox { width: 100%; max-width: none; display: block; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .pn-profile .cl-scrollBox,
-.pn-profile .cl-pageScrollBox { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; }
+.pn-profile .cl-pageScrollBox { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; height: auto; scrollbar-gutter: auto; }
+/* Clerk pads its page content on every side; ours already lines up with the header. */
+.pn-profile .cl-profilePageContent { padding: 0; margin: 0; }
 .pn-profile .cl-navbar,
 .pn-profile .cl-navbarMobileMenuRow,
 .pn-profile .cl-profilePage > .cl-header,
@@ -513,7 +515,7 @@ details[open] > summary.disclosure::after { transform: rotate(180deg); }
 .pn-profile .cl-profileSectionHeader { padding: 0; }
 .pn-profile .cl-profileSectionTitleText { font-size: 14px; font-weight: 600; color: var(--color-slate-500); }
 .pn-profile .cl-profileSectionContent { gap: 10px; }
-.pn-profile .cl-profileSectionItem { padding-inline: 0; overflow-wrap: anywhere; }
+.pn-profile .cl-profileSectionItem { padding-inline: 0; overflow-wrap: break-word; }
 .pn-profile .cl-profileSectionItem__profile { flex-wrap: wrap; gap: 14px; }
 .pn-profile .cl-userPreviewMainIdentifierText { white-space: normal; font-size: 17px; font-weight: 600; }
 .pn-profile .cl-avatarBox { width: 56px; height: 56px; }
