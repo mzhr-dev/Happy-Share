@@ -16,7 +16,7 @@ export default function DownloadPage() {
       <h2 id="android">Android</h2>
       <div className="not-prose space-y-3">
         <DownloadButton />
-        <p className="text-sm text-slate-500">Version 2.0.1 · about 38 MB</p>
+        <p className="text-sm text-slate-500">Version 2.0.2 · about 39 MB</p>
       </div>
       <ol>
         <li>Tap <strong>Download for Android</strong>. Chrome may say the file could be harmful: that&apos;s its standard note for any app that doesn&apos;t come from Google Play. Tap <strong>Download anyway</strong>.</li>
