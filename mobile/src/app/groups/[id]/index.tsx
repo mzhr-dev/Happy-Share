@@ -392,10 +392,13 @@ function Balances({ data, meId, id, cur, name }: Ctx) {
         )}
       </View>
       <View>
-        <SectionTitle style={{ marginBottom: 8 }}>Everyone</SectionTitle>
+        <SectionTitle style={{ marginBottom: 4 }}>Everyone</SectionTitle>
+        <T size={14} color={t.slate500} style={{ marginBottom: 8 }}>
+          Tap a person for their statement: every expense and payment, ready to share.
+        </T>
         <ListCard>
           {people.map((m) => (
-            <View key={m.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
+            <Row key={m.id} onPress={() => (tap(), router.push(`/groups/${id}/statement/${m.id}`))} style={{ paddingVertical: 12 }}>
               <Avatar name={m.name} id={m.id} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={16} weight="500" numberOfLines={1}>
@@ -403,11 +406,12 @@ function Balances({ data, meId, id, cur, name }: Ctx) {
                   {m.id === meId ? <T size={16} color={t.slate400}> (you)</T> : null}
                 </T>
                 <T size={12} color={t.slate500}>
-                  {m.balance > 0 ? "gets back" : m.balance < 0 ? "owes" : "settled up"}
+                  {m.balance > 0 ? "gets back" : m.balance < 0 ? "owes" : "settled up"} · statement
                 </T>
               </View>
               <Balance amount={m.balance} currency={cur} />
-            </View>
+              <Chevron />
+            </Row>
           ))}
         </ListCard>
       </View>

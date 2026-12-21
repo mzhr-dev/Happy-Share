@@ -393,21 +393,25 @@ function Balances({ data, meId, id, cur, name }: { data: Data; meId: string; id:
         )}
       </section>
       <section>
-        <h2 className="mb-2 section-title">Everyone</h2>
+        <h2 className="mb-1 section-title">Everyone</h2>
+        <p className="mb-2 text-sm text-slate-500">Tap a person for their statement: every expense and payment, ready to share.</p>
         <ul className="card divide-y divide-slate-100">
           {people.map((m) => {
             const b = data.balances.get(m.id) ?? 0;
             return (
-              <li key={m.id} className="flex items-center gap-3 px-4 py-3">
+              <li key={m.id}>
+                <Link href={`/groups/${id}/report/${m.id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-slate-50 active:bg-slate-100">
                 <Avatar name={m.name} id={m.id} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">
                     {m.name}
                     {m.id === meId && <span className="text-slate-400"> (you)</span>}
                   </div>
-                  <div className="text-xs text-slate-500">{b > 0 ? "gets back" : b < 0 ? "owes" : "settled up"}</div>
+                  <div className="text-xs text-slate-500">{b > 0 ? "gets back" : b < 0 ? "owes" : "settled up"} · statement</div>
                 </div>
                 <Balance amount={b} currency={cur} />
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-slate-400" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                </Link>
               </li>
             );
           })}

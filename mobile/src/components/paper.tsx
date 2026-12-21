@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Defs, G, Path, Polygon, RadialGradient, Rect, Stop } from "react-native-svg";
 import { formatMoney } from "@shared/money";
+import { balanceWords, statementDate, type Statement } from "@shared/statement";
 import { paperPalette as p } from "@/lib/theme";
 import { Icon } from "./icons";
 import { T } from "./text";
@@ -138,7 +139,7 @@ export function Receipt({ r }: { r: ReceiptData }) {
 }
 
 /** The receipt slides out of a printer slot the first time it appears. */
-export function PrintedReceipt({ r }: { r: ReceiptData }) {
+export function PrintedReceipt({ r, children }: { r?: ReceiptData; children?: React.ReactNode }) {
   const y = useRef(new Animated.Value(0)).current;
   const [h, setH] = useState(0);
   useEffect(() => {
@@ -153,7 +154,7 @@ export function PrintedReceipt({ r }: { r: ReceiptData }) {
           onLayout={(e) => setH(e.nativeEvent.layout.height)}
           style={{ transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-(h || 800), 0] }) }] }}
         >
-          <Receipt r={r} />
+          {r ? <Receipt r={r} /> : children}
         </Animated.View>
       </View>
     </View>
@@ -170,6 +171,105 @@ export function receiptText(r: ReceiptData) {
     `${r.splitLabel}:`,
     ...r.shares.map((s) => `• ${s.name}: ${m(s.amount)}`),
   ].join("\n");
+}
+
+// ---------- One person's statement ----------
+
+/** One person's statement as a long paper receipt (always light, like the expense receipt). */
+export function StatementPaper({ s }: { s: Statement }) {
+  const [w, setW] = useState(0);
+  const m = (n: number) => formatMoney(n, s.currency);
+  const t = s.totals;
+  return (
+    <View
+      onLayout={(e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width))}
+      style={{ shadowColor: p.shadow, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 14 }, elevation: 3 }}
+    >
+      <Teeth width={w} flip={false} />
+      <View style={{ backgroundColor: "#fff", paddingHorizontal: 22, paddingTop: 18, paddingBottom: 20 }}>
+        <View style={{ alignItems: "center" }}>
+          <T mono size={13} color={p.slate500}>
+            {s.groupName}
+          </T>
+          <T mono size={12} color={p.slate400}>
+            Statement no. {s.number}
+          </T>
+          <T size={20} weight="600" color={p.ink} center style={{ marginTop: 18 }}>
+            {s.memberName}
+          </T>
+          <T mono size={13} color={p.slate500}>
+            {s.periodLabel}
+          </T>
+        </View>
+        <Rule />
+        {s.lines.length === 0 ? (
+          <T mono size={13} color={p.slate500} center>
+            Nothing in this period.
+          </T>
+        ) : (
+          <View style={{ gap: 8 }}>
+            {s.hidden > 0 && (
+              <T mono size={12} color={p.slate400} center>
+                {s.hidden} older lines not shown
+              </T>
+            )}
+            {s.lines.map((l) => (
+              <View key={`${l.kind}-${l.id}`}>
+                <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+                  <T mono size={12} color={p.slate500} lh={1.75} style={{ width: 50 }}>
+                    {statementDate(l.date)}
+                  </T>
+                  <T mono size={14} color={p.ink} numberOfLines={1} lh={1.6} style={{ flexShrink: 1 }}>
+                    {l.kind === "expense" ? l.description : l.kind === "sent" ? `Paid ${l.other}` : `Got from ${l.other}`}
+                  </T>
+                  <View style={{ flex: 1, minWidth: 10, borderBottomWidth: 1.5, borderStyle: "dotted", borderColor: p.slate300, marginBottom: 7 }} />
+                  <T mono size={14} color={p.ink} lh={1.6} style={{ fontVariant: ["tabular-nums"] }}>
+                    {m(l.kind === "expense" ? l.share : l.amount)}
+                  </T>
+                </View>
+                <T mono size={11} color={p.slate500} style={{ paddingLeft: 58 }} numberOfLines={2}>
+                  {l.kind === "expense"
+                    ? `${l.share ? `share of ${m(l.total)}` : `not in the split of ${m(l.total)}`}${l.paid ? ` · paid ${m(l.paid)}` : ""}`
+                    : (l.note ?? (l.kind === "sent" ? "payment sent" : "payment received"))}
+                </T>
+              </View>
+            ))}
+          </View>
+        )}
+        <Rule />
+        <Line left="Share of expenses" right={m(t.share)} />
+        <Line left="Paid for expenses" right={m(t.paid)} />
+        <Line left="Payments sent" right={m(t.sent)} />
+        <Line left="Payments received" right={m(t.got)} />
+        {s.period !== "all" && <Line left="This period" right={balanceWords(t.net, s.currency)} />}
+        <Rule />
+        <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
+          <T mono size={15} weight="500" color={p.ink}>
+            Balance now
+          </T>
+          <T size={28} weight="600" color={s.balanceNow > 0 ? p.credit700 : s.balanceNow < 0 ? p.debit700 : p.ink} num>
+            {m(Math.abs(s.balanceNow))}
+          </T>
+        </View>
+        <T mono size={12} color={p.slate500} style={{ textAlign: "right" }}>
+          {s.memberName} {s.balanceNow > 0 ? "gets this back" : s.balanceNow < 0 ? "owes this" : "is settled up"}
+        </T>
+        <Rule />
+        <View style={{ alignItems: "center" }}>
+          <T mono size={12} color={p.slate500}>
+            Printed {new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+          </T>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
+            <Icon name="check" size={14} color={p.credit800} stroke={2.6} />
+            <T mono size={12} color={p.credit800}>
+              Kept in Paynest
+            </T>
+          </View>
+        </View>
+      </View>
+      <Teeth width={w} flip />
+    </View>
+  );
 }
 
 // ---------- The reminder letter ----------

@@ -1,0 +1,46 @@
+import "server-only";
+import { db } from "./db";
+import { loadGroupSummary } from "./group-data";
+import { buildStatement, type StatementPeriod } from "./statement";
+
+/** One member's statement for a month ("2026-12") or "all". Null if they aren't in this group. */
+export async function loadStatement(group: { id: string; name: string; currency: string }, memberId: string, period: StatementPeriod) {
+  const range =
+    period === "all"
+      ? {}
+      : (() => {
+          const [y, m] = period.split("-").map(Number);
+          return { date: { gte: new Date(Date.UTC(y, m - 1, 1)), lt: new Date(Date.UTC(y, m, 1)) } };
+        })();
+  const [summary, expenses, settlements] = await Promise.all([
+    loadGroupSummary(group.id),
+    db.expense.findMany({
+      where: { groupId: group.id, ...range, OR: [{ payers: { some: { memberId } } }, { splits: { some: { memberId } } }] },
+      include: { payers: true, splits: true },
+      orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+    }),
+    db.settlement.findMany({
+      where: { groupId: group.id, ...range, OR: [{ fromMemberId: memberId }, { toMemberId: memberId }] },
+      orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+    }),
+  ]);
+  const member = summary.members.find((m) => m.id === memberId);
+  if (!member) return null;
+  return {
+    statement: buildStatement({
+      groupName: group.name,
+      currency: group.currency,
+      memberId,
+      memberName: member.name,
+      period,
+      expenses,
+      settlements,
+      nameOf: (id) => summary.nameOf.get(id) ?? "Someone",
+      balanceNow: summary.balances.get(memberId) ?? 0,
+    }),
+    // For the "whose statement" picker.
+    people: summary.members
+      .filter((m) => m.active || (summary.balances.get(m.id) ?? 0) !== 0 || m.id === memberId)
+      .map((m) => ({ id: m.id, name: m.name })),
+  };
+}

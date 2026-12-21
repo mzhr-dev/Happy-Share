@@ -1,5 +1,5 @@
 import * as Clipboard from "expo-clipboard";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -126,8 +126,14 @@ export default function Report() {
                 {[...r.people]
                   .sort((a, b) => b.share - a.share)
                   .map((p) => (
-                    <View key={p.memberId} style={{ flexDirection: "row", paddingVertical: 10, borderTopWidth: HAIR, borderTopColor: t.rule }}>
-                      <T size={15} numberOfLines={1} style={{ flex: 1, paddingHorizontal: 16 }}>
+                    <Pressable
+                      key={p.memberId}
+                      accessibilityRole="link"
+                      accessibilityLabel={`${name(p.memberId)}'s statement`}
+                      onPress={() => router.push(`/groups/${id}/statement/${p.memberId}?period=${r.month}`)}
+                      style={({ pressed }) => ({ flexDirection: "row", paddingVertical: 10, borderTopWidth: HAIR, borderTopColor: t.rule, backgroundColor: pressed ? t.slate100 : "transparent" })}
+                    >
+                      <T size={15} numberOfLines={1} style={{ flex: 1, paddingHorizontal: 16, textDecorationLine: "underline", textDecorationColor: t.slate300 }}>
                         {name(p.memberId)}
                       </T>
                       <T size={15} num ls={0} style={{ width: 96, textAlign: "right", paddingHorizontal: 8 }}>
@@ -136,7 +142,7 @@ export default function Report() {
                       <T size={15} num ls={0} color={t.slate600} style={{ width: 104, textAlign: "right", paddingHorizontal: 16 }}>
                         {m(p.paid)}
                       </T>
-                    </View>
+                    </Pressable>
                   ))}
               </Card>
             </Section>

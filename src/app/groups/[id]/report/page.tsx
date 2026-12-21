@@ -92,7 +92,7 @@ export default async function ReportPage({
               </ul>
             </Section>
 
-            <Section title="Each person" hint="Share: their part of what was bought. Paid: what they paid from their own pocket.">
+            <Section title="Each person" hint="Share: their part of what was bought. Paid: what they paid from their own pocket. Tap a name for their statement.">
               <div className="card overflow-hidden">
                 <table className="w-full text-[15px]">
                   <thead className="bg-paper text-sm text-slate-600">
@@ -105,7 +105,11 @@ export default async function ReportPage({
                   <tbody className="divide-y divide-slate-100">
                     {[...r.people].sort((a, b) => b.share - a.share).map((p) => (
                       <tr key={p.memberId}>
-                        <td className="px-4 py-2.5">{name(p.memberId)}</td>
+                        <td className="px-4 py-2.5">
+                          <Link href={`/groups/${id}/report/${p.memberId}?period=${month}`} className="font-medium underline decoration-slate-300 underline-offset-4 hover:decoration-credit-700">
+                            {name(p.memberId)}
+                          </Link>
+                        </td>
                         <td className="num px-2 py-2.5 text-right">{m(p.share)}</td>
                         <td className="num px-4 py-2.5 text-right text-slate-600">{m(p.paid)}</td>
                       </tr>
