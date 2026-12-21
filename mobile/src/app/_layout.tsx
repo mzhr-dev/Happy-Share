@@ -30,6 +30,8 @@ function Shell() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.paper }, animation: "slide_from_right", gestureEnabled: true, fullScreenGestureEnabled: true }}>
           <Stack.Screen name="index" options={{ animation: "fade" }} />
           <Stack.Screen name="home" options={{ animation: "fade" }} />
+          {/* Swiping a message right replies to it, so only the edge swipe goes back here. */}
+          <Stack.Screen name="groups/[id]/chat" options={{ fullScreenGestureEnabled: false }} />
         </Stack>
         <AppLock />
         <PushKeeper />

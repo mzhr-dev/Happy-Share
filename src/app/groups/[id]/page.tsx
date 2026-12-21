@@ -9,6 +9,7 @@ import { Avatar, Balance, PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
 import { categoryOf } from "@/lib/categories";
 import { loadGroupPage } from "@/lib/group-data";
+import { chatUnread } from "@/lib/chat-data";
 import { formatMoney, toMajorString } from "@/lib/money";
 import { MenuCloser } from "./menu-closer";
 import { GroupTabs } from "./tabs";
@@ -38,7 +39,7 @@ export default async function GroupPage({
   const isNew = data.expenseCount === 0 && data.settlements.length === 0;
   const manages = canManage(me.role);
   // Waiting changes: all of them for admins and managers, your own for members.
-  const waiting = await db.changeRequest.count({ where: { groupId: id, status: "pending", ...(manages ? {} : { memberId: me.id }) } });
+  const [waiting, unread] = await Promise.all([db.changeRequest.count({ where: { groupId: id, status: "pending", ...(manages ? {} : { memberId: me.id }) } }), chatUnread(id, me.id)]);
   const notice =
     sp.sent || waiting > 0 ? (
       <Link
@@ -69,6 +70,7 @@ export default async function GroupPage({
         subtitle={`${activeCount} ${activeCount === 1 ? "person" : "people"}`}
         right={
           <div className="flex items-center gap-2">
+            <ChatLink href={`/groups/${id}/chat`} unread={unread} always={isNew} />
             <DesktopAction href={`/groups/${id}/expenses/new`}>Add expense</DesktopAction>
             <GroupMenu id={id} repeating={data.repeatingCount} isAdmin={me.role === "admin"} waiting={waiting} manages={manages} />
           </div>
@@ -95,6 +97,8 @@ export default async function GroupPage({
               initial={sp.tab === "balances" ? "balances" : "expenses"}
               expenses={<Timeline data={data} meId={me.id} id={id} cur={cur} name={name} limit={limit} />}
               balances={<Balances data={data} meId={me.id} id={id} cur={cur} name={name} />}
+              chatHref={`/groups/${id}/chat`}
+              chatUnread={unread}
             />
           </div>
         </main>
@@ -103,6 +107,23 @@ export default async function GroupPage({
       {/* Phones and tablets: a full-width bar at the bottom. Desktop: the button sits in the top bar. */}
       <BottomAction href={`/groups/${id}/expenses/new`}>Add expense</BottomAction>
     </>
+  );
+}
+
+/** The group chat. Phones reach it from the tabs, so the top bar shows it only on desktop (or before there are tabs). */
+function ChatLink({ href, unread, always }: { href: string; unread: number; always: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-label={unread ? `Chat, ${unread} unread` : "Chat"}
+      className={`relative h-10 items-center gap-2 rounded-full border border-slate-300 px-3 text-[15px] font-semibold text-ink transition hover:border-slate-400 lg:px-4 ${always ? "inline-flex" : "hidden lg:inline-flex"}`}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
+      <span className="hidden lg:inline">Chat</span>
+      {unread > 0 && (
+        <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-credit-700 px-1.5 text-center text-[11px] leading-5 text-on-accent">{unread > 99 ? "99+" : unread}</span>
+      )}
+    </Link>
   );
 }
 

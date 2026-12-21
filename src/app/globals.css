@@ -277,6 +277,17 @@ h1, h2, h3 {
   animation: unfold 200ms var(--ease-out-soft) both;
 }
 
+@keyframes fade-in { from { opacity: 0; } }
+@utility fade-in {
+  animation: fade-in 200ms ease-out both;
+}
+@keyframes rise-up { from { transform: translateY(100%); } }
+@keyframes rise-pop { from { transform: scale(0.95); opacity: 0; } }
+@utility sheet-up {
+  animation: rise-up 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @media (min-width: 640px) { animation-name: rise-pop; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 1ms !important;

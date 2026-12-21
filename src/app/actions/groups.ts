@@ -118,7 +118,8 @@ export async function removeMember(groupId: string, memberId: string): Promise<F
     (await db.expensePayer.count({ where: { memberId } })) +
     (await db.expenseSplit.count({ where: { memberId } })) +
     (await db.settlement.count({ where: { OR: [{ fromMemberId: memberId }, { toMemberId: memberId }] } })) +
-    (await db.fundEntry.count({ where: { memberId } })); // old group-fund records
+    (await db.fundEntry.count({ where: { memberId } })) + // old group-fund records
+    (await db.message.count({ where: { memberId } })); // chat messages keep their author
   // Keep people who appear in old expenses (marked inactive) so history stays correct.
   if (used > 0) await db.member.update({ where: { id: memberId }, data: { active: false, userId: null } });
   else await db.member.delete({ where: { id: memberId } });

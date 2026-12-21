@@ -14,7 +14,9 @@ export function goTo(go: string | undefined, fallback: string) {
 /** The app screen for a website address (notification links). */
 export function appPath(url: string | null | undefined): string | null {
   if (!url) return null;
-  const path = url.replace(/^https?:\/\/[^/]+/, "").split("#")[0];
+  const [path, hash] = url.replace(/^https?:\/\/[^/]+/, "").split("#");
+  // A chat alert points at one message: the chat screen scrolls to it.
+  if (/^\/groups\/[^/]+\/chat$/.test(path) && hash?.startsWith("m-")) return `${path}?m=${hash.slice(2)}`;
   if (path === "/groups" || path === "/") return "/home";
   if (path === "/loans") return "/home?tab=loans";
   if (/^\/groups\/[^/]+\/expenses\/new/.test(path)) return path.replace(/\/expenses\/new.*/, "/expense");

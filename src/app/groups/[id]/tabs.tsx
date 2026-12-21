@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { slideTo } from "@/lib/slide";
 import { haptic } from "@/lib/haptics";
@@ -12,7 +13,7 @@ type Tab = "expenses" | "balances";
  * instant (a white pill slides to the chosen tab). Desktop (lg): no tabs; the
  * page shows balances in its side column instead.
  */
-export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expenses: React.ReactNode; balances: React.ReactNode }) {
+export function GroupTabs({ initial, expenses, balances, chatHref, chatUnread = 0 }: { initial: Tab; expenses: React.ReactNode; balances: React.ReactNode; chatHref: string; chatUnread?: number }) {
   const [tab, setTab] = useState<Tab>(initial);
   const panel = useRef<HTMLDivElement>(null);
   const [moved, setMoved] = useState(false); // only slide after the first switch, not on page load
@@ -43,10 +44,10 @@ export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expen
   });
   return (
     <>
-      <div role="tablist" className="relative grid grid-cols-2 rounded-full bg-slate-100 p-1 text-[15px] font-semibold lg:hidden">
+      <div role="tablist" className="relative grid grid-cols-3 rounded-full bg-slate-100 p-1 text-[15px] font-semibold lg:hidden">
         <span
           aria-hidden="true"
-          className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-sheet shadow-[0_1px_3px_rgb(15_36_18/0.12)] dark:bg-slate-300 transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+          className={`absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] rounded-full bg-sheet shadow-[0_1px_3px_rgb(15_36_18/0.12)] dark:bg-slate-300 transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
             tab === "balances" ? "translate-x-full" : ""
           }`}
         />
@@ -62,6 +63,14 @@ export function GroupTabs({ initial, expenses, balances }: { initial: Tab; expen
             {t === "expenses" ? "Expenses" : "Balances"}
           </button>
         ))}
+        <Link href={chatHref} onClick={() => haptic()} className="relative z-[1] flex items-center justify-center gap-1.5 rounded-full py-2.5 text-slate-500 transition-colors hover:text-ink">
+          Chat
+          {chatUnread > 0 && (
+            <span className="min-w-5 rounded-full bg-credit-700 px-1.5 text-center text-[11px] leading-5 text-on-accent" aria-label={`${chatUnread} unread`}>
+              {chatUnread > 99 ? "99+" : chatUnread}
+            </span>
+          )}
+        </Link>
       </div>
       <div className="mt-5 min-h-[50vh] touch-pan-y lg:mt-0 lg:min-h-0" role="tabpanel" {...swipe}>
         <div ref={panel}>

@@ -139,6 +139,7 @@ export type GroupResponse = {
   payments: GroupPayment[];
   hasMore: boolean;
   show: number;
+  chatUnread?: number;
 };
 
 export type ExpenseResponse = {

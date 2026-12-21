@@ -38,6 +38,10 @@ const ICONS = {
   logout: ["M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3", "M10 17l-5-5 5-5M5 12h11"],
   lock: [{ r: [5, 11, 14, 10, 2] }, "M8 11V7a4 4 0 0 1 8 0v4"],
   arrowUp: ["M12 19V5M5 12l7-7 7 7"],
+  chat: ["M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"],
+  reply: ["M9 14L4 9l5-5", "M4 9h10a6 6 0 0 1 6 6v4"],
+  send: ["M5 12h14M13 6l6 6-6 6"],
+  quote: ["M6 3h12v18l-3-2-3 2-3-2-3 2z", "M9 8h6M9 12h4"],
   arrowDown: ["M12 5v14M19 12l-7 7-7-7"],
   calendar: [{ r: [3, 5, 18, 16, 2] }, "M16 3v4M8 3v4M3 10h18"],
 } satisfies Record<string, Shape[]>;

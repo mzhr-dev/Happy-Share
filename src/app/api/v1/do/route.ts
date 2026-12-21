@@ -2,6 +2,7 @@ import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { getURLFromRedirectError } from "next/dist/client/components/redirect";
 import { NextResponse } from "next/server";
 import { deleteAccount } from "@/app/actions/account";
+import { deleteMessage, markChatRead, sendMessage, type SendInput } from "@/app/actions/chat";
 import { approveRequest, cancelRequest, rejectRequest } from "@/app/actions/approvals";
 import { deleteExpense, saveExpense } from "@/app/actions/expenses";
 import {
@@ -60,6 +61,10 @@ const ACTIONS: Record<string, Run> = {
   pauseRecurringBill: ({ args: [g, b] }) => pauseRecurringBill(g, b),
   resumeRecurringBill: ({ args: [g, b] }) => resumeRecurringBill(g, b),
   stopRecurringBill: ({ args: [g, b] }) => stopRecurringBill(g, b),
+  // chat
+  sendMessage: ({ args: [g], input }) => sendMessage(g, input as SendInput),
+  deleteMessage: ({ args: [g, m] }) => deleteMessage(g, m),
+  markChatRead: ({ args: [g] }) => markChatRead(g),
   // loans
   addLoanPerson: ({ fd }) => addLoanPerson(undefined, fd),
   addLoanEntry: ({ args: [p], fd }) => addLoanEntry(p, undefined, fd),

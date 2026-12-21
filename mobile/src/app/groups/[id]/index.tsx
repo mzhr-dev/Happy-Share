@@ -41,7 +41,12 @@ export default function GroupScreen() {
       <PageHeader
         title={group.icon ? `${group.icon} ${group.name}` : group.name}
         subtitle={`${active} ${active === 1 ? "person" : "people"}`}
-        right={<IconButton name="more" label="More" onPress={() => setMenu(true)} />}
+        right={
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            {isNew && <IconButton name="chat" label="Chat" badge={ctx.data.chatUnread} onPress={() => router.push(`/groups/${id}/chat`)} />}
+            <IconButton name="more" label="More" onPress={() => setMenu(true)} />
+          </View>
+        }
       />
       <Screen refreshing={q.refreshing} onRefresh={q.refresh} bottom={130}>
         {sent || waiting > 0 ? (
@@ -71,10 +76,11 @@ export default function GroupScreen() {
             <View style={{ marginTop: 20, marginBottom: 16 }}>
               <Segmented
                 value={tab}
-                onChange={setTab}
+                onChange={(v) => (v === "chat" ? router.push(`/groups/${id}/chat`) : setTab(v))}
                 options={[
                   { value: "expenses", label: "Expenses" },
                   { value: "balances", label: "Balances" },
+                  { value: "chat", label: "Chat", badge: ctx.data.chatUnread },
                 ]}
               />
             </View>

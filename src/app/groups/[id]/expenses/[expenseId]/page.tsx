@@ -74,6 +74,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
           text={receiptText(receipt)}
           fileName={`${receipt.description.replace(/[^\p{L}\p{N} ]+/gu, "").trim() || "Receipt"} receipt.png`}
           card={<Receipt r={receipt} print={false} />}
+          quoteHref={`/groups/${id}/chat?quote=expense:${expenseId}`}
           editForm={
             <ExpenseForm
               groupId={id}

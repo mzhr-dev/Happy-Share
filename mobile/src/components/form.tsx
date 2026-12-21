@@ -225,7 +225,7 @@ export function Check({ on, size = 22 }: { on: boolean; size?: number }) {
 }
 
 /** Two or three choices in a grey pill with a sliding white thumb (the website's tabs). */
-export function Segmented<V extends string>({ value, options, onChange, size = "md" }: { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; size?: "sm" | "md" }) {
+export function Segmented<V extends string>({ value, options, onChange, size = "md" }: { value: V; options: { value: V; label: string; badge?: number }[]; onChange: (v: V) => void; size?: "sm" | "md" }) {
   const t = useTheme();
   const [w, setW] = useState(0);
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
@@ -268,9 +268,18 @@ export function Segmented<V extends string>({ value, options, onChange, size = "
             }}
             style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: size === "sm" ? 6 : 8, paddingHorizontal: 12 }}
           >
-            <T size={14} weight="600" color={on ? t.ink : t.slate500} ls={0}>
-              {o.label}
-            </T>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <T size={14} weight="600" color={on ? t.ink : t.slate500} ls={0}>
+                {o.label}
+              </T>
+              {o.badge ? (
+                <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: t.credit700, alignItems: "center", justifyContent: "center" }}>
+                  <T size={11} weight="700" color={t.onAccent} lh={1.1} ls={0}>
+                    {o.badge > 99 ? "99+" : o.badge}
+                  </T>
+                </View>
+              ) : null}
+            </View>
           </Pressable>
         );
       })}

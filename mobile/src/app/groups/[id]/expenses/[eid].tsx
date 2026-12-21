@@ -78,6 +78,9 @@ function Body({ id, eid, data, group }: { id: string; eid: string; data: Expense
                 <Button label={editing ? "Close" : "Edit"} icon="edit" kind={editing ? "primary" : "secondary"} onPress={() => setEditing(!editing)} />
               </View>
             </View>
+            <View style={{ marginTop: 12 }}>
+              <Button label="Quote in chat" icon="chat" kind="secondary" onPress={() => router.push(`/groups/${id}/chat?quote=expense:${eid}`)} />
+            </View>
             {editing && (
               <View style={{ marginTop: 24 }}>
                 <SectionTitle>Change this expense</SectionTitle>

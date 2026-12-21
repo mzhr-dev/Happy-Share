@@ -14,6 +14,7 @@ const ICONS = (t: Palette): Record<string, { icon: IconName; bg: string; fg: str
   request: { icon: "clock", bg: t.amber50, fg: t.amber700 },
   decision: { icon: "checkCircle", bg: t.credit50, fg: t.credit700 },
   role: { icon: "shield", bg: "#f5f3ff", fg: "#6d28d9" },
+  mention: { icon: "chat", bg: t.amber50, fg: t.amber700 },
   member: { icon: "addPerson", bg: t.slate100, fg: t.slate600 },
 });
 

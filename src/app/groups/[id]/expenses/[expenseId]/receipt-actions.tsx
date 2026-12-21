@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useSharePicture } from "@/lib/use-share-picture";
 
@@ -14,12 +15,14 @@ export function ReceiptActions({
   card,
   editForm,
   deleteButton,
+  quoteHref,
 }: {
   text: string;
   fileName: string;
   card: React.ReactNode; // the receipt, drawn off screen and turned into the picture
   editForm: React.ReactNode;
   deleteButton: React.ReactNode;
+  quoteHref?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const { cardRef, share, status } = useSharePicture({ fileName, text });
@@ -45,7 +48,7 @@ export function ReceiptActions({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className={`grid gap-3 ${quoteHref ? "grid-cols-3" : "grid-cols-2"}`}>
         <button type="button" onClick={share} disabled={status === "busy"} className="btn-secondary py-3">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" /></svg>
           {label}
@@ -54,6 +57,13 @@ export function ReceiptActions({
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
           {editing ? "Close" : "Edit"}
         </button>
+        {quoteHref && (
+          <Link href={quoteHref} className="btn-secondary py-3">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
+            <span className="sm:hidden">Quote</span>
+            <span className="hidden sm:inline">Quote in chat</span>
+          </Link>
+        )}
       </div>
       {editing && (
         <div className="unfold mt-6">

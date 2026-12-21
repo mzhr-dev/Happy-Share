@@ -17,37 +17,38 @@ datasource db {
 // account (clerkId) to the user's groups. Accounts made before Clerk are linked
 // by email the first time that person signs in with Clerk.
 model User {
-  id           String   @id @default(cuid())
-  clerkId      String?  @unique
-  name         String
-  email        String   @unique
-  passwordHash String? // only for accounts made before Clerk; no longer used
-  createdAt    DateTime @default(now())
-  memberships  Member[]
-  loanPeople   LoanPerson[]
+  id                String             @id @default(cuid())
+  clerkId           String?            @unique
+  name              String
+  email             String             @unique
+  passwordHash      String? // only for accounts made before Clerk; no longer used
+  createdAt         DateTime           @default(now())
+  memberships       Member[]
+  loanPeople        LoanPerson[]
   notifications     Notification[]
   pushSubscriptions PushSubscription[]
   deviceTokens      DeviceToken[]
 }
 
 model Group {
-  id             String          @id @default(cuid())
-  name           String
-  currency       String          @default("PKR")
-  inviteCode     String          @unique
-  icon           String          @default("") // an emoji shown with the group's name; empty = its first letter
+  id                  String          @id @default(cuid())
+  name                String
+  currency            String          @default("PKR")
+  inviteCode          String          @unique
+  icon                String          @default("") // an emoji shown with the group's name; empty = its first letter
   // Members' (not admins' or managers') changes wait for approval instead of applying at once.
-  requireApproval     Boolean @default(false)
-  membersCanAddPeople Boolean @default(true) // false: only admins and managers add or invite people
-  createdAt      DateTime        @default(now())
-  members        Member[]
-  expenses       Expense[]
-  settlements    Settlement[]
-  activities     Activity[]
-  recurringBills RecurringBill[]
-  fundEntries    FundEntry[]
-  changeRequests ChangeRequest[]
-  notifications   Notification[]
+  requireApproval     Boolean         @default(false)
+  membersCanAddPeople Boolean         @default(true) // false: only admins and managers add or invite people
+  createdAt           DateTime        @default(now())
+  members             Member[]
+  expenses            Expense[]
+  settlements         Settlement[]
+  activities          Activity[]
+  recurringBills      RecurringBill[]
+  fundEntries         FundEntry[]
+  changeRequests      ChangeRequest[]
+  notifications       Notification[]
+  messages            Message[]
 }
 
 // A person inside a group. userId is empty for "name only" members
@@ -65,10 +66,12 @@ model Member {
 
   payments       ExpensePayer[]
   shares         ExpenseSplit[]
-  settlementsOut Settlement[]   @relation("SettlementFrom")
-  settlementsIn  Settlement[]   @relation("SettlementTo")
+  settlementsOut Settlement[]    @relation("SettlementFrom")
+  settlementsIn  Settlement[]    @relation("SettlementTo")
   fundEntries    FundEntry[]
   requests       ChangeRequest[]
+  messages       Message[]
+  chatRead       ChatRead?
 
   @@unique([groupId, userId])
   @@index([groupId])
@@ -93,6 +96,7 @@ model Expense {
   // Set when this expense was added by a repeating bill.
   recurringBillId String?
   recurringBill   RecurringBill? @relation(fields: [recurringBillId], references: [id], onDelete: SetNull)
+  quotedIn        Message[]
 
   // A repeating bill adds at most one expense per date, even if two people open the group at once.
   @@unique([recurringBillId, date])
@@ -149,18 +153,19 @@ model ExpenseSplit {
 }
 
 model Settlement {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   groupId      String
-  group        Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  group        Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
   fromMemberId String
-  from         Member   @relation("SettlementFrom", fields: [fromMemberId], references: [id], onDelete: Restrict)
+  from         Member    @relation("SettlementFrom", fields: [fromMemberId], references: [id], onDelete: Restrict)
   toMemberId   String
-  to           Member   @relation("SettlementTo", fields: [toMemberId], references: [id], onDelete: Restrict)
+  to           Member    @relation("SettlementTo", fields: [toMemberId], references: [id], onDelete: Restrict)
   amount       Int
   date         DateTime
   note         String?
   createdById  String
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
+  quotedIn     Message[]
 
   @@index([groupId])
 }
@@ -229,20 +234,20 @@ model LoanEntry {
 // Nothing changes in the group until it's approved; then it's applied as if
 // the member had made it (with the same checks).
 model ChangeRequest {
-  id          String    @id @default(cuid())
-  groupId     String
-  group       Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  memberId    String // who asked
-  member      Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  kind        String // expense.create | expense.update | expense.delete | payment.create | payment.delete
-  targetId    String? // the expense or payment being changed or deleted
-  payload     Json // what was entered, checked again when approved
-  summary     String // e.g. Add "Groceries" for $86.40
-  amount      Int?
-  status      String    @default("pending") // pending | approved | rejected | cancelled
-  decidedBy   String? // name of the admin or manager who decided
-  decidedAt   DateTime?
-  createdAt   DateTime  @default(now())
+  id        String    @id @default(cuid())
+  groupId   String
+  group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  memberId  String // who asked
+  member    Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  kind      String // expense.create | expense.update | expense.delete | payment.create | payment.delete
+  targetId  String? // the expense or payment being changed or deleted
+  payload   Json // what was entered, checked again when approved
+  summary   String // e.g. Add "Groceries" for $86.40
+  amount    Int?
+  status    String    @default("pending") // pending | approved | rejected | cancelled
+  decidedBy String? // name of the admin or manager who decided
+  decidedAt DateTime?
+  createdAt DateTime  @default(now())
 
   @@index([groupId, status, createdAt])
 }
@@ -288,4 +293,37 @@ model DeviceToken {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+/// A chat message in a group. Tags are written in the text as <@memberId> or
+/// <@all> (see lib/chat.ts) and listed in mentions so alerts are quick to find.
+model Message {
+  id           String      @id @default(cuid())
+  groupId      String
+  group        Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  memberId     String
+  member       Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  body         String
+  mentions     String[]    @default([])
+  mentionAll   Boolean     @default(false)
+  // A quoted expense or payment. quoteKind stays when the quoted item is deleted, so the card can say so.
+  quoteKind    String? // expense | payment
+  expenseId    String?
+  expense      Expense?    @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  settlementId String?
+  settlement   Settlement? @relation(fields: [settlementId], references: [id], onDelete: SetNull)
+  replyToId    String?
+  replyTo      Message?    @relation("Replies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]   @relation("Replies")
+  deletedAt    DateTime?
+  createdAt    DateTime    @default(now())
+
+  @@index([groupId, createdAt])
+}
+
+/// Where each person stopped reading a group's chat (for the unread count).
+model ChatRead {
+  memberId   String   @id
+  member     Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime
 }

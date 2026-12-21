@@ -12,6 +12,7 @@ const ICONS: Record<string, { path: React.ReactNode; tone: string }> = {
   request: { path: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>, tone: "bg-amber-50 text-amber-700" },
   decision: { path: <><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></>, tone: "bg-credit-50 text-credit-700" },
   role: { path: <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />, tone: "bg-violet-50 text-violet-700" },
+  mention: { path: <><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z" /><path d="M9 11h6" /></>, tone: "bg-amber-50 text-amber-700" },
   member: { path: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5M17 8v6M14 11h6" /></>, tone: "bg-slate-100 text-slate-600" },
 };
 

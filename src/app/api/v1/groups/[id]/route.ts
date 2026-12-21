@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { apiMembership, json } from "@/lib/api";
+import { chatUnread } from "@/lib/chat-data";
 import { db } from "@/lib/db";
 import { loadGroupPage } from "@/lib/group-data";
 import { canManage } from "@/lib/roles";
@@ -13,9 +14,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   return json(async () => {
     const { member: me, group } = await apiMembership(id);
     const manages = canManage(me.role);
-    const [data, waiting] = await Promise.all([
+    const [data, waiting, chatUnreadCount] = await Promise.all([
       loadGroupPage(id, show),
       db.changeRequest.count({ where: { groupId: id, status: "pending", ...(manages ? {} : { memberId: me.id }) } }),
+      chatUnread(id, me.id),
     ]);
     const h = await headers();
     const host = h.get("x-forwarded-host") ?? h.get("host") ?? "happy-share-smoky.vercel.app";
@@ -32,6 +34,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       },
       me: { memberId: me.id, role: me.role },
       waiting,
+      chatUnread: chatUnreadCount,
       repeatingCount: data.repeatingCount,
       totalSpent: data.totalSpent,
       expenseCount: data.expenseCount,
