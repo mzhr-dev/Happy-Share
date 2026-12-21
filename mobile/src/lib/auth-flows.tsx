@@ -1,6 +1,7 @@
 import { useSignIn, useSignUp } from "@clerk/expo";
 import { useSignInWithGoogle } from "@clerk/expo/google";
 import { createContext, useContext, useMemo } from "react";
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 /**
@@ -26,7 +27,9 @@ export type AuthFlows = {
   finishReset: (code: string, password: string) => Promise<Step>;
 };
 
-const GOOGLE_READY = Platform.OS === "android" && !!process.env.EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID;
+/** The Google Web client ID is public; it lives in app.json "extra" (or the environment). */
+const GOOGLE_ID = (Constants.expoConfig?.extra?.EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID as string | undefined) || process.env.EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID;
+const GOOGLE_READY = Platform.OS === "android" && !!GOOGLE_ID;
 
 /** Clerk's errors carry a friendly long message; fall back to the short one. */
 export function errorText(e: unknown): string {

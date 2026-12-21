@@ -2,14 +2,14 @@
   "expo": {
     "name": "Paynest",
     "slug": "paynest",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "paynest",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "app.paynest",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {
         "backgroundColor": "#108a00",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -44,6 +44,9 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID": "378887327963-4h4d4b46f2j9fsvalavucklmucfnk4jb.apps.googleusercontent.com"
     }
   }
 }
