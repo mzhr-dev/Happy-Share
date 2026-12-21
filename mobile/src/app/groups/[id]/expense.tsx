@@ -1,10 +1,13 @@
 import { useLocalSearchParams } from "expo-router";
-import { KeyboardAvoidingView, Platform } from "react-native";
+import { View } from "react-native";
+import Animated, { useAnimatedKeyboard, useAnimatedStyle } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { needsApproval } from "@shared/roles";
 import { useExpenseForm } from "@/components/expense-form";
-import { BottomAction, LoadError, Page, PageHeader, Screen, Skeleton } from "@/components/ui";
+import { Button, FormError, LoadError, Page, PageHeader, Screen, Skeleton } from "@/components/ui";
 import { useApi, type GroupResponse } from "@/lib/api";
 import { goTo } from "@/lib/nav";
+import { useTheme } from "@/lib/theme";
 
 /** Add expense: the same form as the website, with the big green button pinned at the bottom. */
 export default function NewExpense() {
@@ -15,6 +18,8 @@ export default function NewExpense() {
 }
 
 function Form({ id, data }: { id: string; data: GroupResponse }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
   const meId = data.me.memberId;
   const people = data.members.filter((m) => m.active).sort((a, b) => Number(b.id === meId) - Number(a.id === meId));
   const f = useExpenseForm({
@@ -24,14 +29,27 @@ function Form({ id, data }: { id: string; data: GroupResponse }) {
     meId,
     approval: needsApproval(data.group, data.me.role),
     onDone: (go) => goTo(go, `/groups/${id}`),
+    inlineError: false,
   });
+  // The Save button (and any message about what's missing) rides up above the keyboard,
+  // and the form gets the same room at its end so every field can be scrolled into view.
+  const keyboard = useAnimatedKeyboard();
+  const lift = useAnimatedStyle(() => ({ height: Math.max(keyboard.height.value, insets.bottom) }));
+  const room = useAnimatedStyle(() => ({ height: keyboard.height.value }));
   return (
     <Page>
       <PageHeader title="Add expense" subtitle={data.group.name} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <Screen bottom={130}>{f.body}</Screen>
-        <BottomAction label={f.label} icon={null} onPress={f.submit} busy={f.busy} />
-      </KeyboardAvoidingView>
+      <Screen bottom={24}>
+        {f.body}
+        <Animated.View style={room} />
+      </Screen>
+      <View style={{ borderTopWidth: 1, borderTopColor: t.rule, backgroundColor: t.paper }}>
+        <View style={{ width: "100%", maxWidth: 672, alignSelf: "center", paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, gap: 10 }}>
+          <FormError error={f.error} />
+          <Button label={f.label} onPress={f.submit} size="lg" shadow disabled={f.busy} />
+        </View>
+        <Animated.View style={lift} />
+      </View>
     </Page>
   );
 }

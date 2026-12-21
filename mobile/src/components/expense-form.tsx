@@ -5,7 +5,7 @@ import { CURRENCIES, formatMoney, toMinor } from "@shared/money";
 import { describeSchedule, nextOccurrence, type Frequency } from "@shared/schedule";
 import { computeSplit } from "@shared/split";
 import { useAct } from "@/lib/api";
-import { success } from "@/lib/haptics";
+import { success, tap } from "@/lib/haptics";
 import { useTheme } from "@/lib/theme";
 import { Check, ChoiceChips, DateField, Field, Label, Segmented, Select, todayISO } from "./form";
 import { fontFor, T } from "./text";
@@ -81,6 +81,7 @@ function RepeatHint({ date, frequency }: { date: string; frequency: Frequency })
  * Returns the form body and the submit action so the screen can place the button.
  */
 export function useExpenseForm({
+  inlineError = true,
   groupId,
   currency,
   people,
@@ -98,6 +99,8 @@ export function useExpenseForm({
   initial?: ExpenseInitial;
   approval?: boolean;
   onDone: (go?: string) => void;
+  /** Show errors at the end of the form (off when the screen shows them by its button). */
+  inlineError?: boolean;
 }) {
   const t = useTheme();
   const act = useAct();
@@ -148,7 +151,10 @@ export function useExpenseForm({
     setBusy(true);
     const res = await act("saveExpense", { args: [groupId, expenseId ?? ""], input: { description, amount, category, date, splitType: mode, payers, splits: splitRows, repeat } });
     setBusy(false);
-    if (!res.ok) return setError(res.error);
+    if (!res.ok) {
+      tap(true);
+      return setError(res.error ?? "Couldn't save. Try again.");
+    }
     success();
     onDone(res.go);
   }
@@ -348,9 +354,9 @@ export function useExpenseForm({
           </View>
         )}
       </Card>
-      <FormError error={error} />
+      {inlineError && <FormError error={error} />}
     </View>
   );
 
-  return { body, submit, label, busy };
+  return { body, submit, label, busy, error };
 }
