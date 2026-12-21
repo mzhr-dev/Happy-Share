@@ -11,6 +11,7 @@ import { success } from "@/lib/haptics";
 import { phoneCurrency } from "@/lib/locale";
 import { canUseLock, lockEnabled, setLockEnabled } from "@/lib/lock";
 import { goTo } from "@/lib/nav";
+import { pushState, turnOffPush, turnOnPush, type PushState } from "@/lib/push";
 import { useSession } from "@/lib/session";
 import { useTheme, useThemeChoice, type ThemeChoice } from "@/lib/theme";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -42,6 +43,63 @@ function ControlRow({ icon, children }: { icon: IconName; children: React.ReactN
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 16, paddingVertical: 14 }}>
       <RowIcon name={icon} />
       <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
+    </View>
+  );
+}
+
+function PushSetting() {
+  const t = useTheme();
+  const { getToken } = useSession();
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    pushState().then(setState);
+  }, []);
+  if (state === "unavailable")
+    return (
+      <View>
+        <T size={15} weight="500">
+          Notifications
+        </T>
+        <T size={13} color={t.slate500} lh={1.35}>
+          New expenses, payments and approvals show under the bell on the home screen.
+        </T>
+      </View>
+    );
+  return (
+    <View>
+      <Toggle
+        value={state === "on"}
+        disabled={state === null || busy}
+        label="Alerts on this phone"
+        hint="New expenses, payments and approvals in your groups. They also show under the bell."
+        onChange={async (next) => {
+          setMsg("");
+          setError("");
+          setBusy(true);
+          if (next) {
+            const r = await turnOnPush(getToken);
+            if (r.error) setError(r.error);
+            else {
+              success();
+              setMsg("Alerts are on ✓");
+            }
+          } else {
+            await turnOffPush(getToken);
+            setMsg("Alerts are off");
+          }
+          setState(await pushState());
+          setBusy(false);
+        }}
+      />
+      {msg ? (
+        <T size={14} weight="500" color={t.credit800} style={{ marginTop: 8 }}>
+          {msg}
+        </T>
+      ) : null}
+      <FormError error={error} style={{ marginTop: 8 }} />
     </View>
   );
 }
@@ -102,7 +160,7 @@ function LockSetting() {
 export default function Account() {
   const t = useTheme();
   const act = useAct();
-  const { signOut } = useSession();
+  const { signOut, getToken } = useSession();
   const { choice, setChoice } = useThemeChoice();
   const me = useApi<MeResponse>("/api/v1/me?sync=1");
   const [sampleBusy, setSampleBusy] = useState(false);
@@ -159,12 +217,7 @@ export default function Account() {
                 />
               </ControlRow>
               <ControlRow icon="bell">
-                <T size={15} weight="500">
-                  Notifications
-                </T>
-                <T size={13} color={t.slate500} lh={1.35}>
-                  New expenses, payments and approvals show under the bell on the home screen. Alerts on this phone come in a later version.
-                </T>
+                <PushSetting />
               </ControlRow>
               <ControlRow icon="finger">
                 <LockSetting />
@@ -215,6 +268,7 @@ export default function Account() {
             onPress={async () => {
               setLeaving(true);
               await setLockEnabled(false);
+              await turnOffPush(getToken, false);
               await signOut();
               router.replace("/");
             }}

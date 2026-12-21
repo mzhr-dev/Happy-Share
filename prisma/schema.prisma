@@ -27,6 +27,7 @@ model User {
   loanPeople   LoanPerson[]
   notifications     Notification[]
   pushSubscriptions PushSubscription[]
+  deviceTokens      DeviceToken[]
 }
 
 model Group {
@@ -272,6 +273,19 @@ model PushSubscription {
   p256dh    String
   auth      String
   createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// A phone running the Paynest app, reached through Firebase Cloud Messaging.
+model DeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  platform  String // android | ios
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([userId])
 }

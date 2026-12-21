@@ -8,6 +8,7 @@ import { ProfilePhoto } from "./photo";
 import { HAIR, T } from "./ui";
 import { tap } from "@/lib/haptics";
 import { setLockEnabled } from "@/lib/lock";
+import { turnOffPush } from "@/lib/push";
 import { useSession } from "@/lib/session";
 import { useTheme, useThemeChoice, type ThemeChoice } from "@/lib/theme";
 
@@ -66,7 +67,7 @@ export function MenuDrawer({ open, onClose, name, email, unread }: { open: boole
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { signOut } = useSession();
+  const { signOut, getToken } = useSession();
   const { choice, setChoice } = useThemeChoice();
   const panel = Math.min(340, Math.round(width * 0.86));
   const [shown, setShown] = useState(open);
@@ -181,6 +182,7 @@ export function MenuDrawer({ open, onClose, name, email, unread }: { open: boole
           onPress={async () => {
             onClose();
             await setLockEnabled(false);
+            await turnOffPush(getToken, false);
             await signOut();
             router.replace("/");
           }}

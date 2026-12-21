@@ -13,7 +13,7 @@ let generation = 0; // bumped after every change, so screens reload when shown a
 
 const NO_CONNECTION = "No connection. Pull down to try again.";
 
-async function request(path: string, token: string | null, init?: RequestInit) {
+export async function request(path: string, token: string | null, init?: RequestInit) {
   const res = await fetch(API_URL + path, {
     ...init,
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init?.body ? { "Content-Type": "application/json" } : {}) },

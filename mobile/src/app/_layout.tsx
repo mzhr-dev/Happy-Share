@@ -12,6 +12,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Intro } from "@/components/intro";
 import { ConfirmProvider } from "@/components/sheet";
 import { AppLock } from "@/lib/lock";
+import { PushKeeper } from "@/lib/push";
 import { SessionProvider } from "@/lib/session";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 
@@ -31,6 +32,7 @@ function Shell() {
           <Stack.Screen name="home" options={{ animation: "fade" }} />
         </Stack>
         <AppLock />
+        <PushKeeper />
       </ConfirmProvider>
       <Intro />
     </>

@@ -2,6 +2,7 @@ import "server-only";
 import { createECDH, createHash } from "crypto";
 import { after } from "next/server";
 import webpush from "web-push";
+import { fcmReady, sendToPhone } from "./fcm";
 import { db } from "./db";
 
 export type NotifyKind = "expense" | "payment" | "request" | "decision" | "role" | "member";
@@ -82,16 +83,25 @@ export async function notifyGroup(groupId: string, actorUserId: string, notice: 
 }
 
 async function sendPush(items: { userId: string; title: string; body: string; url: string; tag: string }[]) {
-  if (!vapid()) return;
-  const subs = await db.pushSubscription.findMany({ where: { userId: { in: items.map((i) => i.userId) } } });
-  await Promise.all(
-    subs.map(async (s) => {
+  const userIds = items.map((i) => i.userId);
+  const [subs, phones] = await Promise.all([
+    vapid() ? db.pushSubscription.findMany({ where: { userId: { in: userIds } } }) : Promise.resolve([]),
+    fcmReady() ? db.deviceToken.findMany({ where: { userId: { in: userIds } } }) : Promise.resolve([]),
+  ]);
+  if (!subs.length && !phones.length) return;
+  const unread = new Map<string, number>();
+  const unreadFor = async (userId: string) => {
+    if (!unread.has(userId)) unread.set(userId, await db.notification.count({ where: { userId, readAt: null } }));
+    return unread.get(userId)!;
+  };
+  await Promise.all([
+    // Browsers and the installed website (web push).
+    ...subs.map(async (s) => {
       const item = items.find((i) => i.userId === s.userId)!;
-      const unread = await db.notification.count({ where: { userId: s.userId, readAt: null } });
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          JSON.stringify({ title: item.title, body: item.body, url: item.url, tag: item.tag, badge: unread }),
+          JSON.stringify({ title: item.title, body: item.body, url: item.url, tag: item.tag, badge: await unreadFor(s.userId) }),
           { TTL: 60 * 60 * 24 },
         );
       } catch (e) {
@@ -101,5 +111,11 @@ async function sendPush(items: { userId: string; title: string; body: string; ur
         else console.error("push failed", code ?? (e as Error).message);
       }
     }),
-  );
+    // The Paynest phone app (Firebase).
+    ...phones.map(async (p) => {
+      const item = items.find((i) => i.userId === p.userId)!;
+      const result = await sendToPhone(p.token, { ...item, badge: await unreadFor(p.userId) });
+      if (result === "gone") await db.deviceToken.delete({ where: { id: p.id } }).catch(() => {});
+    }),
+  ]);
 }
