@@ -292,7 +292,6 @@ export default function ChatScreen() {
         onEndReachedThreshold={0.3}
         onScrollToIndexFailed={() => {}}
         contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 12, flexGrow: 1, width: "100%", maxWidth: 672, alignSelf: "center" }}
-        ListEmptyComponent={<EmptyChat />}
         ListFooterComponent={
           <>{messages.length ? (
             loadingOlder ? (
@@ -345,6 +344,12 @@ export default function ChatScreen() {
         }
       />
 
+      {/* Shown over the list, not inside it: the list is drawn flipped, which would turn this text backwards. */}
+      {messages.length === 0 && (
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, justifyContent: "center" }}>
+          <EmptyChat />
+        </View>
+      )}
       {/* The message box. */}
       <View style={{ borderTopWidth: HAIR, borderTopColor: t.rule, backgroundColor: t.sheet }}>
         <View style={{ width: "100%", maxWidth: 672, alignSelf: "center", paddingHorizontal: 12, paddingTop: 10, paddingBottom: 10 }}>
@@ -500,9 +505,8 @@ export default function ChatScreen() {
 
 function EmptyChat() {
   const t = useTheme();
-  // The list is upside down, so its empty message is turned back the right way.
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32, transform: [{ scaleY: -1 }] }}>
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32 }}>
       <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: t.credit50, alignItems: "center", justifyContent: "center" }}>
         <Icon name="chat" size={26} color={t.credit700} />
       </View>
