@@ -32,7 +32,8 @@ export function Hint({ children, style }: { children: React.ReactNode; style?: V
   );
 }
 
-/** .field: rounded-xl, slate-300 border, green border and soft ring when focused. */
+/** .field: rounded-xl, slate-300 border, green border when focused.
+ *  No glow on focus: on Android adding a shadow rebuilds the box, which drops the focus and shuts the keyboard. */
 export function Field({ prefix, big, style, ref, ...rest }: TextInputProps & { prefix?: string; big?: boolean; ref?: React.Ref<TextInputInstance> }) {
   const t = useTheme();
   const [focus, setFocus] = useState(false);
@@ -77,7 +78,6 @@ export function Field({ prefix, big, style, ref, ...rest }: TextInputProps & { p
         borderColor: focus ? t.credit700 : t.slate300,
         backgroundColor: t.sheet,
         paddingLeft: prefix ? 16 : 0,
-        ...(focus ? { shadowColor: t.credit600, shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } } : null),
       }}
     >
       {prefix ? (
