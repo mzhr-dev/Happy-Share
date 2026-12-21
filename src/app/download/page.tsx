@@ -9,20 +9,20 @@ export default function DownloadPage() {
       <div className="not-prose flex items-center gap-4">
         <AppMark size={64} />
         <p className="text-[15px] leading-snug text-slate-600">
-          Same account, same groups. The app opens from your home screen, full screen, and can lock with your fingerprint.
+          Same account, same groups. A real Android app: sign in with Google in one tap, share receipts as pictures, and lock it with your fingerprint.
         </p>
       </div>
 
       <h2 id="android">Android</h2>
       <div className="not-prose space-y-3">
         <DownloadButton />
-        <p className="text-sm text-slate-500">Version 1.3 · about 0.5 MB</p>
+        <p className="text-sm text-slate-500">Version 2.0.1 · about 38 MB</p>
       </div>
       <ol>
         <li>Tap <strong>Download for Android</strong>. Chrome may say the file could be harmful: that&apos;s its standard note for any app that doesn&apos;t come from Google Play. Tap <strong>Download anyway</strong>.</li>
         <li>Open the downloaded <strong>Paynest.apk</strong> (from the notification, or your Downloads).</li>
         <li>If your phone asks, allow Chrome to <strong>install unknown apps</strong>, then go back.</li>
-        <li>Tap <strong>Install</strong>, then open Paynest and log in.</li>
+        <li>Tap <strong>Install</strong> (or <strong>Update</strong>, if you already have Paynest), then open it and sign in.</li>
       </ol>
       <p className="text-sm text-slate-500">Paynest isn&apos;t on Google Play yet. When it is, you&apos;ll be able to get updates from there.</p>
 
