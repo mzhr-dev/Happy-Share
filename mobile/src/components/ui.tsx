@@ -247,9 +247,9 @@ export function Screen({
 }
 
 /** A full page: background + header + body. */
-export function Page({ children }: { children: React.ReactNode }) {
+export function Page({ children, bg }: { children: React.ReactNode; bg?: string }) {
   const t = useTheme();
-  return <View style={{ flex: 1, backgroundColor: t.paper }}>{children}</View>;
+  return <View style={{ flex: 1, backgroundColor: bg ?? t.paper }}>{children}</View>;
 }
 
 type BtnKind = "primary" | "secondary" | "danger" | "dangerSolid" | "ghost";

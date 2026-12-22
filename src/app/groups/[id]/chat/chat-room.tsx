@@ -233,7 +233,7 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
     if (day !== lastDay) {
       rows.push(
         <div key={`d-${m.id}`} className="sticky top-2 z-[1] my-3 flex justify-center">
-          <span className="rounded-full border border-rule bg-sheet/90 px-3 py-1 text-xs font-semibold text-slate-500 backdrop-blur">{day}</span>
+          <span className="rounded-full bg-chat-bg/85 px-3 py-1 text-xs font-medium text-slate-400 backdrop-blur">{day}</span>
         </div>,
       );
       lastDay = day;
@@ -306,7 +306,7 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
       </div>
 
       {/* The message box. */}
-      <div className="border-t border-rule bg-sheet pb-[env(safe-area-inset-bottom)]">
+      <div className="border-t border-rule bg-chat-bg pb-[env(safe-area-inset-bottom)]">
         <div className="relative mx-auto max-w-2xl px-3 py-2.5 sm:px-6">
           {tagQuery && tagOptions.length > 0 && (
             <div role="listbox" aria-label="Tag someone" className="pop-in absolute bottom-full left-3 right-3 mb-2 max-h-72 overflow-y-auto rounded-2xl border border-rule bg-sheet p-1.5 shadow-[0_12px_32px_rgb(15_36_18/0.16)] sm:left-6 sm:right-auto sm:w-80">
@@ -357,7 +357,7 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
               type="button"
               aria-label="Quote an expense or payment"
               onClick={() => setPicker(true)}
-              className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-300 text-slate-600 transition hover:border-credit-700 hover:text-credit-800 active:scale-90"
+              className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-bubble hover:text-ink active:scale-90"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             </button>
@@ -390,16 +390,17 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
                   send();
                 }
               }}
-              className="field max-h-36 min-h-11 flex-1 resize-none rounded-3xl py-2.5 leading-snug"
+              className="max-h-36 min-h-11 flex-1 resize-none rounded-3xl border border-transparent bg-bubble px-4 py-2.5 text-[16px] leading-snug text-ink outline-none transition placeholder:text-slate-400 focus:border-slate-300"
+              style={{ outline: "none" }}
             />
             <button
               type="button"
               aria-label="Send"
               onClick={send}
               disabled={!canSend}
-              className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-credit-700 text-on-accent transition hover:bg-credit-800 active:scale-90 disabled:opacity-40"
+              className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-mine text-mine-ink transition hover:brightness-110 active:scale-90 disabled:bg-bubble disabled:text-slate-400 disabled:active:scale-100"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
             </button>
           </div>
           {text.length > MESSAGE_MAX - 200 && <p className={`mt-1 text-right text-xs ${text.length > MESSAGE_MAX ? "text-debit-700" : "text-slate-500"}`}>{text.length} / {MESSAGE_MAX}</p>}
@@ -437,7 +438,7 @@ function EmptyChat() {
 
 function Attachment({ children, onClear, label }: { children: React.ReactNode; onClear: () => void; label: string }) {
   return (
-    <div className="pop-in flex items-center gap-3 rounded-2xl border-l-[3px] border-credit-600 bg-slate-100 py-2 pl-3 pr-2">
+    <div className="pop-in flex items-center gap-3 rounded-2xl border-l-2 border-credit-600 bg-bubble py-2 pl-3 pr-2">
       <div className="min-w-0 flex-1">{children}</div>
       <button type="button" aria-label={label} onClick={onClear} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-ink">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -479,49 +480,41 @@ function QuoteLine({ q, currency }: { q: Quotable; currency: string }) {
   );
 }
 
-/** A quoted expense inside a message: a small torn-off receipt. */
+/** A quoted expense or payment inside a message: a small card that opens it. */
 function QuoteCard({ q, groupId, currency, mine }: { q: ChatQuote; groupId: string; currency: string; mine: boolean }) {
   if (q.deleted)
     return (
-      <div className={`mb-1.5 rounded-xl border border-dashed px-3 py-2 text-[13px] italic ${mine ? "border-white/40 text-white/80" : "border-slate-300 text-slate-500"}`}>
+      <div className={`mb-1.5 rounded-2xl px-3 py-2 text-[13px] italic ${mine ? "bg-white/10 text-mine-ink/75" : "bg-bubble-card text-slate-500"}`}>
         This {q.kind} was deleted
       </div>
     );
-  const inner =
-    q.kind === "expense" ? (
-      <>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">{categoryOf(q.category).icon} {categoryOf(q.category).label}</p>
-            <p className="mt-0.5 truncate text-[15px] font-semibold text-ink">{q.description}</p>
-          </div>
-          <span className="amount shrink-0 text-[17px] font-semibold text-ink">{formatMoney(q.amount, currency)}</span>
-        </div>
-        <p className="mt-1.5 border-t border-dashed border-slate-300 pt-1.5 font-mono text-[11px] text-slate-500">
-          {q.paidBy} · {shortDate(q.date)}
+  const title = mine ? "text-mine-ink" : "text-ink";
+  const sub = mine ? "text-mine-ink/70" : "text-slate-500";
+  const badge = `flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${mine ? "bg-white/15" : "bg-bubble"}`;
+  const inner = (
+    <div className="flex items-center gap-3">
+      {q.kind === "expense" ? (
+        <span className={`${badge} text-lg`} aria-hidden="true">
+          {categoryOf(q.category).icon}
+        </span>
+      ) : (
+        <span className={`${badge} ${mine ? "text-mine-ink" : "text-sky-700"}`} aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h13l-3-3M21 17H8l3 3" /></svg>
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className={`truncate text-[15px] font-semibold ${title}`}>{q.kind === "expense" ? q.description : `${q.from} paid ${q.to}`}</p>
+        <p className={`truncate text-xs ${sub}`}>
+          {q.kind === "expense" ? q.paidBy : "Payment"} · {shortDate(q.date)}
+          {q.kind === "payment" && q.note ? ` · ${q.note}` : ""}
         </p>
-      </>
-    ) : (
-      <>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">↔ Payment</p>
-            <p className="mt-0.5 truncate text-[15px] font-semibold text-ink">{q.from} paid {q.to}</p>
-          </div>
-          <span className="amount shrink-0 text-[17px] font-semibold text-ink">{formatMoney(q.amount, currency)}</span>
-        </div>
-        <p className="mt-1.5 border-t border-dashed border-slate-300 pt-1.5 font-mono text-[11px] text-slate-500">
-          {shortDate(q.date)}{q.note ? ` · ${q.note}` : ""}
-        </p>
-      </>
-    );
-  const cls = "theme-light mb-1.5 block rounded-xl bg-[#fdfefc] px-3 py-2.5 shadow-[0_1px_2px_rgb(15_36_18/0.12)] transition hover:shadow-[0_3px_10px_rgb(15_36_18/0.16)]";
-  return q.kind === "expense" ? (
-    <Link href={`/groups/${groupId}/expenses/${q.id}`} className={cls} onClick={(e) => e.stopPropagation()}>
-      {inner}
-    </Link>
-  ) : (
-    <Link href={`/groups/${groupId}?tab=balances`} className={cls} onClick={(e) => e.stopPropagation()}>
+      </div>
+      <span className={`num shrink-0 text-[15px] font-semibold ${title}`}>{formatMoney(q.amount, currency)}</span>
+    </div>
+  );
+  const cls = `mb-1.5 block w-72 max-w-full rounded-2xl p-2.5 transition active:scale-[0.99] ${mine ? "bg-white/12 hover:bg-white/18" : "bg-bubble-card hover:opacity-90"}`;
+  return (
+    <Link href={q.kind === "expense" ? `/groups/${groupId}/expenses/${q.id}` : `/groups/${groupId}?tab=balances`} className={cls} onClick={(e) => e.stopPropagation()}>
       {inner}
     </Link>
   );
@@ -564,13 +557,7 @@ function Bubble({
   onDelete: () => void;
   onJump: (id: string) => void;
 }) {
-  const tone = m.deleted
-    ? "border border-dashed border-slate-300 bg-transparent text-slate-500"
-    : mine
-      ? "bg-credit-700 text-on-accent"
-      : m.mentionsMe
-        ? "border border-amber-200 bg-amber-50 text-ink dark:border-amber-700/50 dark:bg-amber-950/40"
-        : "border border-rule bg-sheet text-ink";
+  const tone = m.deleted ? "border border-rule bg-transparent text-slate-400" : mine ? "bg-mine text-mine-ink" : "bg-bubble text-ink";
   const corner = mine ? (first ? "rounded-tr-md" : "") + (last ? "" : " rounded-br-md") : (first ? "rounded-tl-md" : "") + (last ? "" : " rounded-bl-md");
   return (
     <div id={`m-${m.id}`} className={`group/msg flex items-end gap-2 ${mine ? "justify-end" : ""} ${first ? "mt-3" : "mt-0.5"}`}>
@@ -596,10 +583,10 @@ function Bubble({
                       e.stopPropagation();
                       onJump(m.replyTo!.id);
                     }}
-                    className={`mb-1.5 block w-full rounded-lg border-l-[3px] px-2.5 py-1 text-left ${mine ? "border-white/70 bg-white/15" : "border-credit-600 bg-slate-100"}`}
+                    className={`mb-1.5 block w-full rounded-xl border-l-2 px-2.5 py-1 text-left ${mine ? "border-white/60 bg-white/12" : "border-credit-600 bg-bubble-card"}`}
                   >
-                    <span className={`block text-xs font-semibold ${mine ? "text-white" : "text-credit-700"}`}>{nameOf(m.replyTo.memberId) ?? "Someone"}</span>
-                    <span className={`block truncate text-[13px] ${mine ? "text-white/85" : "text-slate-600"}`}>{m.replyTo.deleted ? "Message deleted" : messageText(m.replyTo.body, realName) || "Shared an item"}</span>
+                    <span className={`block text-xs font-semibold ${mine ? "text-mine-ink" : "text-credit-700"}`}>{nameOf(m.replyTo.memberId) ?? "Someone"}</span>
+                    <span className={`block truncate text-[13px] ${mine ? "text-mine-ink/80" : "text-slate-500"}`}>{m.replyTo.deleted ? "Message deleted" : messageText(m.replyTo.body, realName) || "Shared an item"}</span>
                   </button>
                 )}
                 {m.quote && <QuoteCard q={m.quote} groupId={groupId} currency={currency} mine={mine} />}
@@ -611,8 +598,8 @@ function Bubble({
                       ) : (
                         <span
                           key={i}
-                          className={`rounded-md px-1 font-semibold ${
-                            mine ? "bg-white/20 text-white" : p.id === meId || p.id === EVERYONE ? "bg-amber-200/70 text-amber-900" : "bg-credit-50 text-credit-800"
+                          className={`font-semibold ${
+                            mine ? "rounded-md bg-white/15 px-1" : p.id === meId || p.id === EVERYONE ? "rounded-md bg-tag-me px-1 text-tag-me-ink" : "text-credit-700"
                           }`}
                         >
                           @{p.id === EVERYONE ? "everyone" : (realName(p.id) ?? "someone")}
@@ -623,7 +610,7 @@ function Bubble({
                 )}
               </>
             )}
-            {last && <span className={`mt-0.5 block text-right text-[11px] ${mine && !m.deleted ? "text-white/75" : "text-slate-400"}`}>{chatTime(m.createdAt)}</span>}
+            {last && <span className={`mt-0.5 block text-right text-[11px] ${mine && !m.deleted ? "text-mine-ink/70" : "text-slate-400"}`}>{chatTime(m.createdAt)}</span>}
           </div>
           {/* Computers: a reply button shows on hover. */}
           {!m.deleted && (
@@ -631,7 +618,7 @@ function Bubble({
               type="button"
               aria-label="Reply"
               onClick={onReply}
-              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-ink group-hover/msg:opacity-100 sm:flex"
+              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 opacity-0 transition hover:bg-bubble hover:text-ink group-hover/msg:opacity-100 sm:flex"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 6 6v4" /></svg>
             </button>

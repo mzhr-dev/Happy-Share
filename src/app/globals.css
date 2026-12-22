@@ -44,6 +44,15 @@
   --color-slate-700: #3a4439;
   --color-slate-800: #252f25;
   --color-slate-900: #142014;
+
+  /* Chat: one calm green for your own messages, a soft grey for everyone else's. */
+  --color-chat-bg: #ffffff;
+  --color-bubble: #eff3ee;
+  --color-bubble-card: #ffffff;
+  --color-mine: #108a00;
+  --color-mine-ink: #ffffff;
+  --color-tag-me: rgb(245 158 11 / 0.2);
+  --color-tag-me-ink: #92400e;
 }
 
 /* Dark mode: follows the phone unless the person picks Light or Dark
@@ -82,6 +91,14 @@
   --color-slate-700: #c2ccc2;
   --color-slate-800: #dce3db;
   --color-slate-900: #eef2ed;
+
+  --color-chat-bg: #0e1511;
+  --color-bubble: #1a241e;
+  --color-bubble-card: #243029;
+  --color-mine: #1e6a2c;
+  --color-mine-ink: #f1f8ef;
+  --color-tag-me: rgb(251 191 36 / 0.16);
+  --color-tag-me-ink: #fcd34d;
 }
 
 /* The receipt (and the picture made from it) is always white paper. */

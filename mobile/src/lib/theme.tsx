@@ -61,6 +61,14 @@ const light = {
   teal100: "#ccfbf1",
   teal800: "#115e59",
   shadow: "#0f2412",
+  // Chat: one calm green for your own messages, a soft grey for everyone else's.
+  chatBg: "#ffffff",
+  bubble: "#eff3ee",
+  bubbleCard: "#ffffff",
+  mine: "#108a00",
+  mineInk: "#ffffff",
+  tagMe: "rgba(245,158,11,0.2)",
+  tagMeInk: "#92400e",
 };
 export type Palette = typeof light;
 
@@ -99,6 +107,13 @@ const dark: Palette = {
   slate800: "#dce3db",
   slate900: "#eef2ed",
   shadow: "#000000",
+  chatBg: "#0e1511",
+  bubble: "#1a241e",
+  bubbleCard: "#243029",
+  mine: "#1e6a2c",
+  mineInk: "#f1f8ef",
+  tagMe: "rgba(251,191,36,0.16)",
+  tagMeInk: "#fcd34d",
 };
 
 /** The receipt and the letter are always white paper, even in dark mode. */

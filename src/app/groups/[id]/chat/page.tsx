@@ -22,7 +22,7 @@ export default async function ChatPage({ params, searchParams }: { params: Promi
   const people = page.members.filter((m) => m.active).length;
 
   return (
-    <div className="flex h-dvh flex-col bg-paper">
+    <div className="flex h-dvh flex-col bg-chat-bg">
       <PageHeader title={page.groupName} back={`/groups/${id}`} subtitle={`Chat · ${people} ${people === 1 ? "person" : "people"}`} />
       <ChatRoom initial={page} startQuote={start} now={now} />
     </div>

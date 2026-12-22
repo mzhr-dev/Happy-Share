@@ -279,7 +279,7 @@ export default function ChatScreen() {
   const canSend = (!!text.trim() || !!quote) && !sending && text.length <= MESSAGE_MAX;
 
   return (
-    <Page>
+    <Page bg={t.chatBg}>
       <PageHeader title={page.groupName} subtitle={`Chat · ${people} ${people === 1 ? "person" : "people"}`} fallback={`/groups/${id}`} />
       <FlatList
         ref={list}
@@ -306,8 +306,8 @@ export default function ChatScreen() {
         renderItem={({ item }) =>
           item.kind === "day" ? (
             <View style={{ alignItems: "center", marginVertical: 12 }}>
-              <View style={{ borderRadius: 999, borderWidth: HAIR, borderColor: t.rule, backgroundColor: t.sheet, paddingHorizontal: 12, paddingVertical: 4 }}>
-                <T size={12} weight="600" color={t.slate500} ls={0}>
+              <View style={{ paddingHorizontal: 12, paddingVertical: 4 }}>
+                <T size={12} weight="500" color={t.slate400} ls={0}>
                   {item.label}
                 </T>
               </View>
@@ -351,7 +351,7 @@ export default function ChatScreen() {
         </View>
       )}
       {/* The message box. */}
-      <View style={{ borderTopWidth: HAIR, borderTopColor: t.rule, backgroundColor: t.sheet }}>
+      <View style={{ borderTopWidth: HAIR, borderTopColor: t.rule, backgroundColor: t.chatBg }}>
         <View style={{ width: "100%", maxWidth: 672, alignSelf: "center", paddingHorizontal: 12, paddingTop: 10, paddingBottom: 10 }}>
           {tagOptions.length > 0 && (
             <View style={{ marginBottom: 8, borderRadius: 18, borderWidth: HAIR, borderColor: t.rule, backgroundColor: t.sheet, padding: 4, elevation: 6, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}>
@@ -407,9 +407,9 @@ export default function ChatScreen() {
                 tap();
                 setPicker(true);
               }}
-              style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: t.slate300, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? t.slate100 : "transparent", transform: [{ scale: pressed ? 0.9 : 1 }] })}
+              style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? t.bubble : "transparent", transform: [{ scale: pressed ? 0.9 : 1 }] })}
             >
-              <Icon name="plus" size={20} color={t.slate600} />
+              <Icon name="plus" size={22} color={t.slate500} />
             </Pressable>
             <TextInput
               ref={input}
@@ -440,9 +440,7 @@ export default function ChatScreen() {
                 minHeight: 42,
                 maxHeight: 132,
                 borderRadius: 21,
-                borderWidth: 1,
-                borderColor: t.slate300,
-                backgroundColor: t.sheet,
+                backgroundColor: t.bubble,
                 paddingHorizontal: 16,
                 paddingTop: 10,
                 paddingBottom: 10,
@@ -458,9 +456,9 @@ export default function ChatScreen() {
               accessibilityLabel="Send"
               disabled={!canSend}
               onPress={send}
-              style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? t.credit800 : t.credit700, opacity: canSend ? 1 : 0.4, transform: [{ scale: pressed ? 0.9 : 1 }] })}
+              style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: canSend ? t.mine : t.bubble, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed && canSend ? 0.9 : 1 }] })}
             >
-              {sending ? <ActivityIndicator size="small" color={t.onAccent} /> : <Icon name="send" size={20} color={t.onAccent} stroke={2.4} />}
+              {sending ? <ActivityIndicator size="small" color={t.mineInk} /> : <Icon name="arrowUp" size={20} color={canSend ? t.mineInk : t.slate400} stroke={2.4} />}
             </Pressable>
           </View>
           {text.length > MESSAGE_MAX - 200 && (
@@ -523,7 +521,7 @@ function EmptyChat() {
 function Attachment({ children, onClear, label }: { children: React.ReactNode; onClear: () => void; label: string }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8, borderRadius: 16, borderLeftWidth: 3, borderLeftColor: t.credit600, backgroundColor: t.slate100, paddingLeft: 12, paddingRight: 6, paddingVertical: 8 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8, borderRadius: 16, borderLeftWidth: 2, borderLeftColor: t.credit600, backgroundColor: t.bubble, paddingLeft: 12, paddingRight: 6, paddingVertical: 8 }}>
       <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
       <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={6} onPress={onClear} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? t.slate200 : "transparent" })}>
         <Icon name="close" size={16} color={t.slate500} stroke={2.2} />
@@ -566,44 +564,38 @@ function QuoteLine({ q, currency }: { q: Quotable; currency: string }) {
   );
 }
 
-/** A quoted expense inside a message: a small white receipt. */
+/** A quoted expense or payment inside a message: a small card that opens it. */
 function QuoteCard({ q, groupId, currency, mine }: { q: ChatQuote; groupId: string; currency: string; mine: boolean }) {
   const t = useTheme();
   if (q.deleted)
     return (
-      <View style={{ marginBottom: 6, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: mine ? "rgba(255,255,255,0.45)" : t.slate300, paddingHorizontal: 12, paddingVertical: 8 }}>
-        <T size={13} color={mine ? "rgba(255,255,255,0.85)" : t.slate500} style={{ fontStyle: "italic" }}>
+      <View style={{ marginBottom: 6, borderRadius: 16, backgroundColor: mine ? "rgba(255,255,255,0.1)" : t.bubbleCard, paddingHorizontal: 12, paddingVertical: 8 }}>
+        <T size={13} color={mine ? t.mineInk : t.slate500} style={{ fontStyle: "italic", opacity: mine ? 0.75 : 1 }}>
           This {q.kind} was deleted
         </T>
       </View>
     );
-  const ink = "#0f2412";
-  const soft = "#677364";
-  const cat = q.kind === "expense" ? categoryOf(q.category) : null;
+  const ink = mine ? t.mineInk : t.ink;
   return (
     <Pressable
       accessibilityRole="link"
       onPress={() => router.push((q.kind === "expense" ? `/groups/${groupId}/expenses/${q.id}` : `/groups/${groupId}`) as never)}
-      style={({ pressed }) => ({ width: 252, maxWidth: "100%", marginBottom: 6, borderRadius: 12, backgroundColor: "#fdfefc", paddingHorizontal: 12, paddingVertical: 10, opacity: pressed ? 0.85 : 1, elevation: 1, shadowColor: "#0f2412", shadowOpacity: 0.12, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } })}
+      style={({ pressed }) => ({ width: 272, maxWidth: "100%", marginBottom: 6, borderRadius: 16, backgroundColor: mine ? "rgba(255,255,255,0.12)" : t.bubbleCard, padding: 10, flexDirection: "row", alignItems: "center", gap: 12, opacity: pressed ? 0.8 : 1 })}
     >
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={10} mono color={soft} ls={0.12} numberOfLines={1}>
-            {cat ? `${cat.icon} ${cat.label.toUpperCase()}` : "↔ PAYMENT"}
-          </T>
-          <T size={15} weight="600" color={ink} numberOfLines={1} style={{ marginTop: 2 }}>
-            {q.kind === "expense" ? q.description : `${q.from} paid ${q.to}`}
-          </T>
-        </View>
-        <T size={17} weight="600" color={ink} num>
-          {formatMoney(q.amount, currency)}
+      <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: mine ? "rgba(255,255,255,0.15)" : t.bubble, alignItems: "center", justifyContent: "center" }}>
+        {q.kind === "expense" ? <T size={18}>{categoryOf(q.category).icon}</T> : <Icon name="repeat" size={16} color={mine ? t.mineInk : t.sky700} />}
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T size={15} weight="600" color={ink} numberOfLines={1}>
+          {q.kind === "expense" ? q.description : `${q.from} paid ${q.to}`}
+        </T>
+        <T size={12} color={mine ? t.mineInk : t.slate500} numberOfLines={1} style={mine ? { opacity: 0.7 } : undefined}>
+          {q.kind === "expense" ? `${q.paidBy} · ${shortDate(q.date)}` : `Payment · ${shortDate(q.date)}${q.note ? ` · ${q.note}` : ""}`}
         </T>
       </View>
-      <View style={{ marginTop: 6, borderTopWidth: 1, borderStyle: "dashed", borderTopColor: "#cdd6c9", paddingTop: 6 }}>
-        <T size={11} mono color={soft} numberOfLines={1}>
-          {q.kind === "expense" ? `${q.paidBy} · ${shortDate(q.date)}` : `${shortDate(q.date)}${q.note ? ` · ${q.note}` : ""}`}
-        </T>
-      </View>
+      <T size={15} weight="600" color={ink} num>
+        {formatMoney(q.amount, currency)}
+      </T>
     </Pressable>
   );
 }
@@ -641,10 +633,9 @@ function Bubble({
 }) {
   const t = useTheme();
   const swipe = useRef<SwipeableMethods>(null);
-  const tagged = !mine && m.mentionsMe && !m.deleted;
-  const bg = m.deleted ? "transparent" : mine ? t.credit700 : tagged ? (t.dark ? "rgba(120,53,15,0.35)" : t.amber50) : t.sheet;
-  const border = m.deleted ? t.slate300 : mine ? t.credit700 : tagged ? (t.dark ? "rgba(180,83,9,0.5)" : t.amber200) : t.rule;
-  const fg = m.deleted ? t.slate500 : mine ? t.onAccent : t.ink;
+  const bg = m.deleted ? "transparent" : mine ? t.mine : t.bubble;
+  const border = m.deleted ? t.rule : bg;
+  const fg = m.deleted ? t.slate400 : mine ? t.mineInk : t.ink;
   const R = 20;
   const small = 6;
   const corners = mine
@@ -656,7 +647,7 @@ function Bubble({
       onLongPress={m.deleted ? undefined : () => (tap(true), onActions())}
       onPress={m.deleted || !web ? undefined : onActions}
       delayLongPress={300}
-      style={{ borderRadius: R, ...corners, backgroundColor: bg, borderWidth: 1, borderColor: border, borderStyle: m.deleted ? "dashed" : "solid", paddingHorizontal: 14, paddingVertical: 8, ...(flash ? { borderColor: t.amber200, borderWidth: 3 } : null) }}
+      style={{ borderRadius: R, ...corners, backgroundColor: bg, borderWidth: 1, borderColor: flash ? t.amber200 : border, paddingHorizontal: 14, paddingVertical: 8 }}
     >
       {m.deleted ? (
         <T size={15} color={fg} style={{ fontStyle: "italic" }}>
@@ -665,11 +656,11 @@ function Bubble({
       ) : (
         <>
           {m.replyTo && (
-            <Pressable onPress={() => onJump(m.replyTo!.id)} style={{ marginBottom: 6, borderRadius: 8, borderLeftWidth: 3, borderLeftColor: mine ? "rgba(255,255,255,0.75)" : t.credit600, backgroundColor: mine ? "rgba(255,255,255,0.16)" : t.slate100, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <T size={12} weight="600" color={mine ? t.onAccent : t.credit700} numberOfLines={1}>
+            <Pressable onPress={() => onJump(m.replyTo!.id)} style={{ marginBottom: 6, borderRadius: 12, borderLeftWidth: 2, borderLeftColor: mine ? "rgba(255,255,255,0.6)" : t.credit600, backgroundColor: mine ? "rgba(255,255,255,0.12)" : t.bubbleCard, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <T size={12} weight="600" color={mine ? t.mineInk : t.credit700} numberOfLines={1}>
                 {nameOf(m.replyTo.memberId) ?? "Someone"}
               </T>
-              <T size={13} color={mine ? t.onAccent : t.slate600} numberOfLines={1} style={mine ? { opacity: 0.85 } : undefined}>
+              <T size={13} color={mine ? t.mineInk : t.slate500} numberOfLines={1} style={mine ? { opacity: 0.8 } : undefined}>
                 {m.replyTo.deleted ? "Message deleted" : messageText(m.replyTo.body, realName) || "Shared an item"}
               </T>
             </Pressable>
@@ -685,10 +676,10 @@ function Bubble({
                     key={i}
                     size={15}
                     weight="600"
-                    color={mine ? t.onAccent : p.id === meId || p.id === EVERYONE ? t.amber900 : t.credit800}
-                    style={{ backgroundColor: mine ? "rgba(255,255,255,0.22)" : p.id === meId || p.id === EVERYONE ? "rgba(253,230,138,0.75)" : t.credit50 }}
+                    color={mine ? t.mineInk : p.id === meId || p.id === EVERYONE ? t.tagMeInk : t.credit700}
+                    style={mine ? { backgroundColor: "rgba(255,255,255,0.15)" } : p.id === meId || p.id === EVERYONE ? { backgroundColor: t.tagMe } : undefined}
                   >
-                    {` @${p.id === EVERYONE ? "everyone" : (realName(p.id) ?? "someone")} `}
+                    {mine || p.id === meId || p.id === EVERYONE ? ` @${p.id === EVERYONE ? "everyone" : (realName(p.id) ?? "someone")} ` : `@${realName(p.id) ?? "someone"}`}
                   </T>
                 ),
               )}
@@ -697,7 +688,7 @@ function Bubble({
         </>
       )}
       {last && (
-        <T size={11} color={mine && !m.deleted ? t.onAccent : t.slate400} style={{ marginTop: 2, textAlign: "right", opacity: mine && !m.deleted ? 0.75 : 1 }}>
+        <T size={11} color={mine && !m.deleted ? t.mineInk : t.slate400} style={{ marginTop: 2, textAlign: "right", opacity: mine && !m.deleted ? 0.7 : 1 }}>
           {chatTime(m.createdAt)}
         </T>
       )}
