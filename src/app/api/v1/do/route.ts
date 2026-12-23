@@ -19,6 +19,7 @@ import {
 } from "@/app/actions/groups";
 import { addLoanEntry, addLoanPerson, deleteLoanEntry, deleteLoanPerson, renameLoanPerson } from "@/app/actions/loans";
 import { markAllRead } from "@/app/actions/notifications";
+import { finishTour, hideStart } from "@/app/actions/onboarding";
 import { pauseRecurringBill, resumeRecurringBill, stopRecurringBill } from "@/app/actions/recurring";
 import { deleteSettlement, recordSettlement } from "@/app/actions/settlements";
 import { getCurrentUser } from "@/lib/auth";
@@ -73,6 +74,8 @@ const ACTIONS: Record<string, Run> = {
   deleteLoanPerson: ({ args: [p] }) => deleteLoanPerson(p),
   // account
   markAllRead: () => markAllRead(),
+  finishTour: () => finishTour(),
+  hideStart: () => hideStart(),
   deleteAccount: ({ fd }) => deleteAccount(undefined, fd),
 };
 

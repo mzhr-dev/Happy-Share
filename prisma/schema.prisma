@@ -23,6 +23,8 @@ model User {
   email             String             @unique
   passwordHash      String? // only for accounts made before Clerk; no longer used
   createdAt         DateTime           @default(now())
+  tourDoneAt        DateTime? // saw (or skipped) the first-time welcome tour
+  startHiddenAt     DateTime? // closed the "Getting started" checklist
   memberships       Member[]
   loanPeople        LoanPerson[]
   notifications     Notification[]

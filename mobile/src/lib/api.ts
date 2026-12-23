@@ -125,7 +125,8 @@ export function invalidateAll() {
 export type Transfer = { from: string; to: string; amount: number };
 export type GroupSummary = { id: string; name: string; icon: string; currency: string; people: number; role: string; balance: number };
 export type GroupsResponse = { groups: GroupSummary[]; totals: { currency: string; owed: number; owe: number }[] };
-export type MeResponse = { user: { id: string; name: string; email: string }; unread: number };
+export type StartInfo = { tour: boolean; steps: { key: "group" | "people" | "expense" | "settle"; done: boolean }[] | null; groupId: string | null };
+export type MeResponse = { user: { id: string; name: string; email: string }; unread: number; start?: StartInfo };
 
 export type GroupMember = { id: string; name: string; role: string; joined: boolean; active: boolean; balance: number };
 export type GroupExpense = {

@@ -6,8 +6,9 @@ import { formatMoney } from "@shared/money";
 import { loanStatus } from "@shared/loans";
 import { Segmented } from "@/components/form";
 import { MenuButton, MenuDrawer } from "@/components/menu";
+import { GettingStarted, WelcomeTour } from "@/components/welcome-tour";
 import { Avatar, Balance, BottomAction, Button, Card, Chevron, EmptyState, FormError, GroupTile, HAIR, IconButton, ListCard, Logo, Row, SectionTitle, Skeleton, T } from "@/components/ui";
-import { useAct, useApi, type GroupsResponse, type LoansResponse, type MeResponse } from "@/lib/api";
+import { useAct, useApi, type GroupsResponse, type LoansResponse, type MeResponse, type StartInfo } from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { phoneCurrency } from "@/lib/locale";
 import { useSession } from "@/lib/session";
@@ -28,6 +29,24 @@ export default function Home() {
   const me = useApi<MeResponse>("/api/v1/me");
   const groups = useApi<GroupsResponse>("/api/v1/groups");
   const loans = useApi<LoansResponse>("/api/v1/loans");
+  const act = useAct();
+  // The welcome tour: by itself once after signing up, or again from "How Paynest works".
+  const [tour, setTour] = useState(false);
+  const tourSeen = useRef(false);
+  useEffect(() => {
+    if (me.data?.start?.tour && !tourSeen.current) {
+      tourSeen.current = true;
+      setTour(true);
+    }
+  }, [me.data?.start?.tour]);
+  const closeTour = () => {
+    setTour(false);
+    if (me.data?.start?.tour) void act("finishTour").then(() => me.reload());
+  };
+  const addSample = async () => {
+    const r = await act("addSampleGroups", { form: { currency: phoneCurrency() } });
+    if (r.ok) (groups.reload(), me.reload());
+  };
 
   useEffect(() => {
     if (params.tab === "loans" || params.tab === "groups") {
@@ -85,13 +104,23 @@ export default function Home() {
         scrollEventThrottle={16}
       >
         <View style={{ width }}>
-          <GroupsPage name={name} data={groups.data} error={groups.error} refreshing={groups.refreshing} refresh={() => (groups.refresh(), me.refresh())} />
+          <GroupsPage
+            name={name}
+            data={groups.data}
+            error={groups.error}
+            refreshing={groups.refreshing}
+            refresh={() => (groups.refresh(), me.refresh())}
+            start={me.data?.start}
+            onHideStart={() => void act("hideStart").then(() => me.reload())}
+            onTour={() => setTour(true)}
+          />
         </View>
         <View style={{ width }}>
           <LoansPage data={loans.data} error={loans.error} refreshing={loans.refreshing} refresh={() => (loans.refresh(), me.refresh())} />
         </View>
       </ScrollView>
 
+      <WelcomeTour open={tour} onClose={closeTour} onSample={addSample} />
       <BottomAction label={tab === "groups" ? "New group" : "Add person"} onPress={() => router.push(tab === "groups" ? "/groups/new" : "/loans/new")} />
     </View>
   );
@@ -136,7 +165,25 @@ function Totals({ totals, labels }: { totals: { currency: string; owed: number; 
   );
 }
 
-function GroupsPage({ name, data, error, refreshing, refresh }: { name: string; data: GroupsResponse | null; error: string | null; refreshing: boolean; refresh: () => void }) {
+function GroupsPage({
+  name,
+  data,
+  error,
+  refreshing,
+  refresh,
+  start,
+  onHideStart,
+  onTour,
+}: {
+  name: string;
+  data: GroupsResponse | null;
+  error: string | null;
+  refreshing: boolean;
+  refresh: () => void;
+  start?: StartInfo;
+  onHideStart: () => void;
+  onTour: () => void;
+}) {
   const t = useTheme();
   const act = useAct();
   const [busy, setBusy] = useState(false);
@@ -149,6 +196,7 @@ function GroupsPage({ name, data, error, refreshing, refresh }: { name: string; 
       </T>
       {error ? <FormError error={error} style={{ marginTop: 16 }} /> : null}
       {groups.length > 0 && <Totals totals={data?.totals ?? []} labels={["You get back", "You owe"]} />}
+      {start?.steps && <GettingStarted start={start} onHide={onHideStart} />}
 
       <SectionTitle style={{ marginTop: 40 }}>Your groups</SectionTitle>
       {groups.length === 0 && !error ? (
@@ -200,11 +248,21 @@ function GroupsPage({ name, data, error, refreshing, refresh }: { name: string; 
           ))}
         </View>
       )}
-      <Pressable onPress={() => router.push("/account")} style={{ marginTop: 48, alignSelf: "center", padding: 8 }}>
-        <T size={14} color={t.slate500}>
-          Your account
+      <View style={{ marginTop: 48, flexDirection: "row", alignSelf: "center", alignItems: "center" }}>
+        <Pressable onPress={() => router.push("/account")} style={{ padding: 8 }}>
+          <T size={14} color={t.slate500}>
+            Your account
+          </T>
+        </Pressable>
+        <T size={14} color={t.slate300}>
+          ·
         </T>
-      </Pressable>
+        <Pressable onPress={onTour} style={{ padding: 8 }}>
+          <T size={14} color={t.slate500}>
+            How Paynest works
+          </T>
+        </Pressable>
+      </View>
     </Body>
   );
 }

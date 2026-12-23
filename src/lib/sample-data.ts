@@ -3,12 +3,9 @@ import { randomBytes } from "crypto";
 import { db } from "./db";
 import { atNoonUTC, nextOccurrence } from "./schedule";
 import { computeSplit } from "./split";
+import { DOLLAR_SCALE } from "./tour";
 
-// Rough size of one US dollar in each currency, so sample amounts look normal.
-const SCALE: Record<string, number> = {
-  INR: 85, PKR: 280, BDT: 120, AED: 4, SAR: 4, TRY: 40, ZAR: 18, NGN: 1500, KES: 130,
-  BRL: 5.5, MXN: 18, PHP: 58, MYR: 4.5,
-};
+const SCALE = DOLLAR_SCALE;
 
 /**
  * Two sample groups full of realistic expenses, payments and repeating bills,

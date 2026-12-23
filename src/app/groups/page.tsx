@@ -1,4 +1,7 @@
 import { GetAppBanner } from "@/components/get-app";
+import { GettingStarted } from "@/components/getting-started";
+import { TourLink, WelcomeTour } from "@/components/welcome-tour";
+import { getOnboarding } from "@/lib/onboarding";
 import { NotifyPrompt } from "@/components/notify-ui";
 import Link from "next/link";
 import { BottomAction, DesktopAction, HomeHeader } from "@/components/home-nav";
@@ -16,7 +19,7 @@ export const metadata = { title: "Your groups" };
 
 export default async function GroupsPage() {
   const user = await requireUser();
-  const unread = await db.notification.count({ where: { userId: user.id, readAt: null } });
+  const [unread, start] = await Promise.all([db.notification.count({ where: { userId: user.id, readAt: null } }), getOnboarding(user.id)]);
   // My groups, plus my own totals added up by the database (no need to load every expense).
   const memberships = await db.member.findMany({
     where: { userId: user.id, active: true },
@@ -72,6 +75,8 @@ export default async function GroupsPage() {
           )}
         </div>
 
+        {start.steps && <GettingStarted steps={start.steps} groupId={start.groupId} />}
+
         <div className="mb-3 mt-10 flex items-center justify-between gap-3">
           <h2 className="section-title">Your groups</h2>
           <DesktopAction href="/groups/new">New group</DesktopAction>
@@ -110,11 +115,14 @@ export default async function GroupsPage() {
         )}
         <p className="mt-12 text-center text-sm text-slate-500">
           <Link href="/account" className="hover:text-ink">Your account</Link>
+          <span className="mx-2 text-slate-300">·</span>
+          <TourLink />
         </p>
       </main>
       </SwipeNav>
 
       <BottomAction href="/groups/new">New group</BottomAction>
+      <WelcomeTour startOpen={start.tour} />
     </>
   );
 }

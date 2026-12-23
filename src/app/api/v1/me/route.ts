@@ -1,6 +1,7 @@
 import { currentUser } from "@clerk/nextjs/server";
 import { apiUser, json } from "@/lib/api";
 import { db } from "@/lib/db";
+import { getOnboarding } from "@/lib/onboarding";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export function GET(req: Request) {
   return json(async () => {
     const user = await apiUser();
     const name = new URL(req.url).searchParams.has("sync") ? await syncName(user) : user.name;
-    const unread = await db.notification.count({ where: { userId: user.id, readAt: null } });
-    return { user: { id: user.id, name, email: user.email }, unread };
+    const [unread, start] = await Promise.all([db.notification.count({ where: { userId: user.id, readAt: null } }), getOnboarding(user.id)]);
+    return { user: { id: user.id, name, email: user.email }, unread, start };
   });
 }

@@ -2,14 +2,14 @@
   "expo": {
     "name": "Paynest",
     "slug": "paynest",
-    "version": "2.0.8",
+    "version": "2.0.9",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "paynest",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "app.paynest",
-      "versionCode": 13,
+      "versionCode": 14,
       "adaptiveIcon": {
         "backgroundColor": "#108a00",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
