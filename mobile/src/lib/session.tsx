@@ -13,6 +13,8 @@ type Session = {
   signedIn: boolean;
   photo: string | null;
   getToken: () => Promise<string | null>;
+  /** A brand-new token from Clerk, skipping the saved one (used when the server says the old one is stale). */
+  freshToken: () => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
@@ -29,7 +31,21 @@ function ClerkSession({ children }: { children: React.ReactNode }) {
       ready: isLoaded,
       signedIn: !!isSignedIn,
       photo: user?.hasImage ? user.imageUrl : null,
-      getToken: () => getToken(),
+      // Right after the app opens, the saved token can be stale or missing for a moment: ask Clerk again.
+      getToken: async () => {
+        try {
+          return (await getToken()) ?? (await getToken({ skipCache: true }));
+        } catch {
+          return null;
+        }
+      },
+      freshToken: async () => {
+        try {
+          return await getToken({ skipCache: true });
+        } catch {
+          return null;
+        }
+      },
       signOut: () => signOut(),
     }),
     [isLoaded, isSignedIn, getToken, signOut, user],
@@ -46,6 +62,7 @@ const testSession: Session = {
   signedIn: true,
   photo: null,
   getToken: async () => null,
+  freshToken: async () => null,
   signOut: async () => {},
 };
 

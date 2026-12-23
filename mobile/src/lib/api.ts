@@ -23,9 +23,26 @@ export async function request(path: string, token: string | null, init?: Request
   return { res, body };
 }
 
+/**
+ * Sends a request with the signed-in person's token. If the server says the token is no good,
+ * it gets a brand-new one and tries once more. It never signs anyone out by itself:
+ * a stale token right after opening the app used to log people out.
+ */
+function useAuthedRequest() {
+  const { getToken, freshToken } = useSession();
+  return useCallback(
+    async (path: string, init?: RequestInit) => {
+      const first = await request(path, await getToken(), init);
+      if (first.res.status !== 401) return first;
+      return request(path, await freshToken(), init);
+    },
+    [getToken, freshToken],
+  );
+}
+
 /** Loads a JSON path with the signed-in person's token; reloads whenever the screen is shown again after a change. */
 export function useApi<T>(path: string | null) {
-  const { getToken, signOut } = useSession();
+  const send = useAuthedRequest();
   const [data, setData] = useState<T | null>(() => (path ? ((cache.get(path) as T) ?? null) : null));
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -38,8 +55,8 @@ export function useApi<T>(path: string | null) {
       seen.current = generation;
       if (pull) setRefreshing(true);
       try {
-        const { res, body } = await request(path, await getToken());
-        if (res.status === 401) await signOut();
+        const { res, body } = await send(path);
+        if (res.status === 401) throw new Error("Couldn't check your sign-in. Pull down to try again.");
         if (!res.ok) throw new Error(body.error ?? "Couldn't load. Pull down to try again.");
         cache.set(path, body);
         if (alive.current) {
@@ -52,7 +69,7 @@ export function useApi<T>(path: string | null) {
         if (alive.current) setRefreshing(false);
       }
     },
-    [path, getToken, signOut],
+    [path, send],
   );
 
   useEffect(() => {
@@ -81,15 +98,12 @@ export type ActResult = { ok: boolean; error?: string; go?: string };
  * (so every rule, approval and notification is the same as on the website).
  */
 export function useAct() {
-  const { getToken, signOut } = useSession();
+  const send = useAuthedRequest();
   return useCallback(
     async (action: string, opts: { args?: string[]; form?: Record<string, string>; input?: unknown } = {}): Promise<ActResult> => {
       try {
-        const { res, body } = await request("/api/v1/do", await getToken(), { method: "POST", body: JSON.stringify({ action, ...opts }) });
-        if (res.status === 401) {
-          await signOut();
-          return { ok: false, error: "Please sign in again." };
-        }
+        const { res, body } = await send("/api/v1/do", { method: "POST", body: JSON.stringify({ action, ...opts }) });
+        if (res.status === 401) return { ok: false, error: "Couldn't check your sign-in. Try again in a moment." };
         if (res.ok && body.ok) generation++;
         if (!res.ok && !body.error) return { ok: false, error: res.status === 404 ? "This was deleted." : "Something went wrong. Please try again." };
         return body as ActResult;
@@ -97,7 +111,7 @@ export function useAct() {
         return { ok: false, error: "No connection. Check your internet and try again." };
       }
     },
-    [getToken, signOut],
+    [send],
   );
 }
 
