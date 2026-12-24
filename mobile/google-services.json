@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "474190360285",
+    "project_id": "paynest-44970",
+    "storage_bucket": "paynest-44970.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:474190360285:android:526939497ac0ec3839f534",
+        "android_client_info": {
+          "package_name": "app.paynest"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBNf9IEGNzKcRjrcLzMEsGGMVv1J2pypD4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
