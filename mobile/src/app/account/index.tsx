@@ -173,7 +173,7 @@ export default function Account() {
       <PageHeader title="Your account" />
       <Screen refreshing={me.refreshing} onRefresh={me.refresh} bottom={64}>
         <View style={{ gap: 24 }}>
-          <Card onPress={() => openSite("/account/profile")} style={{ flexDirection: "row", alignItems: "center", gap: 16, padding: 20 }}>
+          <Card onPress={() => router.push("/account/profile")} style={{ flexDirection: "row", alignItems: "center", gap: 16, padding: 20 }}>
             <ProfilePhoto name={name} size={60} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={20} weight="600" numberOfLines={1}>
@@ -193,8 +193,8 @@ export default function Account() {
           <View>
             <GroupLabel>Sign-in</GroupLabel>
             <ListCard>
-              <LinkRow icon="person" title="Name, photo and email" hint="How you appear to people in your groups" onPress={() => openSite("/account/profile")} />
-              <LinkRow icon="key" title="Password and devices" hint="Change your password, see where you're signed in" onPress={() => openSite("/account/profile/security")} />
+              <LinkRow icon="person" title="Name, photo and email" hint="How you appear to people in your groups" onPress={() => router.push("/account/profile")} />
+              <LinkRow icon="key" title="Password and devices" hint="Change your password, see where you're signed in" onPress={() => router.push("/account/security")} />
             </ListCard>
           </View>
 
