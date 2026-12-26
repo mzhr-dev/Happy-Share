@@ -15,7 +15,7 @@ export default function Loading() {
     <div className="flex h-dvh flex-col bg-chat-bg" aria-busy="true" aria-label="Loading">
       <div className="border-b border-rule bg-sheet">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-          <div className={`${bar} h-10 w-10 rounded-full`} />
+          <div className="h-10 w-10 animate-pulse rounded-full bg-slate-200" />
           <div className="flex-1 space-y-1.5">
             <div className={`${bar} h-4 w-36`} />
             <div className={`${bar} h-3 w-24`} />
