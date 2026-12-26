@@ -2,7 +2,7 @@ import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
-import { request } from "./api";
+import { refreshOpenScreens, request } from "./api";
 import { appPath } from "./nav";
 import { useSession } from "./session";
 import { getPref, setPref } from "./store";
@@ -112,6 +112,13 @@ export function PushKeeper() {
       sub.remove();
     };
   }, [signedIn, getToken]);
+
+  // An alert means something changed: show it on the open screen straight away.
+  useEffect(() => {
+    if (!native || !signedIn) return;
+    const sub = Notifications.addNotificationReceivedListener(() => refreshOpenScreens());
+    return () => sub.remove();
+  }, [signedIn]);
 
   useEffect(() => {
     if (!native || !signedIn) return;

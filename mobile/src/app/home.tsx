@@ -1,4 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { takeInvite } from "@/lib/nav";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -54,6 +55,13 @@ export default function Home() {
       pager.current?.scrollTo({ x: params.tab === "loans" ? width : 0, animated: false });
     }
   }, [params.tab]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Opened an invite before signing in: carry on with it now.
+  useEffect(() => {
+    if (!signedIn) return;
+    const code = takeInvite();
+    if (code) router.push(`/join/${code}`);
+  }, [signedIn]);
 
   if (ready && !signedIn) return <Redirect href="/" />;
   if (!groups.data && !groups.error) return <Skeleton variant="list" header={false} />;

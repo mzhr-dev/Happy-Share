@@ -3,7 +3,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, AppState, FlatList, Platform, Pressable, TextInput, View, type TextInputInstance } from "react-native";
 import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
-import Animated, { useAnimatedKeyboard, useAnimatedStyle } from "react-native-reanimated";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { categoryOf } from "@shared/categories";
 import {
@@ -30,6 +30,7 @@ import { Avatar, FormError, HAIR, Icon, LoadError, Page, PageHeader, Skeleton, T
 import { request, useAct } from "@/lib/api";
 import { success, tap } from "@/lib/haptics";
 import { useSession } from "@/lib/session";
+import { useKeyboardHeight } from "@/lib/keyboard";
 import { useTheme } from "@/lib/theme";
 
 const POLL_MS = 3000;
@@ -271,8 +272,8 @@ export default function ChatScreen() {
   };
 
   // The message box rides up with the keyboard.
-  const keyboard = useAnimatedKeyboard();
-  const lift = useAnimatedStyle(() => ({ height: Math.max(keyboard.height.value, insets.bottom) }));
+  const keyboard = useKeyboardHeight();
+  const lift = useAnimatedStyle(() => ({ height: Math.max(keyboard.value, insets.bottom) }));
 
   if (!page) return loadError ? <LoadError error={loadError} onRetry={load} title="Chat" /> : <Skeleton variant="list" />;
   const people = page.members.filter((x) => x.active).length;

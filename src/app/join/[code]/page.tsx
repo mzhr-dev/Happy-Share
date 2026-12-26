@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { OpenInApp } from "@/components/open-in-app";
 import { Logo } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -34,6 +35,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
             <p className="text-sm text-slate-500">You&apos;ve been invited to</p>
             <h1 className="mb-1 text-2xl font-bold tracking-tight">{group.name}</h1>
             <p className="mb-6 text-sm text-slate-600">{group.members.map((m) => m.name).join(", ")}</p>
+            <OpenInApp code={code} />
             <JoinForm
               code={code}
               userName={user.name}

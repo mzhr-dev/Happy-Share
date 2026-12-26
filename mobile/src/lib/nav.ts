@@ -23,3 +23,15 @@ export function appPath(url: string | null | undefined): string | null {
   if (/^\/(groups|loans|join|notifications|account)/.test(path)) return path;
   return null;
 }
+
+let invite: string | null = null;
+/** Remembers an invite opened while signed out, so joining goes on right after signing in. */
+export function keepInvite(code: string) {
+  invite = code;
+}
+/** The remembered invite, once. */
+export function takeInvite() {
+  const code = invite;
+  invite = null;
+  return code;
+}

@@ -1,22 +1,26 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Avatar, Button, Card, FormError, Logo, Skeleton, T } from "@/components/ui";
+import { Avatar, Button, Card, FormError, LoadError, Logo, Skeleton, T } from "@/components/ui";
 import { useAct, useApi, type JoinResponse } from "@/lib/api";
-import { goTo } from "@/lib/nav";
+import { goTo, keepInvite } from "@/lib/nav";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 
-
-/** Opening an invite link (paynest://join/CODE): pick your name and join. */
+/** Opening an invite link (https://…/join/CODE or paynest://join/CODE): pick your name and join. */
 export default function Join() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { ready, signedIn } = useSession();
   const q = useApi<JoinResponse>(signedIn ? `/api/v1/join/${code}` : null);
-  if (ready && !signedIn) return <Redirect href="/" />;
+  const signedOut = ready && !signedIn;
+  useEffect(() => {
+    if (signedOut) keepInvite(code);
+  }, [signedOut, code]);
+  if (signedOut) return <Redirect href="/" />;
+  if (!q.data && q.error) return <LoadError error={q.error} onRetry={q.reload} />;
   if (!q.data) return <Skeleton variant="page" header={false} />;
   const d = q.data;
   if (d.found && d.member) return <Redirect href={`/groups/${d.groupId}`} />;

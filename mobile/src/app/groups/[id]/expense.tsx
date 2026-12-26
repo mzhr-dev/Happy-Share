@@ -1,12 +1,13 @@
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
-import Animated, { useAnimatedKeyboard, useAnimatedStyle } from "react-native-reanimated";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { needsApproval } from "@shared/roles";
 import { useExpenseForm } from "@/components/expense-form";
 import { Button, FormError, LoadError, Page, PageHeader, Screen, Skeleton } from "@/components/ui";
 import { useApi, type GroupResponse } from "@/lib/api";
 import { goTo } from "@/lib/nav";
+import { useKeyboardHeight } from "@/lib/keyboard";
 import { useTheme } from "@/lib/theme";
 
 /** Add expense: the same form as the website, with the big green button pinned at the bottom. */
@@ -33,9 +34,9 @@ function Form({ id, data }: { id: string; data: GroupResponse }) {
   });
   // The Save button (and any message about what's missing) rides up above the keyboard,
   // and the form gets the same room at its end so every field can be scrolled into view.
-  const keyboard = useAnimatedKeyboard();
-  const lift = useAnimatedStyle(() => ({ height: Math.max(keyboard.height.value, insets.bottom) }));
-  const room = useAnimatedStyle(() => ({ height: keyboard.height.value }));
+  const keyboard = useKeyboardHeight();
+  const lift = useAnimatedStyle(() => ({ height: Math.max(keyboard.value, insets.bottom) }));
+  const room = useAnimatedStyle(() => ({ height: keyboard.value }));
   return (
     <Page>
       <PageHeader title="Add expense" subtitle={data.group.name} />
