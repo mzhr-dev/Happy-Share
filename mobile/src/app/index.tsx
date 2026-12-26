@@ -33,7 +33,7 @@ export default function Welcome() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { ready, signedIn } = useSession();
-  if (ready && signedIn) return <Redirect href="/home" />;
+  if (signedIn) return <Redirect href="/home" />;
 
   const go = (mode: "sign-in" | "sign-up") => router.push({ pathname: "/auth", params: { mode } });
 

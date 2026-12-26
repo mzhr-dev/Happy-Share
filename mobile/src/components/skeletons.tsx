@@ -423,6 +423,47 @@ export function QuoteBones() {
 
 // ---------- Forms in a group ----------
 
+function ExpenseBones() {
+  const t = useTheme();
+  return (
+    <>
+      <Card style={{ padding: 20, gap: 24 }}>
+        <Box label="What was it for?" w="66%" />
+        <Box label="How much?" h={58} w={64} />
+        <View>
+          <Label>Who paid?</Label>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {[64, 84, 72].map((w) => (
+              <Bone key={w} w={w} h={42} r={999} />
+            ))}
+          </View>
+        </View>
+        <View style={{ borderRadius: 16, backgroundColor: t.slate50, borderWidth: HAIR, borderColor: t.rule, paddingHorizontal: 16, paddingVertical: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <View style={{ flex: 1 }}>
+            <T size={12} weight="500" color={t.slate500}>
+              Split
+            </T>
+            <Line size={15} w="62%" />
+          </View>
+          <Line size={14} w={52} />
+        </View>
+      </Card>
+      <Card style={{ marginTop: 16, paddingHorizontal: 20, paddingVertical: 16 }}>
+        <Line size={15} w={112} />
+      </Card>
+    </>
+  );
+}
+
+/** The edit form under a receipt, while it gets the newest copy. */
+export function EditBones() {
+  return (
+    <Loading>
+      <ExpenseBones />
+    </Loading>
+  );
+}
+
 export function ExpenseFormSkeleton() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -430,30 +471,7 @@ export function ExpenseFormSkeleton() {
     <Shell>
       <Header title="Add expense" />
       <Body bottom={24}>
-        <Card style={{ padding: 20, gap: 24 }}>
-          <Box label="What was it for?" w="66%" />
-          <Box label="How much?" h={58} w={64} />
-          <View>
-            <Label>Who paid?</Label>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {[64, 84, 72].map((w) => (
-                <Bone key={w} w={w} h={42} r={999} />
-              ))}
-            </View>
-          </View>
-          <View style={{ borderRadius: 16, backgroundColor: t.slate50, borderWidth: HAIR, borderColor: t.rule, paddingHorizontal: 16, paddingVertical: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <View style={{ flex: 1 }}>
-              <T size={12} weight="500" color={t.slate500}>
-                Split
-              </T>
-              <Line size={15} w="62%" />
-            </View>
-            <Line size={14} w={52} />
-          </View>
-        </Card>
-        <Card style={{ marginTop: 16, paddingHorizontal: 20, paddingVertical: 16 }}>
-          <Line size={15} w={112} />
-        </Card>
+        <ExpenseBones />
       </Body>
       <View pointerEvents="none" style={{ borderTopWidth: 1, borderTopColor: t.rule, backgroundColor: t.paper, paddingBottom: insets.bottom }}>
         <View style={{ width: "100%", maxWidth: 672, alignSelf: "center", paddingHorizontal: 16, paddingVertical: 12 }}>

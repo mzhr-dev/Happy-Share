@@ -3,6 +3,7 @@ import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Sty
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { formatMoney } from "@shared/money";
+import { useOffline } from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { useTheme, type Palette } from "@/lib/theme";
 import { Icon, type IconName } from "./icons";
@@ -192,6 +193,20 @@ export function PageHeader({ title, subtitle, right, back = true, fallback }: { 
         </View>
         {right}
       </View>
+      <OfflineBar />
+    </View>
+  );
+}
+
+/** Says so when the app can't reach the server and is showing saved information. */
+export function OfflineBar() {
+  const t = useTheme();
+  if (!useOffline()) return null;
+  return (
+    <View accessibilityRole="alert" style={{ backgroundColor: t.amber50, borderTopWidth: HAIR, borderTopColor: t.amber200, paddingHorizontal: 16, paddingVertical: 6 }}>
+      <T size={13} weight="500" color={t.amber900} center>
+        No connection. What you see may be out of date.
+      </T>
     </View>
   );
 }

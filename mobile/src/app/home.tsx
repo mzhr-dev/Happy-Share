@@ -9,7 +9,7 @@ import { Segmented } from "@/components/form";
 import { MenuButton, MenuDrawer } from "@/components/menu";
 import { GettingStarted, WelcomeTour } from "@/components/welcome-tour";
 import { HomeSkeleton, LoansBones } from "@/components/skeletons";
-import { Avatar, Balance, BottomAction, Button, Card, Chevron, EmptyState, FormError, GroupTile, HAIR, IconButton, ListCard, Logo, Row, SectionTitle, T } from "@/components/ui";
+import { Avatar, Balance, BottomAction, Button, Card, Chevron, EmptyState, FormError, GroupTile, HAIR, IconButton, ListCard, Logo, OfflineBar, Row, SectionTitle, T } from "@/components/ui";
 import { useAct, useApi, type GroupsResponse, type LoansResponse, type MeResponse, type StartInfo } from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { phoneCurrency } from "@/lib/locale";
@@ -94,6 +94,7 @@ export default function Home() {
             <MenuButton open={menu} onPress={() => setMenu(true)} />
           </View>
         </View>
+        <OfflineBar />
       </View>
       <MenuDrawer open={menu} onClose={() => setMenu(false)} name={name} email={me.data?.user.email ?? ""} unread={me.data?.unread} />
 

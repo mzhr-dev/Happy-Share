@@ -6,7 +6,7 @@ import { needsApproval } from "@shared/roles";
 import { useExpenseForm } from "@/components/expense-form";
 import { ExpenseFormSkeleton } from "@/components/skeletons";
 import { Button, FormError, LoadError, Page, PageHeader, Screen } from "@/components/ui";
-import { useApi, type GroupResponse } from "@/lib/api";
+import { FORM_MAX_AGE, useApi, type GroupResponse } from "@/lib/api";
 import { goTo } from "@/lib/nav";
 import { useKeyboardHeight } from "@/lib/keyboard";
 import { useTheme } from "@/lib/theme";
@@ -14,7 +14,7 @@ import { useTheme } from "@/lib/theme";
 /** Add expense: the same form as the website, with the big green button pinned at the bottom. */
 export default function NewExpense() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const q = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`);
+  const q = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`, { maxAge: FORM_MAX_AGE });
   if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <ExpenseFormSkeleton />;
   return <Form id={id} data={q.data} />;
 }

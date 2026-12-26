@@ -1,16 +1,13 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
+import { cacheOwner, currentGeneration, dropCache, invalidate, readCache, writeCache } from "./cache";
 import { useSession } from "./session";
 
 /** The Paynest server. The app talks to the same database as the website. */
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "https://happy-share-smoky.vercel.app").replace(/\/$/, "");
 /** Links shared with other people always point at the public website. */
 export const SITE_URL = "https://happy-share-smoky.vercel.app";
-
-// Last answer for each path, so going back to a screen shows it at once while it refreshes.
-const cache = new Map<string, unknown>();
-let generation = 0; // bumped after every change, so screens reload when shown again
 
 /** While a screen is open it checks for other people's changes this often. */
 const LIVE_MS = 15_000;
@@ -19,12 +16,35 @@ const live = new Set<() => void>();
 
 const NO_CONNECTION = "No connection. Pull down to try again.";
 
+/** Whether the last request couldn't reach the server. */
+let offline = false;
+const watchers = new Set<() => void>();
+function setOffline(next: boolean) {
+  if (next === offline) return;
+  offline = next;
+  watchers.forEach((w) => w());
+}
+export function useOffline() {
+  return useSyncExternalStore(
+    (w) => {
+      watchers.add(w);
+      return () => watchers.delete(w);
+    },
+    () => offline,
+    () => false,
+  );
+}
+
 export async function request(path: string, token: string | null, init?: RequestInit) {
   const res = await fetch(API_URL + path, {
     ...init,
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init?.body ? { "Content-Type": "application/json" } : {}) },
     credentials: "include",
+  }).catch((e) => {
+    setOffline(true);
+    throw e;
   });
+  setOffline(false);
   const body = await res.json().catch(() => ({}));
   return { res, body };
 }
@@ -46,35 +66,70 @@ function useAuthedRequest() {
   );
 }
 
-/** Loads a JSON path with the signed-in person's token; keeps it fresh while the screen is open, so changes made by other people show up too. */
-export function useApi<T>(path: string | null) {
+/** Requests under way, so two parts of the app asking for the same thing share one answer. */
+const inflight = new Map<string, ReturnType<typeof request>>();
+
+const GONE = "This isn't there any more, or you no longer have access to it.";
+/** Going back and forth between screens doesn't ask again for something this recent, unless something changed. */
+const FRESH_MS = 5_000;
+/** The oldest answer a form may be filled in from. */
+export const FORM_MAX_AGE = 60_000;
+
+/**
+ * Loads a JSON path with the signed-in person's token. Shows what was saved last time at once,
+ * then brings it up to date, and keeps it up to date while the screen is open.
+ * Screens that fill in a form from the answer pass `maxAge`, so nobody edits (and saves back) old values.
+ */
+export function useApi<T>(path: string | null, { maxAge }: { maxAge?: number } = {}) {
   const send = useAuthedRequest();
-  const [data, setData] = useState<T | null>(() => (path ? ((cache.get(path) as T) ?? null) : null));
+  const [data, setData] = useState<T | null>(() => (path ? readCache<T>(path, maxAge) : null));
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const alive = useRef(true);
-  const seen = useRef(-1);
   const latest = useRef(0); // only the newest request may change the screen
+  const shown = useRef(data !== null);
 
   const load = useCallback(
     async (pull = false, quiet = false) => {
       if (!path) return;
       const turn = ++latest.current;
-      seen.current = generation;
+      const gen = currentGeneration();
+      const person = cacheOwner();
       if (pull) setRefreshing(true);
       try {
-        const { res, body } = await send(path);
+        const key = `${person} ${gen} ${path}`;
+        let ask = inflight.get(key);
+        if (!ask || pull) {
+          ask = send(path);
+          inflight.set(key, ask);
+          const mine = ask;
+          const done = () => {
+            if (inflight.get(key) === mine) inflight.delete(key);
+          };
+          mine.then(done, done);
+        }
+        const { res, body } = await ask;
         if (res.status === 401) throw new Error("Couldn't check your sign-in. Pull down to try again.");
+        if (res.status === 404 || res.status === 403) {
+          dropCache(path);
+          if (alive.current && turn === latest.current) {
+            shown.current = false;
+            setData(null);
+            setError(body.error ?? GONE);
+          }
+          return;
+        }
         if (!res.ok) throw new Error(body.error ?? "Couldn't load. Pull down to try again.");
-        if (turn !== latest.current) return;
-        cache.set(path, body);
-        if (alive.current) {
-          // Nothing new: keep the old object so the screen doesn't redraw.
-          setData((now) => (now && JSON.stringify(now) === JSON.stringify(body) ? now : (body as T)));
+        const next = writeCache(path, body as T, gen, person);
+        if (alive.current && turn === latest.current && person === cacheOwner()) {
+          shown.current = true;
+          setData(next);
           setError(null);
         }
       } catch (e) {
-        if (alive.current && !quiet && turn === latest.current) setError(e instanceof Error && !/network|fetch/i.test(e.message) ? e.message : NO_CONNECTION);
+        const message = e instanceof Error && !/network|fetch/i.test(e.message) ? e.message : NO_CONNECTION;
+        // With something on the screen, a background check stays quiet, and the bar at the top already says there's no connection.
+        if (alive.current && turn === latest.current && (!shown.current || (!quiet && message !== NO_CONNECTION))) setError(message);
       } finally {
         if (alive.current && pull) setRefreshing(false);
       }
@@ -84,19 +139,20 @@ export function useApi<T>(path: string | null) {
 
   useEffect(() => {
     alive.current = true;
-    if (path) setData((cache.get(path) as T) ?? null);
-    load();
+    const saved = path ? readCache<T>(path, maxAge) : null;
+    shown.current = saved !== null;
+    setData(saved);
     return () => {
       alive.current = false;
     };
-  }, [load, path]);
+  }, [path, maxAge]);
 
-  // Coming back to this screen: load again. While it stays open: check every few seconds,
-  // when the app is opened again, and when an alert arrives.
+  // Whenever the screen is shown: load, unless it was just loaded. While it stays open: check every
+  // few seconds, when the app is opened again, and when an alert arrives.
   useFocusEffect(
     useCallback(() => {
       if (!path) return;
-      if (seen.current !== -1) load(false, seen.current === generation);
+      if (readCache(path, FRESH_MS) === null) load();
       const check = () => {
         if (AppState.currentState === "active") load(false, true);
       };
@@ -127,7 +183,7 @@ export function useAct() {
       try {
         const { res, body } = await send("/api/v1/do", { method: "POST", body: JSON.stringify({ action, ...opts }) });
         if (res.status === 401) return { ok: false, error: "Couldn't check your sign-in. Try again in a moment." };
-        if (res.ok && body.ok) generation++;
+        if (res.ok && body.ok) invalidate();
         if (!res.ok && !body.error) return { ok: false, error: res.status === 404 ? "This was deleted." : "Something went wrong. Please try again." };
         return body as ActResult;
       } catch {
@@ -140,12 +196,12 @@ export function useAct() {
 
 /** Marks every loaded screen as out of date (e.g. after the fingerprint lock or a pull elsewhere). */
 export function invalidateAll() {
-  generation++;
+  invalidate();
 }
 
 /** Something changed on the server (an alert arrived): refresh the screen that's open now, and the others when shown. */
 export function refreshOpenScreens() {
-  generation++;
+  invalidate();
   live.forEach((check) => check());
 }
 

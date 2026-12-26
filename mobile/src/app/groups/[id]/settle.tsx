@@ -7,7 +7,7 @@ import { DateField, Field, Label, Select, todayISO } from "@/components/form";
 import { fontFor } from "@/components/text";
 import { SettleSkeleton } from "@/components/skeletons";
 import { Button, Card, FormError, LoadError, Page, PageHeader, Screen, T } from "@/components/ui";
-import { useAct, useApi, type GroupResponse } from "@/lib/api";
+import { FORM_MAX_AGE, useAct, useApi, type GroupResponse } from "@/lib/api";
 import { success } from "@/lib/haptics";
 import { goTo } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
@@ -15,7 +15,7 @@ import { useTheme } from "@/lib/theme";
 /** Settle up: record money handed over (the website's settle page). */
 export default function Settle() {
   const { id, from, to, amount } = useLocalSearchParams<{ id: string; from?: string; to?: string; amount?: string }>();
-  const q = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`);
+  const q = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`, { maxAge: FORM_MAX_AGE });
   if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <SettleSkeleton />;
   return <Form id={id} data={q.data} sp={{ from, to, amount }} />;
 }

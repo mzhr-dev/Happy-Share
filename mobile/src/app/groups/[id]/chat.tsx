@@ -29,6 +29,7 @@ import { fontFor } from "@/components/text";
 import { ChatSkeleton, QuoteBones } from "@/components/skeletons";
 import { Avatar, FormError, HAIR, Icon, LoadError, Page, PageHeader, T } from "@/components/ui";
 import { request, useAct } from "@/lib/api";
+import { cacheOwner, currentGeneration, dropCache, readCache, writeCache } from "@/lib/cache";
 import { success, tap } from "@/lib/haptics";
 import { useSession } from "@/lib/session";
 import { useKeyboardHeight } from "@/lib/keyboard";
@@ -50,10 +51,11 @@ export default function ChatScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
 
-  const [page, setPage] = useState<ChatPage | null>(null);
+  const path = `/api/v1/groups/${id}/chat`;
+  const [page, setPage] = useState<ChatPage | null>(() => readCache<ChatPage>(path));
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [hasMore, setHasMore] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => page?.messages ?? []);
+  const [hasMore, setHasMore] = useState(page?.hasMore ?? false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [text, setText] = useState("");
   const [sel, setSel] = useState(0);
@@ -73,9 +75,16 @@ export default function ChatScreen() {
   const focused = useRef(true);
 
   // ---- Loading ----
+  const loading = useRef(false);
   const load = useCallback(async () => {
+    if (loading.current) return;
+    loading.current = true;
     try {
-      const { res, body } = await request(`/api/v1/groups/${id}/chat`, await getToken());
+      const { res, body } = await request(path, await getToken());
+      if (res.status === 404 || res.status === 403) {
+        dropCache(path);
+        setPage(null);
+      }
       if (!res.ok) throw new Error(body.error ?? "Couldn't load the chat.");
       const p = body as ChatPage & { now: string };
       since.current = p.now;
@@ -90,8 +99,10 @@ export default function ChatScreen() {
       act("markChatRead", { args: [id] });
     } catch (e) {
       setLoadError(e instanceof Error && !/network|fetch/i.test(e.message) ? e.message : "No connection. Check your internet and try again.");
+    } finally {
+      loading.current = false;
     }
-  }, [id, getToken, act]);
+  }, [id, path, getToken, act]);
 
   useEffect(() => {
     load();
@@ -107,7 +118,9 @@ export default function ChatScreen() {
   }, []);
 
   const poll = useCallback(async () => {
-    if (!since.current || !focused.current || AppState.currentState !== "active") return;
+    if (!focused.current || AppState.currentState !== "active") return;
+    // Still showing the saved chat (or nothing): load it properly first.
+    if (!since.current) return load();
     try {
       const { res, body } = await request(`/api/v1/groups/${id}/chat?after=${encodeURIComponent(since.current)}`, await getToken());
       if (!res.ok) return;
@@ -120,7 +133,13 @@ export default function ChatScreen() {
     } catch {
       // Offline for a moment: try again next time.
     }
-  }, [id, getToken, merge, act, page?.meId]);
+  }, [id, getToken, merge, act, load, page?.meId]);
+
+  // Keep the newest messages, so the chat opens straight away next time.
+  useEffect(() => {
+    if (!page || !since.current) return;
+    writeCache(path, { ...page, messages: messages.slice(-40), hasMore: hasMore || messages.length > 40 }, currentGeneration(), cacheOwner());
+  }, [path, page, messages, hasMore]);
 
   // Check for new messages every few seconds while this screen is open.
   useFocusEffect(

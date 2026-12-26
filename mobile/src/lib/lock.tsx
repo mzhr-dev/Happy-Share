@@ -26,6 +26,7 @@ export function AppLock() {
   const t = useTheme();
   const { signedIn, signOut } = useSession();
   const [locked, setLocked] = useState(false);
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const hiddenAt = useRef(0);
@@ -42,7 +43,10 @@ export function AppLock() {
 
   useEffect(() => {
     if (!signedIn) return;
-    lockEnabled().then((on) => on && setLocked(true));
+    lockEnabled().then((on) => {
+      if (on) setLocked(true);
+      setChecked(true);
+    });
     const sub = AppState.addEventListener("change", async (s) => {
       if (s === "background") hiddenAt.current = Date.now();
       if (s === "active" && hiddenAt.current && Date.now() - hiddenAt.current > RELOCK_AFTER_MS && (await lockEnabled())) setLocked(true);
@@ -54,7 +58,10 @@ export function AppLock() {
     if (locked) void unlock();
   }, [locked, unlock]);
 
-  if (!locked || !signedIn) return null;
+  if (!signedIn) return null;
+  // Saved screens can be there at once: keep them covered until we know whether the lock is on.
+  if (!checked) return <View style={{ position: "absolute", inset: 0, zIndex: 100, backgroundColor: t.paper }} />;
+  if (!locked) return null;
   return (
     <View style={{ position: "absolute", inset: 0, zIndex: 100, backgroundColor: t.paper, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 }}>
       <Logo size={20} />
