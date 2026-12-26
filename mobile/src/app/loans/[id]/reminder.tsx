@@ -4,7 +4,8 @@ import { Linking, View, type HostInstance } from "react-native";
 import { loanBalance } from "@shared/loans";
 import { ReminderCard, reminderText, type ReminderData } from "@/components/paper";
 import { sharePicture } from "@/lib/share";
-import { Button, Card, LoadError, Page, PageHeader, Screen, Skeleton, T } from "@/components/ui";
+import { ReminderSkeleton } from "@/components/skeletons";
+import { Button, Card, LoadError, Page, PageHeader, Screen, T } from "@/components/ui";
 import { useApi, type LoanResponse } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
 
@@ -17,7 +18,7 @@ export default function Reminder() {
   const q = useApi<LoanResponse>(`/api/v1/loans/${id}`);
   const shot = useRef<HostInstance>(null);
   const [busy, setBusy] = useState(false);
-  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <Skeleton variant="page" />;
+  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <ReminderSkeleton />;
   const { person, entries, me } = q.data;
   const balance = loanBalance(entries);
   const first = person.name.split(" ")[0];

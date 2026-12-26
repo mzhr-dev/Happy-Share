@@ -7,7 +7,8 @@ import { periodLabel, statementText, type Statement } from "@shared/statement";
 import { Segmented, Select } from "@/components/form";
 import { PrintedReceipt, StatementPaper } from "@/components/paper";
 import { ShareFrame } from "@/components/share-frame";
-import { Button, Icon, LoadError, Page, PageHeader, Screen, Skeleton, T } from "@/components/ui";
+import { StatementSkeleton } from "@/components/skeletons";
+import { Button, Icon, LoadError, Page, PageHeader, Screen, T } from "@/components/ui";
 import { useApi } from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { sharePicture, shareText } from "@/lib/share";
@@ -26,7 +27,7 @@ export default function StatementScreen() {
   const shot = useRef<HostInstance>(null);
   const [sharing, setSharing] = useState(false);
 
-  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} title="Statement" /> : <Skeleton variant="page" />;
+  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} title="Statement" /> : <StatementSkeleton groupId={id} period={period === "all" ? "all" : "month"} />;
   const { statement: s, people, thisMonth } = q.data;
   const month = s.period === "all" ? thisMonth : s.period;
 

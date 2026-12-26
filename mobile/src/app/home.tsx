@@ -8,7 +8,8 @@ import { loanStatus } from "@shared/loans";
 import { Segmented } from "@/components/form";
 import { MenuButton, MenuDrawer } from "@/components/menu";
 import { GettingStarted, WelcomeTour } from "@/components/welcome-tour";
-import { Avatar, Balance, BottomAction, Button, Card, Chevron, EmptyState, FormError, GroupTile, HAIR, IconButton, ListCard, Logo, Row, SectionTitle, Skeleton, T } from "@/components/ui";
+import { HomeSkeleton, LoansBones } from "@/components/skeletons";
+import { Avatar, Balance, BottomAction, Button, Card, Chevron, EmptyState, FormError, GroupTile, HAIR, IconButton, ListCard, Logo, Row, SectionTitle, T } from "@/components/ui";
 import { useAct, useApi, type GroupsResponse, type LoansResponse, type MeResponse, type StartInfo } from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { phoneCurrency } from "@/lib/locale";
@@ -64,7 +65,7 @@ export default function Home() {
   }, [signedIn]);
 
   if (ready && !signedIn) return <Redirect href="/" />;
-  if (!groups.data && !groups.error) return <Skeleton variant="list" header={false} />;
+  if (!groups.data && !groups.error) return <HomeSkeleton tab={tab} wide={width >= 400} />;
 
   const name = me.data?.user.name ?? "";
   const show = (next: Tab) => {
@@ -289,8 +290,8 @@ function LoansPage({ data, error, refreshing, refresh }: { data: LoansResponse |
       {error ? <FormError error={error} style={{ marginTop: 16 }} /> : null}
       {people.length > 0 && <Totals totals={data?.totals ?? []} labels={["You'll get", "You'll give"]} />}
 
-      <SectionTitle style={{ marginTop: 40 }}>People</SectionTitle>
-      {!data && !error ? null : people.length === 0 ? (
+      {(data || error) && <SectionTitle style={{ marginTop: 40 }}>People</SectionTitle>}
+      {!data && !error ? <LoansBones /> : people.length === 0 ? (
         <EmptyState icon="🤝" title="No loans yet">
           Lent a friend some cash, or borrowed from family? Add the person and the amount, and Paynest keeps the running total.
         </EmptyState>

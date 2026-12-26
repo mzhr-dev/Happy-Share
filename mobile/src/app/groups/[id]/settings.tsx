@@ -9,7 +9,8 @@ import { currencyOptions } from "@/components/currency";
 import { Field, Hint, Label, Select, Toggle } from "@/components/form";
 import { IconPicker } from "@/components/icon-picker";
 import { Sheet, useConfirm } from "@/components/sheet";
-import { Avatar, Balance, Button, Card, FormError, GroupTile, HAIR, Icon, ListCard, LoadError, Page, PageHeader, SectionTitle, Skeleton, T } from "@/components/ui";
+import { SettingsSkeleton } from "@/components/skeletons";
+import { Avatar, Balance, Button, Card, FormError, GroupTile, HAIR, Icon, ListCard, LoadError, Page, PageHeader, SectionTitle, T } from "@/components/ui";
 import { useAct, useApi, type GroupMember, type GroupResponse } from "@/lib/api";
 import { success, tap } from "@/lib/haptics";
 import { goTo } from "@/lib/nav";
@@ -19,7 +20,7 @@ import { useTheme } from "@/lib/theme";
 export default function Settings() {
   const { id, delete: del } = useLocalSearchParams<{ id: string; delete?: string }>();
   const q = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`);
-  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <Skeleton variant="page" />;
+  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <SettingsSkeleton />;
   return <Body id={id} data={q.data} reload={q.reload} jumpToDelete={del === "1"} />;
 }
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Segmented, Toggle } from "@/components/form";
 import { ProfilePhoto } from "@/components/photo";
+import { AccountNameBones, PhotoBone } from "@/components/skeletons";
 import { Button, Card, Chevron, FormError, GroupLabel, HAIR, ListCard, Page, PageHeader, Row, RowIcon, Screen, T } from "@/components/ui";
 import type { IconName } from "@/components/icons";
 import { SITE_URL, invalidateAll, useAct, useApi, type MeResponse } from "@/lib/api";
@@ -174,14 +175,20 @@ export default function Account() {
       <Screen refreshing={me.refreshing} onRefresh={me.refresh} bottom={64}>
         <View style={{ gap: 24 }}>
           <Card onPress={() => router.push("/account/profile")} style={{ flexDirection: "row", alignItems: "center", gap: 16, padding: 20 }}>
-            <ProfilePhoto name={name} size={60} />
+            {me.data || me.error ? <ProfilePhoto name={name} size={60} /> : <PhotoBone size={60} />}
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={20} weight="600" numberOfLines={1}>
-                {name || " "}
-              </T>
-              <T size={14} color={t.slate500} numberOfLines={1}>
-                {me.data?.user.email ?? " "}
-              </T>
+              {me.data || me.error ? (
+                <>
+                  <T size={20} weight="600" numberOfLines={1}>
+                    {name || " "}
+                  </T>
+                  <T size={14} color={t.slate500} numberOfLines={1}>
+                    {me.data?.user.email ?? " "}
+                  </T>
+                </>
+              ) : (
+                <AccountNameBones />
+              )}
             </View>
             <View style={{ borderRadius: 999, borderWidth: HAIR, borderColor: t.rule, paddingHorizontal: 12, paddingVertical: 6 }}>
               <T size={14} weight="600">

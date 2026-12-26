@@ -4,7 +4,8 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { needsApproval } from "@shared/roles";
 import { useExpenseForm } from "@/components/expense-form";
-import { Button, FormError, LoadError, Page, PageHeader, Screen, Skeleton } from "@/components/ui";
+import { ExpenseFormSkeleton } from "@/components/skeletons";
+import { Button, FormError, LoadError, Page, PageHeader, Screen } from "@/components/ui";
 import { useApi, type GroupResponse } from "@/lib/api";
 import { goTo } from "@/lib/nav";
 import { useKeyboardHeight } from "@/lib/keyboard";
@@ -14,7 +15,7 @@ import { useTheme } from "@/lib/theme";
 export default function NewExpense() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`);
-  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <Skeleton variant="page" />;
+  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <ExpenseFormSkeleton />;
   return <Form id={id} data={q.data} />;
 }
 

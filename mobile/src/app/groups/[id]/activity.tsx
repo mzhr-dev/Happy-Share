@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
-import { EmptyState, ListCard, LoadError, Page, PageHeader, Screen, Skeleton, T } from "@/components/ui";
+import { ActivitySkeleton } from "@/components/skeletons";
+import { EmptyState, ListCard, LoadError, Page, PageHeader, Screen, T } from "@/components/ui";
 import { useApi, type ActivityResponse, type GroupResponse } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
 
@@ -10,7 +11,7 @@ export default function Activity() {
   const t = useTheme();
   const q = useApi<ActivityResponse>(`/api/v1/groups/${id}/activity`);
   const g = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`);
-  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <Skeleton variant="list" />;
+  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <ActivitySkeleton />;
   return (
     <Page>
       <PageHeader title="Change history" subtitle={g.data?.group.name} />

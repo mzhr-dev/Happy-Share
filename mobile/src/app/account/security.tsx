@@ -1,7 +1,8 @@
 import { useClerk, useUser } from "@clerk/expo";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { Field, Label } from "@/components/form";
+import { DeviceBones, SecuritySkeleton } from "@/components/skeletons";
 import { Button, Card, FormError, GroupLabel, HAIR, Page, PageHeader, RowIcon, Screen, T } from "@/components/ui";
 import { clerkError } from "@/lib/clerk-error";
 import { success } from "@/lib/haptics";
@@ -12,19 +13,16 @@ const MIN = 8;
 /** Password and signed-in devices, right in the app. */
 export default function Security() {
   const { user, isLoaded } = useUser();
+  if (!isLoaded || !user) return <SecuritySkeleton />;
   return (
     <Page>
       <PageHeader title="Password and devices" />
-      {!isLoaded || !user ? (
-        <ActivityIndicator style={{ marginTop: 48 }} />
-      ) : (
-        <Screen bottom={64}>
-          <View style={{ gap: 24 }}>
-            <PasswordCard />
-            <Devices />
-          </View>
-        </Screen>
-      )}
+      <Screen bottom={64}>
+        <View style={{ gap: 24 }}>
+          <PasswordCard />
+          <Devices />
+        </View>
+      </Screen>
     </Page>
   );
 }
@@ -121,7 +119,7 @@ function Devices() {
       <GroupLabel>Where you're signed in</GroupLabel>
       <Card style={{ padding: 0, overflow: "hidden" }}>
         {!list ? (
-          <ActivityIndicator style={{ marginVertical: 24 }} />
+          error ? null : <DeviceBones />
         ) : (
           list.map((s, i) => {
             const a = s.latestActivity;

@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { useConfirm } from "@/components/sheet";
-import { Avatar, Button, Card, EmptyState, FormError, HAIR, ListCard, LoadError, Page, PageHeader, Screen, SectionTitle, Skeleton, T } from "@/components/ui";
+import { ApprovalsSkeleton } from "@/components/skeletons";
+import { Avatar, Button, Card, EmptyState, FormError, HAIR, ListCard, LoadError, Page, PageHeader, Screen, SectionTitle, T } from "@/components/ui";
 import { useAct, useApi, type ApprovalsResponse, type GroupResponse } from "@/lib/api";
 import { success } from "@/lib/haptics";
 import { useTheme, type Palette } from "@/lib/theme";
@@ -24,7 +25,7 @@ export default function Approvals() {
   const q = useApi<ApprovalsResponse>(`/api/v1/groups/${id}/approvals`);
   const g = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`);
   const data = q.data;
-  if (!data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <Skeleton variant="list" />;
+  if (!data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <ApprovalsSkeleton />;
   const { manages, pending, done } = data;
   const kinds = KIND(t);
   return (

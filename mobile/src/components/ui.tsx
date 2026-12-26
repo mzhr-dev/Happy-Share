@@ -1,6 +1,5 @@
 import { router } from "expo-router";
-import { useEffect, useRef } from "react";
-import { ActivityIndicator, Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewProps, type ViewStyle } from "react-native";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewProps, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { formatMoney } from "@shared/money";
@@ -456,54 +455,6 @@ export function Chip({ label, tone = "slate" }: { label: string; tone?: Tone | "
       <T size={12} weight="600" color={c[1]} ls={0}>
         {label}
       </T>
-    </View>
-  );
-}
-
-function Pulse({ style }: { style: ViewStyle }) {
-  const t = useTheme();
-  const v = useRef(new Animated.Value(0.5)).current;
-  useEffect(() => {
-    const a = Animated.loop(Animated.sequence([Animated.timing(v, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== "web" }), Animated.timing(v, { toValue: 0.5, duration: 700, useNativeDriver: Platform.OS !== "web" })]));
-    a.start();
-    return () => a.stop();
-  }, [v]);
-  return <Animated.View style={[{ backgroundColor: t.slate200, borderRadius: 6, opacity: v }, style]} />;
-}
-
-/** Grey placeholder blocks while a screen loads (the website's <Skeleton>). */
-export function Skeleton({ variant = "list", header = true }: { variant?: "page" | "group" | "list"; header?: boolean }) {
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={{ flex: 1, backgroundColor: t.paper }} accessibilityLabel="Loading">
-      {header && (
-        <View style={{ paddingTop: insets.top, backgroundColor: t.sheet, borderBottomWidth: HAIR, borderBottomColor: t.rule }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, minHeight: 64 }}>
-            <Pulse style={{ width: 40, height: 40, borderRadius: 20 }} />
-            <View style={{ flex: 1, gap: 6 }}>
-              <Pulse style={{ height: 16, width: 160 }} />
-              <Pulse style={{ height: 12, width: 96 }} />
-            </View>
-          </View>
-        </View>
-      )}
-      <View style={{ padding: 16, gap: 16, width: "100%", maxWidth: 672, alignSelf: "center" }}>
-        {variant === "group" && <Pulse style={{ height: 144, borderRadius: 24 }} />}
-        {variant !== "page" && <Pulse style={{ height: 40, borderRadius: 12 }} />}
-        <ListCard>
-          {Array.from({ length: variant === "page" ? 3 : 5 }, (_, i) => (
-            <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14 }}>
-              <Pulse style={{ width: 36, height: 36, borderRadius: 18 }} />
-              <View style={{ flex: 1, gap: 6 }}>
-                <Pulse style={{ height: 14, width: "66%" }} />
-                <Pulse style={{ height: 12, width: "33%" }} />
-              </View>
-              <Pulse style={{ height: 16, width: 56 }} />
-            </View>
-          ))}
-        </ListCard>
-      </View>
     </View>
   );
 }

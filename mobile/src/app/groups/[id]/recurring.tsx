@@ -4,7 +4,8 @@ import { categoryOf } from "@shared/categories";
 import { formatMoney } from "@shared/money";
 import { describeSchedule } from "@shared/schedule";
 import { useConfirm } from "@/components/sheet";
-import { Button, Card, EmptyState, HAIR, LoadError, Page, PageHeader, Screen, Skeleton, T } from "@/components/ui";
+import { RecurringSkeleton } from "@/components/skeletons";
+import { Button, Card, EmptyState, HAIR, LoadError, Page, PageHeader, Screen, T } from "@/components/ui";
 import { useAct, useApi, type GroupResponse, type RecurringResponse } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
 
@@ -18,7 +19,7 @@ export default function Recurring() {
   const confirm = useConfirm();
   const q = useApi<RecurringResponse>(`/api/v1/groups/${id}/recurring`);
   const g = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`);
-  if (!q.data || !g.data) return q.error || g.error ? <LoadError error={(q.error || g.error)!} onRetry={() => (q.reload(), g.reload())} /> : <Skeleton variant="list" />;
+  if (!q.data || !g.data) return q.error || g.error ? <LoadError error={(q.error || g.error)!} onRetry={() => (q.reload(), g.reload())} /> : <RecurringSkeleton />;
   const meId = g.data.me.memberId;
   const names = new Map(g.data.members.map((m) => [m.id, m.id === meId ? "You" : m.name]));
   const name = (mid: string) => names.get(mid) ?? "Someone";

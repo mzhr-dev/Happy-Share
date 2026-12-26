@@ -7,7 +7,8 @@ import { canManage } from "@shared/roles";
 import { Segmented } from "@/components/form";
 import { Sheet } from "@/components/sheet";
 import { SwipeRow } from "@/components/swipe-row";
-import { Avatar, Balance, BottomAction, Button, Card, Chevron, GroupLabel, HAIR, Icon, IconButton, ListCard, LoadError, Notice, Page, PageHeader, Row, Screen, SectionTitle, Skeleton, T } from "@/components/ui";
+import { GroupSkeleton } from "@/components/skeletons";
+import { Avatar, Balance, BottomAction, Button, Card, Chevron, GroupLabel, HAIR, Icon, IconButton, ListCard, LoadError, Notice, Page, PageHeader, Row, Screen, SectionTitle, T } from "@/components/ui";
 import { useAct, useApi, type GroupExpense, type GroupPayment, type GroupResponse } from "@/lib/api";
 import { monthOf, shortDate } from "@/lib/format";
 import { tap } from "@/lib/haptics";
@@ -29,7 +30,7 @@ export default function GroupScreen() {
     return { data, id, cur: data.group.currency, meId, name: (mid: string) => (mid === meId ? "You" : names.get(mid) ?? "Someone") };
   }, [data, id]);
 
-  if (!ctx) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <Skeleton variant="group" />;
+  if (!ctx) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <GroupSkeleton />;
   const { group } = ctx.data;
   const active = ctx.data.members.filter((m) => m.active).length;
   const isNew = ctx.data.expenseCount === 0 && ctx.data.payments.length === 0;

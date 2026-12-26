@@ -66,6 +66,20 @@ function Rule() {
 const dayFmt = (iso: string, weekday = true) =>
   new Date(iso).toLocaleDateString("en-GB", { ...(weekday ? { weekday: "short" } : null), day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
+/** An empty sheet of the same torn paper (used while a receipt loads). */
+export function PaperSheet({ children, px = 24 }: { children: React.ReactNode; px?: number }) {
+  const [w, setW] = useState(0);
+  return (
+    <View onLayout={(e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width))}>
+      <Teeth width={w} />
+      <View style={{ backgroundColor: "#fff", paddingHorizontal: px, paddingTop: 18, paddingBottom: 20 }}>{children}</View>
+      <Teeth width={w} flip />
+    </View>
+  );
+}
+
+export { Rule as PaperRule };
+
 /** One expense as a white paper receipt (always light, even in dark mode). */
 export function Receipt({ r }: { r: ReceiptData }) {
   const [w, setW] = useState(0);

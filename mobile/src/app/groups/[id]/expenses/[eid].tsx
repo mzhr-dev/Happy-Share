@@ -6,7 +6,8 @@ import { useExpenseForm } from "@/components/expense-form";
 import { PrintedReceipt, Receipt, receiptText } from "@/components/paper";
 import { ShareFrame } from "@/components/share-frame";
 import { useConfirm } from "@/components/sheet";
-import { Button, LoadError, Page, PageHeader, Screen, SectionTitle, Skeleton, T } from "@/components/ui";
+import { ReceiptSkeleton } from "@/components/skeletons";
+import { Button, LoadError, Page, PageHeader, Screen, SectionTitle, T } from "@/components/ui";
 import { useAct, useApi, type ExpenseResponse, type GroupResponse } from "@/lib/api";
 import { goTo } from "@/lib/nav";
 import { sharePicture } from "@/lib/share";
@@ -17,7 +18,7 @@ export default function ReceiptScreen() {
   const { id, eid } = useLocalSearchParams<{ id: string; eid: string }>();
   const q = useApi<ExpenseResponse>(`/api/v1/groups/${id}/expenses/${eid}`);
   const g = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`);
-  if (!q.data || !g.data) return q.error || g.error ? <LoadError error={(q.error || g.error)!} onRetry={() => (q.reload(), g.reload())} title="Receipt" /> : <Skeleton variant="page" />;
+  if (!q.data || !g.data) return q.error || g.error ? <LoadError error={(q.error || g.error)!} onRetry={() => (q.reload(), g.reload())} title="Receipt" /> : <ReceiptSkeleton />;
   return <Body key={q.data.receipt.number + q.data.receipt.amount + q.data.receipt.description} id={id} eid={eid} data={q.data} group={g.data} />;
 }
 

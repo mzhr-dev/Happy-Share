@@ -3,7 +3,8 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform } from "react-native";
 import { EntryFields, type Entry } from "@/components/entry-fields";
 import { todayISO } from "@/components/form";
-import { Button, Card, FormError, LoadError, Page, PageHeader, Screen, Skeleton } from "@/components/ui";
+import { LoanEntrySkeleton } from "@/components/skeletons";
+import { Button, Card, FormError, LoadError, Page, PageHeader, Screen } from "@/components/ui";
 import { useAct, useApi, type LoanResponse } from "@/lib/api";
 import { success } from "@/lib/haptics";
 
@@ -15,7 +16,7 @@ export default function AddEntry() {
   const [entry, setEntry] = useState<Entry>({ type: type === "got" ? "got" : "gave", amount: "", date: todayISO(), note: "" });
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <Skeleton variant="page" />;
+  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <LoanEntrySkeleton />;
   const p = q.data.person;
   return (
     <Page>

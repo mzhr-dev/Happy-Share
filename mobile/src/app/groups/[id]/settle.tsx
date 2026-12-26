@@ -5,7 +5,8 @@ import { CURRENCIES, toMajorString } from "@shared/money";
 import { needsApproval } from "@shared/roles";
 import { DateField, Field, Label, Select, todayISO } from "@/components/form";
 import { fontFor } from "@/components/text";
-import { Button, Card, FormError, LoadError, Page, PageHeader, Screen, Skeleton, T } from "@/components/ui";
+import { SettleSkeleton } from "@/components/skeletons";
+import { Button, Card, FormError, LoadError, Page, PageHeader, Screen, T } from "@/components/ui";
 import { useAct, useApi, type GroupResponse } from "@/lib/api";
 import { success } from "@/lib/haptics";
 import { goTo } from "@/lib/nav";
@@ -15,7 +16,7 @@ import { useTheme } from "@/lib/theme";
 export default function Settle() {
   const { id, from, to, amount } = useLocalSearchParams<{ id: string; from?: string; to?: string; amount?: string }>();
   const q = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`);
-  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <Skeleton variant="page" />;
+  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <SettleSkeleton />;
   return <Form id={id} data={q.data} sp={{ from, to, amount }} />;
 }
 

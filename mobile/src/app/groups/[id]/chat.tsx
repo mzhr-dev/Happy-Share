@@ -26,7 +26,8 @@ import { formatMoney } from "@shared/money";
 import { Field } from "@/components/form";
 import { Sheet, useConfirm } from "@/components/sheet";
 import { fontFor } from "@/components/text";
-import { Avatar, FormError, HAIR, Icon, LoadError, Page, PageHeader, Skeleton, T } from "@/components/ui";
+import { ChatSkeleton, QuoteBones } from "@/components/skeletons";
+import { Avatar, FormError, HAIR, Icon, LoadError, Page, PageHeader, T } from "@/components/ui";
 import { request, useAct } from "@/lib/api";
 import { success, tap } from "@/lib/haptics";
 import { useSession } from "@/lib/session";
@@ -275,7 +276,7 @@ export default function ChatScreen() {
   const keyboard = useKeyboardHeight();
   const lift = useAnimatedStyle(() => ({ height: Math.max(keyboard.value, insets.bottom) }));
 
-  if (!page) return loadError ? <LoadError error={loadError} onRetry={load} title="Chat" /> : <Skeleton variant="list" />;
+  if (!page) return loadError ? <LoadError error={loadError} onRetry={load} title="Chat" /> : <ChatSkeleton groupId={id} />;
   const people = page.members.filter((x) => x.active).length;
   const canSend = (!!text.trim() || !!quote) && !sending && text.length <= MESSAGE_MAX;
 
@@ -787,7 +788,7 @@ function QuotePicker({ open, groupId, currency, onClose, onPick }: { open: boole
             Couldn&apos;t load. Check your internet and try again.
           </T>
         ) : items === null ? (
-          <ActivityIndicator color={t.credit700} style={{ paddingVertical: 24 }} />
+          <QuoteBones />
         ) : shown.length === 0 ? (
           <T size={14} color={t.slate500} center style={{ paddingVertical: 24 }}>
             {items.length ? "Nothing matches." : "No expenses or payments yet."}

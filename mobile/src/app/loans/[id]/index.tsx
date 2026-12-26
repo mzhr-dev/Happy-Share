@@ -6,7 +6,8 @@ import { formatMoney } from "@shared/money";
 import { Field, Label } from "@/components/form";
 import { useConfirm } from "@/components/sheet";
 import { SwipeRow } from "@/components/swipe-row";
-import { Avatar, Button, Card, FormError, HAIR, Icon, ListCard, LoadError, Page, PageHeader, Screen, SectionTitle, Skeleton, T } from "@/components/ui";
+import { LoanSkeleton } from "@/components/skeletons";
+import { Avatar, Button, Card, FormError, HAIR, Icon, ListCard, LoadError, Page, PageHeader, Screen, SectionTitle, T } from "@/components/ui";
 import { useAct, useApi, type LoanResponse } from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { goTo } from "@/lib/nav";
@@ -26,7 +27,7 @@ export default function LoanPerson() {
   const confirm = useConfirm();
   const q = useApi<LoanResponse>(`/api/v1/loans/${id}`);
   const [editOpen, setEditOpen] = useState(false);
-  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <Skeleton variant="page" />;
+  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <LoanSkeleton />;
   const { person, entries } = q.data;
   const cur = person.currency;
   const balance = loanBalance(entries);

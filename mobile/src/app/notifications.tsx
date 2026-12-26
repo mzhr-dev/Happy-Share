@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
-import { EmptyState, GroupLabel, Icon, ListCard, LoadError, Page, PageHeader, Row, Screen, Skeleton, T } from "@/components/ui";
+import { NotificationsSkeleton } from "@/components/skeletons";
+import { EmptyState, GroupLabel, Icon, ListCard, LoadError, Page, PageHeader, Row, Screen, T } from "@/components/ui";
 import { useAct, useApi, type NotificationsResponse } from "@/lib/api";
 import type { IconName } from "@/components/icons";
 import { when } from "@/lib/format";
@@ -39,7 +40,7 @@ export default function Notifications() {
       act("markAllRead");
     }
   }, [q.data, unread, act]);
-  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <Skeleton variant="list" />;
+  if (!q.data) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <NotificationsSkeleton />;
   const now = new Date();
   // Still shown as new for a minute after opening, since opening the list marks everything read.
   const isNew = (n: { readAt: string | null }) => !n.readAt || now.getTime() - new Date(n.readAt).getTime() < 60_000;

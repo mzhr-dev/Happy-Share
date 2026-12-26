@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { formatMoney } from "@shared/money";
 import { monthLabel, shiftMonth } from "@shared/report";
-import { Button, Card, EmptyState, HAIR, ListCard, LoadError, Page, PageHeader, Screen, SectionTitle, Skeleton, T } from "@/components/ui";
+import { ReportSkeleton } from "@/components/skeletons";
+import { Button, Card, EmptyState, HAIR, ListCard, LoadError, Page, PageHeader, Screen, SectionTitle, T } from "@/components/ui";
 import { useApi, type GroupResponse, type ReportResponse } from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { useTheme } from "@/lib/theme";
@@ -36,7 +37,7 @@ export default function Report() {
   const g = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`);
   const [copied, setCopied] = useState(false);
   const d = q.data;
-  if (!d) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <Skeleton variant="list" />;
+  if (!d) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <ReportSkeleton />;
   const meId = g.data?.me.memberId;
   const cur = g.data?.group.currency ?? "USD";
   const m = (n: number) => formatMoney(n, cur);

@@ -4,6 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Field, Label } from "@/components/form";
+import { ProfileSkeleton } from "@/components/skeletons";
 import { Button, Card, FormError, GroupLabel, HAIR, Page, PageHeader, Screen, T } from "@/components/ui";
 import { invalidateAll, request } from "@/lib/api";
 import { clerkError } from "@/lib/clerk-error";
@@ -15,12 +16,7 @@ import { useTheme } from "@/lib/theme";
 export default function Profile() {
   const { user, isLoaded } = useUser();
   if (!isLoaded || !user)
-    return (
-      <Page>
-        <PageHeader title="Name, photo and email" />
-        <ActivityIndicator style={{ marginTop: 48 }} />
-      </Page>
-    );
+    return <ProfileSkeleton />;
   return (
     <Page>
       <PageHeader title="Name, photo and email" />

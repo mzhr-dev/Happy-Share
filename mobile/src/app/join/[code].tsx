@@ -2,7 +2,8 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Avatar, Button, Card, FormError, LoadError, Logo, Skeleton, T } from "@/components/ui";
+import { JoinSkeleton } from "@/components/skeletons";
+import { Avatar, Button, Card, FormError, LoadError, Logo, T } from "@/components/ui";
 import { useAct, useApi, type JoinResponse } from "@/lib/api";
 import { goTo, keepInvite } from "@/lib/nav";
 import { useSession } from "@/lib/session";
@@ -21,7 +22,7 @@ export default function Join() {
   }, [signedOut, code]);
   if (signedOut) return <Redirect href="/" />;
   if (!q.data && q.error) return <LoadError error={q.error} onRetry={q.reload} />;
-  if (!q.data) return <Skeleton variant="page" header={false} />;
+  if (!q.data) return <JoinSkeleton />;
   const d = q.data;
   if (d.found && d.member) return <Redirect href={`/groups/${d.groupId}`} />;
   return (
