@@ -2,14 +2,14 @@
   "expo": {
     "name": "Paynest",
     "slug": "paynest",
-    "version": "2.0.14",
+    "version": "2.0.15",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "paynest",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "app.paynest",
-      "versionCode": 19,
+      "versionCode": 20,
       "adaptiveIcon": {
         "backgroundColor": "#108a00",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -40,6 +40,23 @@
           "dark": {
             "backgroundColor": "#000000"
           }
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/instrument-sans/400Regular/InstrumentSans_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/instrument-sans/500Medium/InstrumentSans_500Medium.ttf",
+            "./node_modules/@expo-google-fonts/instrument-sans/600SemiBold/InstrumentSans_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/instrument-sans/700Bold/InstrumentSans_700Bold.ttf",
+            "./node_modules/@expo-google-fonts/spline-sans-mono/400Regular/SplineSansMono_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/spline-sans-mono/500Medium/SplineSansMono_500Medium.ttf",
+            "./node_modules/@expo-google-fonts/spline-sans-mono/600SemiBold/SplineSansMono_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/spline-sans-mono/700Bold/SplineSansMono_700Bold.ttf",
+            "./node_modules/@expo-google-fonts/fraunces/500Medium_Italic/Fraunces_500Medium_Italic.ttf",
+            "./node_modules/@expo-google-fonts/fraunces/600SemiBold/Fraunces_600SemiBold.ttf"
+          ]
         }
       ],
       "@clerk/expo",

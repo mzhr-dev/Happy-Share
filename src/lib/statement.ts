@@ -4,6 +4,9 @@
 
 import { categoryOf } from "./categories";
 import { formatMoney } from "./money";
+import { dateFormat } from "./dates";
+
+const monthYear = dateFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 /** "all" or a month like "2026-12". */
 export type StatementPeriod = string;
@@ -34,7 +37,7 @@ export const MAX_LINES = 300;
 export function periodLabel(period: StatementPeriod) {
   if (period === "all") return "All time";
   const [y, m] = period.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  return monthYear(new Date(Date.UTC(y, m - 1, 15)));
 }
 
 /** "all", or a valid month that isn't in the future; anything else gives the fallback. */
@@ -111,7 +114,7 @@ export function buildStatement(opts: {
   };
 }
 
-export const statementDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+export const statementDate: (iso: string) => string = dateFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /** "gets back $12", "owes $12" or "settled up". */
 export function balanceWords(n: number, currency: string) {

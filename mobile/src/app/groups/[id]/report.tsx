@@ -10,6 +10,7 @@ import { ReportSkeleton } from "@/components/skeletons";
 import { Button, Card, EmptyState, HAIR, ListCard, LoadError, Page, PageHeader, Screen, SectionTitle, T } from "@/components/ui";
 import { useApi, type GroupResponse, type ReportResponse } from "@/lib/api";
 import { tap } from "@/lib/haptics";
+import { shortDate } from "@/lib/format";
 import { useTheme } from "@/lib/theme";
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
@@ -153,7 +154,7 @@ export default function Report() {
                 {r.top.map((e, i) => (
                   <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
                     <T size={12} color={t.slate500} style={{ width: 48 }}>
-                      {new Date(e.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}
+                      {shortDate(e.date)}
                     </T>
                     <T size={15} numberOfLines={1} style={{ flex: 1 }}>
                       {e.description}

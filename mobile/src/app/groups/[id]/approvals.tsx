@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { dateFormat } from "@shared/dates";
 import { useConfirm } from "@/components/sheet";
 import { ApprovalsSkeleton } from "@/components/skeletons";
 import { Avatar, Button, Card, EmptyState, FormError, HAIR, ListCard, LoadError, Page, PageHeader, Screen, SectionTitle, T } from "@/components/ui";
@@ -16,7 +17,7 @@ const KIND = (t: Palette): Record<string, { label: string; tone: [string, string
   "payment.delete": { label: "Delete payment", tone: [t.debit100, t.debit800] },
 });
 const STATUS: Record<string, string> = { approved: "Approved", rejected: "Rejected", cancelled: "Taken back" };
-const when = (iso: string) => new Date(iso).toLocaleString("en", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const when = dateFormat("en", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 /** Approvals (admins and managers) or My requests (members). */
 export default function Approvals() {

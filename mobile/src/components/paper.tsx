@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Defs, G, Path, Polygon, RadialGradient, Rect, Stop } from "react-native-svg";
+import { dateFormat } from "@shared/dates";
 import { formatMoney } from "@shared/money";
 import { balanceWords, statementDate, type Statement } from "@shared/statement";
 import { paperPalette as p } from "@/lib/theme";
@@ -63,8 +64,9 @@ function Rule() {
   return <View style={{ borderTopWidth: 1.5, borderStyle: "dashed", borderColor: p.slate300, marginVertical: 14 }} />;
 }
 
-const dayFmt = (iso: string, weekday = true) =>
-  new Date(iso).toLocaleDateString("en-GB", { ...(weekday ? { weekday: "short" } : null), day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const withWeekday = dateFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const plainDay = dateFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const dayFmt = (iso: string, weekday = true) => (weekday ? withWeekday : plainDay)(iso);
 
 /** An empty sheet of the same torn paper (used while a receipt loads). */
 export function PaperSheet({ children, px = 24 }: { children: React.ReactNode; px?: number }) {
@@ -361,7 +363,7 @@ function Postmark() {
 }
 
 const longDate = (d: Date) => d.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
-const shortDay = (iso: string) => new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short", timeZone: "UTC" });
+const shortDay = dateFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /** A personal letter on note paper, with a postage stamp and a polite sign-off. */
 export function ReminderCard({ r }: { r: ReminderData }) {

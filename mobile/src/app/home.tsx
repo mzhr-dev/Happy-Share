@@ -10,7 +10,7 @@ import { MenuButton, MenuDrawer } from "@/components/menu";
 import { GettingStarted, WelcomeTour } from "@/components/welcome-tour";
 import { HomeSkeleton, LoansBones } from "@/components/skeletons";
 import { Avatar, Balance, BottomAction, Button, Card, Chevron, EmptyState, FormError, GroupTile, HAIR, IconButton, ListCard, Logo, OfflineBar, Row, SectionTitle, T } from "@/components/ui";
-import { useAct, useApi, type GroupsResponse, type LoansResponse, type MeResponse, type StartInfo } from "@/lib/api";
+import { useAct, useApi, usePrefetch, type GroupsResponse, type LoansResponse, type MeResponse, type StartInfo } from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { phoneCurrency } from "@/lib/locale";
 import { useSession } from "@/lib/session";
@@ -31,6 +31,7 @@ export default function Home() {
   const me = useApi<MeResponse>("/api/v1/me");
   const groups = useApi<GroupsResponse>("/api/v1/groups");
   const loans = useApi<LoansResponse>("/api/v1/loans");
+  usePrefetch((groups.data?.groups ?? []).slice(0, 4).map((g) => `/api/v1/groups/${g.id}?show=30`));
   const act = useAct();
   // The welcome tour: by itself once after signing up, or again from "How Paynest works".
   const [tour, setTour] = useState(false);

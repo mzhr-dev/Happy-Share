@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, View } from "react-native";
+import { dateFormat } from "@shared/dates";
 import { categoryOf } from "@shared/categories";
 import { formatMoney } from "@shared/money";
 import { describeSchedule } from "@shared/schedule";
@@ -9,7 +10,7 @@ import { Button, Card, EmptyState, HAIR, LoadError, Page, PageHeader, Screen, T 
 import { useAct, useApi, type GroupResponse, type RecurringResponse } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
 
-const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const fmt = dateFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Repeating bills: pause, resume or stop them. */
 export default function Recurring() {

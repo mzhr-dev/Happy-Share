@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { dateFormat } from "@shared/dates";
 import { loanBalance, loanStatus } from "@shared/loans";
 import { formatMoney } from "@shared/money";
 import { Field, Label } from "@/components/form";
@@ -13,10 +14,12 @@ import { tap } from "@/lib/haptics";
 import { goTo } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
 
+const thisYear = dateFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
+const otherYear = dateFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const day = (iso: string) => {
   const d = new Date(iso);
   const same = d.getUTCFullYear() === new Date().getUTCFullYear();
-  return d.toLocaleDateString("en", { day: "numeric", month: "short", ...(same ? null : { year: "numeric" }), timeZone: "UTC" });
+  return (same ? thisYear : otherYear)(d);
 };
 
 /** One person's loans: the running balance, You gave / You got, and the history. */

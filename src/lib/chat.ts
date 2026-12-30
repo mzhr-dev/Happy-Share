@@ -7,6 +7,8 @@
  * from the list into tags when the message is sent.
  */
 
+import { dateFormat } from "./dates";
+
 export const MESSAGE_MAX = 2000;
 export const EVERYONE = "all";
 
@@ -83,6 +85,12 @@ export function insertTag(text: string, start: number, cursor: number, name: str
   return { text: next, cursor: start + insert.length };
 }
 
+const weekDay = dateFormat("en", { weekday: "long", day: "numeric", month: "short" });
+const weekDayYear = dateFormat("en", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+const plainDay = dateFormat("en", { day: "numeric", month: "short" });
+const plainDayYear = dateFormat("en", { day: "numeric", month: "short", year: "numeric" });
+const clock = dateFormat("en", { hour: "numeric", minute: "2-digit" });
+
 /** Day headings in the chat: Today, Yesterday, or a date. */
 export function chatDay(iso: string | Date, now = new Date()): string {
   const d = new Date(iso);
@@ -90,11 +98,12 @@ export function chatDay(iso: string | Date, now = new Date()): string {
   const diff = Math.round((day(now) - day(d)) / 86400000);
   if (diff === 0) return "Today";
   if (diff === 1) return "Yesterday";
-  return d.toLocaleDateString("en", { weekday: diff < 7 ? "long" : undefined, day: "numeric", month: "short", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+  const sameYear = d.getFullYear() === now.getFullYear();
+  return (diff < 7 ? (sameYear ? weekDay : weekDayYear) : sameYear ? plainDay : plainDayYear)(d);
 }
 
 export function chatTime(iso: string | Date): string {
-  return new Date(iso).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
+  return clock(new Date(iso));
 }
 
 // The shapes the server sends for a chat (website and app).

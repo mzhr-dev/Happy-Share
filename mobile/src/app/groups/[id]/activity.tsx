@@ -1,11 +1,14 @@
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
+import { dateFormat } from "@shared/dates";
 import { ActivitySkeleton } from "@/components/skeletons";
 import { EmptyState, ListCard, LoadError, Page, PageHeader, Screen, T } from "@/components/ui";
 import { useApi, type ActivityResponse, type GroupResponse } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
 
 /** Change history: every add, edit and delete, so everyone can see who changed what. */
+const when = dateFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
 export default function Activity() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
@@ -32,7 +35,7 @@ export default function Activity() {
                   {a.message}
                 </T>
                 <T size={12} color={t.slate500}>
-                  {new Date(a.createdAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                  {when(a.createdAt)}
                 </T>
               </View>
             ))}

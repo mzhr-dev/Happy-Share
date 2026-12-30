@@ -26,7 +26,7 @@ const BLACK = "#000000";
 const HALF = (Math.PI * 21) / 2;
 
 /**
- * The opening animation, played once when the app starts: on a black screen
+ * The opening animation, played once when the app starts (about a second, so it never keeps anyone waiting): on a black screen
  * the nest weaves itself from the bottom out to both tips, the egg drops in
  * and settles with a small bounce, a soft ring spreads from it, the name
  * rises in, and the whole screen fades away into the app.
@@ -47,14 +47,14 @@ export function Intro() {
       draw.value = 1;
       egg.value = 1;
       word.value = 1;
-      exit.value = withDelay(500, withTiming(1, { duration: 250 }, (ok) => ok && runOnJS(finish)()));
+      exit.value = withDelay(250, withTiming(1, { duration: 200 }, (ok) => ok && runOnJS(finish)()));
       return;
     }
-    draw.value = withDelay(120, withTiming(1, { duration: 720, easing: Easing.bezier(0.65, 0, 0.35, 1) }));
-    egg.value = withDelay(520, withSpring(1, { damping: 9, stiffness: 170, mass: 0.7 }));
-    ring.value = withDelay(820, withTiming(1, { duration: 800, easing: Easing.out(Easing.cubic) }));
-    word.value = withDelay(900, withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic) }));
-    exit.value = withDelay(1900, withTiming(1, { duration: 380, easing: Easing.in(Easing.quad) }, (ok) => ok && runOnJS(finish)()));
+    draw.value = withDelay(40, withTiming(1, { duration: 420, easing: Easing.bezier(0.65, 0, 0.35, 1) }));
+    egg.value = withDelay(260, withSpring(1, { damping: 11, stiffness: 280, mass: 0.6 }));
+    ring.value = withDelay(430, withTiming(1, { duration: 480, easing: Easing.out(Easing.cubic) }));
+    word.value = withDelay(420, withTiming(1, { duration: 280, easing: Easing.out(Easing.cubic) }));
+    exit.value = withDelay(900, withTiming(1, { duration: 220, easing: Easing.in(Easing.quad) }, (ok) => ok && runOnJS(finish)()));
   }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const leftArc = useAnimatedProps(() => ({ strokeDashoffset: HALF * (1 - draw.value), strokeOpacity: draw.value > 0.01 ? 1 : 0 }));

@@ -3,6 +3,9 @@
 
 import { categoryOf } from "./categories";
 import { formatMoney } from "./money";
+import { dateFormat } from "./dates";
+
+const monthYear = dateFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 type ExpenseRow = {
   description: string;
@@ -31,7 +34,7 @@ export function shiftMonth(month: string, by: number) {
 
 export function monthLabel(month: string) {
   const [y, m] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  return monthYear(new Date(Date.UTC(y, m - 1, 15)));
 }
 
 export function buildMonthReport(

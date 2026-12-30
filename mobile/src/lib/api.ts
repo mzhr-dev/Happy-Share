@@ -170,6 +170,45 @@ export function useApi<T>(path: string | null, { maxAge }: { maxAge?: number } =
   return { data, error, refreshing, refresh: () => load(true), reload: () => load(false) };
 }
 
+const prefetched = new Set<string>();
+
+/**
+ * Quietly gets screens the person is likely to open next, one at a time, so the first
+ * visit opens at once. Only screens with nothing saved yet, and once per run of the app.
+ */
+export function usePrefetch(paths: string[]) {
+  const send = useAuthedRequest();
+  const list = paths.join("\n");
+  useEffect(() => {
+    if (!list) return;
+    let stop = false;
+    const timer = setTimeout(async () => {
+      for (const path of list.split("\n")) {
+        const person = cacheOwner();
+        const gen = currentGeneration();
+        const key = `${person} ${gen} ${path}`;
+        if (stop || AppState.currentState !== "active") return;
+        if (prefetched.has(`${person} ${path}`) || inflight.has(key) || readCache(path) !== null) continue;
+        prefetched.add(`${person} ${path}`);
+        const ask = send(path);
+        inflight.set(key, ask); // opening the screen meanwhile waits for this answer instead of asking again
+        try {
+          const { res, body } = await ask;
+          if (res.ok) writeCache(path, body, gen, person);
+        } catch {
+          return; // no connection: the screen loads when it's opened
+        } finally {
+          if (inflight.get(key) === ask) inflight.delete(key);
+        }
+      }
+    }, 600);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [list, send]);
+}
+
 export type ActResult = { ok: boolean; error?: string; go?: string };
 
 /**

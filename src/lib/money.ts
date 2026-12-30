@@ -60,10 +60,10 @@ export function formatMoney(minor: number, currency = "USD", opts: { signed?: bo
   const symbol = CURRENCIES[currency]?.symbol ?? currency;
   const abs = Math.abs(minor);
   const hasFraction = abs % 100 !== 0;
-  const num = (abs / 100).toLocaleString("en-US", {
-    minimumFractionDigits: hasFraction ? 2 : 0,
-    maximumFractionDigits: 2,
-  });
+  // Commas by hand: the same as toLocaleString("en-US"), which is slow on phones.
+  const num = Number.isInteger(abs) && abs < 1e12
+    ? String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+$)/g, ",") + (hasFraction ? `.${String(abs % 100).padStart(2, "0")}` : "")
+    : (abs / 100).toLocaleString("en-US", { minimumFractionDigits: hasFraction ? 2 : 0, maximumFractionDigits: 2 });
   const sign = minor < 0 ? "−" : opts.signed && minor > 0 ? "+" : "";
   // "Rs 1,200" and "CHF 1,200" keep a space; "$1,200" and "€1,200" don't.
   const gap = /[A-Za-z]$/.test(symbol) ? " " : "";

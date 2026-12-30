@@ -5,6 +5,7 @@ import { ActivityIndicator, AppState, FlatList, Platform, Pressable, TextInput, 
 import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { dateFormat } from "@shared/dates";
 import { categoryOf } from "@shared/categories";
 import {
   chatDay,
@@ -557,7 +558,7 @@ function quoteLabel(q: ChatQuote | null) {
   return q.kind === "expense" ? `🧾 ${q.description}` : `↔ ${q.from} paid ${q.to}`;
 }
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short", timeZone: "UTC" });
+const shortDate = dateFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
 
 function QuoteLine({ q, currency }: { q: Quotable; currency: string }) {
   const t = useTheme();
