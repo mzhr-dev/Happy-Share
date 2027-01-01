@@ -390,7 +390,7 @@ export default function ChatScreen() {
       />
 
       {/* Shown over the list, not inside it: the list is drawn flipped, which would turn this text backwards. */}
-      {messages.length === 0 && (
+      {lines.length === 0 && (
         <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, justifyContent: "center" }}>
           <EmptyChat />
         </View>

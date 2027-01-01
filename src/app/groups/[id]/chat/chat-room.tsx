@@ -312,7 +312,7 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
             <p className="py-4 text-center text-xs text-slate-400">This is the start of the group&apos;s chat.</p>
           ) : null}
           {rows}
-          {messages.length === 0 && <EmptyChat />}
+          {lines.length === 0 && <EmptyChat />}
         </div>
       </div>
 
