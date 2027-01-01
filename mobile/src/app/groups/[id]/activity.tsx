@@ -20,7 +20,7 @@ export default function Activity() {
       <PageHeader title="Change history" subtitle={g.data?.group.name} />
       <Screen refreshing={q.refreshing} onRefresh={q.refresh}>
         <T size={14} color={t.slate600} style={{ marginBottom: 12 }}>
-          Every add, edit and delete in this group, so everyone can see who changed what.
+          {g.data?.own ? "Changes that involve you, and who made them." : "Every add, edit and delete in this group, and who made it."}
         </T>
         {q.data.items.length === 0 ? (
           <EmptyState icon="🕘" title="Nothing yet" />

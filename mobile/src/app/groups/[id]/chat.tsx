@@ -9,14 +9,17 @@ import { dateFormat } from "@shared/dates";
 import { categoryOf } from "@shared/categories";
 import {
   chatDay,
+  chatLines,
   chatTime,
   encodeMessage,
   EVERYONE,
   insertTag,
+  mergeById,
   MESSAGE_MAX,
   messageParts,
   messageText,
   tagInProgress,
+  type ChatEvent,
   type ChatMember,
   type ChatMessage,
   type ChatPage,
@@ -25,6 +28,7 @@ import {
 } from "@shared/chat";
 import { formatMoney } from "@shared/money";
 import { Field } from "@/components/form";
+import { EventLine } from "@/components/chat-event";
 import { Sheet, useConfirm } from "@/components/sheet";
 import { fontFor } from "@/components/text";
 import { ChatSkeleton, QuoteBones } from "@/components/skeletons";
@@ -41,8 +45,8 @@ const RUN_MS = 5 * 60 * 1000;
 const web = Platform.OS === "web";
 
 type Pick = { id: string; name: string };
-/** One line in the list: a message, a day label, or the "New messages" line. */
-type Item = { key: string; kind: "msg"; m: ChatMessage; first: boolean; last: boolean } | { key: string; kind: "day"; label: string } | { key: string; kind: "new" };
+/** One line in the list: a message, a change in the group, a day label, or the "New messages" line. */
+type Item = { key: string; kind: "msg"; m: ChatMessage; first: boolean; last: boolean } | { key: string; kind: "event"; e: ChatEvent } | { key: string; kind: "day"; label: string } | { key: string; kind: "new" };
 
 export default function ChatScreen() {
   const { id, quote: quoteParam, m: jumpParam } = useLocalSearchParams<{ id: string; quote?: string; m?: string }>();
@@ -56,6 +60,7 @@ export default function ChatScreen() {
   const [page, setPage] = useState<ChatPage | null>(() => readCache<ChatPage>(path));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>(() => page?.messages ?? []);
+  const [events, setEvents] = useState<ChatEvent[]>(() => page?.events ?? []);
   const [hasMore, setHasMore] = useState(page?.hasMore ?? false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [text, setText] = useState("");
@@ -81,7 +86,7 @@ export default function ChatScreen() {
     if (loading.current) return;
     loading.current = true;
     try {
-      const { res, body } = await request(path, await getToken());
+      const { res, body } = await request(`${path}?events=1`, await getToken());
       if (res.status === 404 || res.status === 403) {
         dropCache(path);
         setPage(null);
@@ -95,6 +100,7 @@ export default function ChatScreen() {
       }
       setPage(p);
       setMessages(p.messages);
+      setEvents(p.events ?? []);
       setHasMore(p.hasMore);
       setLoadError(null);
       act("markChatRead", { args: [id] });
@@ -109,13 +115,9 @@ export default function ChatScreen() {
     load();
   }, [load]);
 
-  const merge = useCallback((incoming: ChatMessage[]) => {
-    if (!incoming.length) return;
-    setMessages((old) => {
-      const byId = new Map(old.map((x) => [x.id, x]));
-      for (const x of incoming) byId.set(x.id, x);
-      return [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    });
+  const merge = useCallback((data: { messages: ChatMessage[]; events?: ChatEvent[] }) => {
+    setMessages((old) => mergeById(old, data.messages));
+    setEvents((old) => mergeById(old, data.events ?? []));
   }, []);
 
   const poll = useCallback(async () => {
@@ -123,12 +125,12 @@ export default function ChatScreen() {
     // Still showing the saved chat (or nothing): load it properly first.
     if (!since.current) return load();
     try {
-      const { res, body } = await request(`/api/v1/groups/${id}/chat?after=${encodeURIComponent(since.current)}`, await getToken());
+      const { res, body } = await request(`/api/v1/groups/${id}/chat?events=1&after=${encodeURIComponent(since.current)}`, await getToken());
       if (!res.ok) return;
       since.current = body.now;
       const fresh = body.messages as ChatMessage[];
+      merge(body);
       if (fresh.length) {
-        merge(fresh);
         if (fresh.some((x) => x.memberId !== page?.meId)) act("markChatRead", { args: [id] });
       }
     } catch {
@@ -136,11 +138,20 @@ export default function ChatScreen() {
     }
   }, [id, getToken, merge, act, load, page?.meId]);
 
-  // Keep the newest messages, so the chat opens straight away next time.
+  const lines = useMemo(() => chatLines(messages, events), [messages, events]);
+
+  // Keep the newest lines, so the chat opens straight away next time.
   useEffect(() => {
     if (!page || !since.current) return;
-    writeCache(path, { ...page, messages: messages.slice(-40), hasMore: hasMore || messages.length > 40 }, currentGeneration(), cacheOwner());
-  }, [path, page, messages, hasMore]);
+    const keep = lines.slice(-40);
+    const saved = {
+      ...page,
+      messages: keep.flatMap((l) => (l.type === "msg" ? [l.m] : [])),
+      events: keep.flatMap((l) => (l.type === "event" ? [l.e] : [])),
+      hasMore: hasMore || lines.length > 40,
+    };
+    writeCache(path, saved, currentGeneration(), cacheOwner());
+  }, [path, page, lines, hasMore]);
 
   // Check for new messages every few seconds while this screen is open.
   useFocusEffect(
@@ -158,13 +169,13 @@ export default function ChatScreen() {
   );
 
   const loadOlder = async () => {
-    const oldest = messages[0];
+    const oldest = lines[0];
     if (!hasMore || loadingOlder || !oldest) return;
     setLoadingOlder(true);
     try {
-      const { res, body } = await request(`/api/v1/groups/${id}/chat?before=${encodeURIComponent(oldest.createdAt)}`, await getToken());
+      const { res, body } = await request(`/api/v1/groups/${id}/chat?events=1&before=${encodeURIComponent(oldest.createdAt)}`, await getToken());
       if (res.ok) {
-        merge(body.messages);
+        merge(body);
         setHasMore(body.hasMore);
       }
     } finally {
@@ -191,20 +202,30 @@ export default function ChatScreen() {
   const items = useMemo<Item[]>(() => {
     const out: Item[] = [];
     let lastDay = "";
-    messages.forEach((m, i) => {
-      const day = chatDay(m.createdAt);
+    lines.forEach((line, i) => {
+      const day = chatDay(line.createdAt);
       if (day !== lastDay) {
-        out.push({ key: `d-${m.id}`, kind: "day", label: day });
+        out.push({ key: `d-${line.id}`, kind: "day", label: day });
         lastDay = day;
       }
+      if (line.type === "event") {
+        out.push({ key: line.id, kind: "event", e: line.e });
+        return;
+      }
+      const m = line.m;
       if (m.id === firstNew.current) out.push({ key: "new", kind: "new" });
-      const prev = messages[i - 1];
-      const next = messages[i + 1];
+      // A change in between starts a new run of messages.
+      const msgAt = (k: number) => {
+        const l = lines[k];
+        return l?.type === "msg" ? l.m : undefined;
+      };
+      const prev = msgAt(i - 1);
+      const next = msgAt(i + 1);
       const near = (a: ChatMessage, b: ChatMessage) => a.memberId === b.memberId && chatDay(a.createdAt) === chatDay(b.createdAt) && Math.abs(new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()) < RUN_MS;
       out.push({ key: m.id, kind: "msg", m, first: !prev || !near(prev, m) || m.id === firstNew.current, last: !next || !near(m, next) || next.id === firstNew.current });
     });
     return out.reverse();
-  }, [messages]);
+  }, [lines]);
 
   // Opened from an alert about one message: scroll to it once it's loaded.
   const jumped = useRef(false);
@@ -315,7 +336,7 @@ export default function ChatScreen() {
         onScrollToIndexFailed={() => {}}
         contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 12, flexGrow: 1, width: "100%", maxWidth: 672, alignSelf: "center" }}
         ListFooterComponent={
-          <>{messages.length ? (
+          <>{lines.length ? (
             loadingOlder ? (
               <ActivityIndicator color={t.credit700} style={{ marginVertical: 16 }} />
             ) : !hasMore ? (
@@ -334,6 +355,8 @@ export default function ChatScreen() {
                 </T>
               </View>
             </View>
+          ) : item.kind === "event" ? (
+            <EventLine e={item.e} groupId={id} onChange={poll} />
           ) : item.kind === "new" ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 12 }}>
               <View style={{ flex: 1, height: 1, backgroundColor: t.credit300 }} />
@@ -554,6 +577,7 @@ function Attachment({ children, onClear, label }: { children: React.ReactNode; o
 
 function quoteLabel(q: ChatQuote | null) {
   if (!q) return "";
+  if (q.deleted && q.hidden) return q.kind === "expense" ? "An expense you're not part of" : "A payment you're not part of";
   if (q.deleted) return q.kind === "expense" ? "An expense (deleted)" : "A payment (deleted)";
   return q.kind === "expense" ? `🧾 ${q.description}` : `↔ ${q.from} paid ${q.to}`;
 }
@@ -593,7 +617,7 @@ function QuoteCard({ q, groupId, currency, mine }: { q: ChatQuote; groupId: stri
     return (
       <View style={{ marginBottom: 6, borderRadius: 16, backgroundColor: mine ? "rgba(255,255,255,0.1)" : t.bubbleCard, paddingHorizontal: 12, paddingVertical: 8 }}>
         <T size={13} color={mine ? t.mineInk : t.slate500} style={{ fontStyle: "italic", opacity: mine ? 0.75 : 1 }}>
-          This {q.kind} was deleted
+          {q.hidden ? `Only the people in this ${q.kind} can see it` : `This ${q.kind} was deleted`}
         </T>
       </View>
     );

@@ -11,9 +11,13 @@ import {
   applyPayment,
   prepareExpense,
   preparePayment,
+  type Done,
   type PaymentInput,
 } from "@/lib/group-ops";
+import { watchBudget } from "@/lib/budget-data";
+import { viewerOf } from "@/lib/privacy";
 import { canManage } from "@/lib/roles";
+import { applySalary, prepareSalary, type SalaryInput } from "@/lib/salary-data";
 
 type Result = { error?: string } | undefined;
 
@@ -38,10 +42,12 @@ export async function approveRequest(groupId: string, requestId: string): Promis
 
   const payload = r.payload as { input?: unknown };
   const createdBy = r.member.userId ?? user.id;
-  let result: { error: string } | { message: string };
+  let result: { error: string } | Done;
+  let checkBudget = async () => {};
   try {
     if (r.kind === "expense.create" || r.kind === "expense.update") {
       const prep = await prepareExpense(groupId, group.currency, payload.input);
+      if ("prep" in prep) checkBudget = await watchBudget(group, prep.prep.date);
       result = "error" in prep ? prep : await applyExpense(groupId, group.currency, r.kind === "expense.update" ? r.targetId : null, prep.prep, createdBy);
     } else if (r.kind === "expense.delete") {
       result = await applyDeleteExpense(groupId, group.currency, r.targetId ?? "");
@@ -50,6 +56,9 @@ export async function approveRequest(groupId: string, requestId: string): Promis
       result = "error" in prep ? prep : await applyPayment(groupId, group.currency, prep.prep, createdBy);
     } else if (r.kind === "payment.delete") {
       result = await applyDeletePayment(groupId, group.currency, r.targetId ?? "");
+    } else if (r.kind === "salary.create") {
+      const prep = await prepareSalary(groupId, payload.input as SalaryInput);
+      result = "error" in prep ? prep : await applySalary(groupId, group.currency, prep.prep, user.id);
     } else {
       result = { error: "Unknown request." };
     }
@@ -61,12 +70,24 @@ export async function approveRequest(groupId: string, requestId: string): Promis
     await undo();
     return { error: `Can't apply this any more: ${result.error} You can reject it instead.` };
   }
-  await logActivity(groupId, user, `approved ${r.member.name}'s request and ${result.message}`);
-  const done = result.message;
+  const done = result;
+  const kind = r.kind.split(".")[0] as "expense" | "payment" | "salary";
+  await logActivity(groupId, user, `approved ${r.member.name}'s request and ${done.message}`, {
+    kind,
+    members: [r.memberId, ...done.members],
+    expenseId: done.expenseId,
+    settlementId: done.settlementId,
+  });
+  await checkBudget();
   await notifyGroup(groupId, user.id, {
     kind: "decision",
-    url: `/groups/${groupId}`,
-    body: (p) => (p.memberId === r.memberId ? `${user.name} approved your request: ${r.summary}` : `${user.name} approved ${r.member.name}'s request and ${done}`),
+    url: kind === "salary" ? `/groups/${groupId}/salary/${r.memberId}` : `/groups/${groupId}`,
+    body: (p) => {
+      if (p.memberId === r.memberId) return `${user.name} approved your request: ${r.summary}`;
+      // Members only hear about it if it involves them. Salaries stay between the person and the managers.
+      const hidden = kind === "salary" ? !canManage(p.role) : !!viewerOf({ id: p.memberId, role: p.role, userId: p.userId, group });
+      return hidden && !done.members.includes(p.memberId) ? null : `${user.name} approved ${r.member.name}'s request and ${done.message}`;
+    },
   });
   revalidatePath(`/groups/${groupId}`, "layout");
 }
@@ -77,7 +98,7 @@ export async function rejectRequest(groupId: string, requestId: string): Promise
   const r = await pending(groupId, requestId);
   if (!r) return { error: "This request was already handled." };
   await db.changeRequest.update({ where: { id: r.id }, data: { status: "rejected", decidedBy: user.name, decidedAt: new Date() } });
-  await logActivity(groupId, user, `rejected ${r.member.name}'s request: ${r.summary}`);
+  await logActivity(groupId, user, `rejected ${r.member.name}'s request: ${r.summary}`, { kind: "request", members: [r.memberId] });
   if (r.member.userId)
     await notifyGroup(groupId, user.id, {
       kind: "decision",
@@ -94,6 +115,6 @@ export async function cancelRequest(groupId: string, requestId: string): Promise
   const r = await pending(groupId, requestId);
   if (!r || r.memberId !== me.id) return { error: "This request was already handled." };
   await db.changeRequest.update({ where: { id: r.id }, data: { status: "cancelled", decidedAt: new Date() } });
-  await logActivity(groupId, user, `took back their request: ${r.summary}`);
+  await logActivity(groupId, user, `took back a request: ${r.summary}`, { kind: "request" });
   revalidatePath(`/groups/${groupId}`, "layout");
 }

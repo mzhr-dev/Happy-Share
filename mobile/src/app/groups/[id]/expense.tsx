@@ -29,6 +29,7 @@ function Form({ id, data }: { id: string; data: GroupResponse }) {
     currency: data.group.currency,
     people,
     meId,
+    groupKind: data.group.kind,
     approval: needsApproval(data.group, data.me.role),
     onDone: (go) => goTo(go, `/groups/${id}`),
     inlineError: false,

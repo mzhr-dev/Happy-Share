@@ -1,5 +1,6 @@
 import { apiMembership, json } from "@/lib/api";
 import { db } from "@/lib/db";
+import { seesBill, viewerOf } from "@/lib/privacy";
 import { addDueBills, type BillPayer, type BillSplit } from "@/lib/recurring";
 
 export const dynamic = "force-dynamic";
@@ -8,9 +9,10 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return json(async () => {
-    await apiMembership(id);
+    const viewer = viewerOf((await apiMembership(id)).member);
     await addDueBills([id]);
-    const bills = await db.recurringBill.findMany({ where: { groupId: id }, orderBy: [{ active: "desc" }, { nextDate: "asc" }] });
+    const all = await db.recurringBill.findMany({ where: { groupId: id }, orderBy: [{ active: "desc" }, { nextDate: "asc" }] });
+    const bills = all.filter((b) => seesBill(viewer, b));
     return {
       bills: bills.map((b) => ({
         id: b.id,

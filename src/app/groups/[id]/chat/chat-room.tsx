@@ -4,17 +4,21 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { deleteMessage, markChatRead, sendMessage } from "@/app/actions/chat";
 import { Avatar } from "@/components/ui";
+import { EventLine } from "./event-line";
 import { categoryOf } from "@/lib/categories";
 import {
   chatDay,
+  chatLines,
   chatTime,
   encodeMessage,
   EVERYONE,
   insertTag,
+  mergeById,
   MESSAGE_MAX,
   messageParts,
   messageText,
   tagInProgress,
+  type ChatEvent,
   type ChatMember,
   type ChatMessage,
   type ChatPage,
@@ -34,6 +38,7 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
   const groupId = initial.groupId;
   const meId = initial.meId;
   const [messages, setMessages] = useState<ChatMessage[]>(initial.messages);
+  const [events, setEvents] = useState<ChatEvent[]>(initial.events ?? []);
   const [hasMore, setHasMore] = useState(initial.hasMore);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [text, setText] = useState("");
@@ -66,13 +71,9 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
     firstNew.current = initial.messages.find((m) => m.memberId !== meId && new Date(m.createdAt).getTime() > last)?.id ?? "";
   }
 
-  const merge = useCallback((incoming: ChatMessage[]) => {
-    if (!incoming.length) return;
-    setMessages((old) => {
-      const byId = new Map(old.map((m) => [m.id, m]));
-      for (const m of incoming) byId.set(m.id, m);
-      return [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    });
+  const merge = useCallback((data: { messages: ChatMessage[]; events?: ChatEvent[] }) => {
+    setMessages((old) => mergeById(old, data.messages));
+    setEvents((old) => mergeById(old, data.events ?? []));
   }, []);
 
   const toBottom = useCallback((smooth = false) => {
@@ -93,18 +94,18 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
   // New messages keep the view at the bottom if you were already there.
   useLayoutEffect(() => {
     if (atBottom.current) toBottom(true);
-  }, [messages.length, toBottom]);
+  }, [messages.length, events.length, toBottom]);
 
   // Check for new (and deleted) messages every few seconds while the page is in view.
   const poll = useCallback(async () => {
     if (document.visibilityState !== "visible") return;
     try {
-      const res = await fetch(`/api/v1/groups/${groupId}/chat?after=${encodeURIComponent(since.current)}`, { cache: "no-store" });
+      const res = await fetch(`/api/v1/groups/${groupId}/chat?events=1&after=${encodeURIComponent(since.current)}`, { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as { messages: ChatMessage[]; now: string };
+      const data = (await res.json()) as { messages: ChatMessage[]; events?: ChatEvent[]; now: string };
       since.current = data.now;
+      merge(data);
       if (data.messages.length) {
-        merge(data.messages);
         if (data.messages.some((m) => m.memberId !== meId)) markChatRead(groupId).catch(() => {});
       }
     } catch {
@@ -129,17 +130,19 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
     return () => clearTimeout(t);
   }, [flash]);
 
+  const lines = useMemo(() => chatLines(messages, events), [messages, events]);
+
   const loadOlder = async () => {
     const el = scroller.current;
-    const oldest = messages[0];
+    const oldest = lines[0];
     if (!el || !oldest) return;
     setLoadingOlder(true);
     try {
-      const res = await fetch(`/api/v1/groups/${groupId}/chat?before=${encodeURIComponent(oldest.createdAt)}`, { cache: "no-store" });
-      const data = (await res.json()) as { messages: ChatMessage[]; hasMore: boolean };
+      const res = await fetch(`/api/v1/groups/${groupId}/chat?events=1&before=${encodeURIComponent(oldest.createdAt)}`, { cache: "no-store" });
+      const data = (await res.json()) as { messages: ChatMessage[]; events?: ChatEvent[]; hasMore: boolean };
       const height = el.scrollHeight;
       atBottom.current = false;
-      merge(data.messages);
+      merge(data);
       setHasMore(data.hasMore);
       // Keep the same message under your eyes after older ones appear above.
       requestAnimationFrame(() => (el.scrollTop += el.scrollHeight - height));
@@ -228,16 +231,21 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
   // ---- Drawing ----
   const rows: React.ReactNode[] = [];
   let lastDay = "";
-  messages.forEach((m, i) => {
-    const day = chatDay(m.createdAt);
+  lines.forEach((line, i) => {
+    const day = chatDay(line.createdAt);
     if (day !== lastDay) {
       rows.push(
-        <div key={`d-${m.id}`} className="sticky top-2 z-[1] my-3 flex justify-center">
+        <div key={`d-${line.id}`} className="sticky top-2 z-[1] my-3 flex justify-center">
           <span className="rounded-full bg-chat-bg/85 px-3 py-1 text-xs font-medium text-slate-400 backdrop-blur">{day}</span>
         </div>,
       );
       lastDay = day;
     }
+    if (line.type === "event") {
+      rows.push(<EventLine key={line.id} e={line.e} groupId={groupId} onChange={poll} />);
+      return;
+    }
+    const m = line.m;
     if (m.id === firstNew.current) {
       rows.push(
         <div key="new" className="my-3 flex items-center gap-3 text-xs font-semibold text-credit-700">
@@ -247,8 +255,10 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
         </div>,
       );
     }
-    const prev = messages[i - 1];
-    const next = messages[i + 1];
+    // A change in between starts a new run of messages.
+    const msgAt = (k: number) => (lines[k]?.type === "msg" ? lines[k].m : undefined);
+    const prev = msgAt(i - 1);
+    const next = msgAt(i + 1);
     const sameAsPrev = !!prev && prev.memberId === m.memberId && chatDay(prev.createdAt) === day && new Date(m.createdAt).getTime() - new Date(prev.createdAt).getTime() < RUN_MS && m.id !== firstNew.current;
     const sameAsNext = !!next && next.memberId === m.memberId && chatDay(next.createdAt) === day && new Date(next.createdAt).getTime() - new Date(m.createdAt).getTime() < RUN_MS && next.id !== firstNew.current;
     rows.push(
@@ -295,13 +305,14 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
           {hasMore ? (
             <div className="flex justify-center py-3">
               <button type="button" onClick={loadOlder} disabled={loadingOlder} className="btn-secondary px-4 py-1.5 text-sm">
-                {loadingOlder ? "Loading…" : "Show earlier messages"}
+                {loadingOlder ? "Loading…" : "Show earlier"}
               </button>
             </div>
-          ) : messages.length ? (
+          ) : lines.length ? (
             <p className="py-4 text-center text-xs text-slate-400">This is the start of the group&apos;s chat.</p>
           ) : null}
-          {messages.length === 0 ? <EmptyChat /> : rows}
+          {rows}
+          {messages.length === 0 && <EmptyChat />}
         </div>
       </div>
 
@@ -426,7 +437,7 @@ export function ChatRoom({ initial, startQuote, now }: { initial: ChatPage; star
 
 function EmptyChat() {
   return (
-    <div className="mx-auto mt-16 max-w-xs text-center">
+    <div className="mx-auto mt-16 mb-6 max-w-xs text-center">
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-credit-50 text-2xl">💬</div>
       <p className="mt-4 text-[17px] font-semibold">Start the conversation</p>
       <p className="mt-1 text-sm leading-relaxed text-slate-500">
@@ -449,6 +460,7 @@ function Attachment({ children, onClear, label }: { children: React.ReactNode; o
 
 function quoteLabel(q: ChatQuote | null) {
   if (!q) return "";
+  if (q.deleted && q.hidden) return q.kind === "expense" ? "An expense you're not part of" : "A payment you're not part of";
   if (q.deleted) return q.kind === "expense" ? "An expense (deleted)" : "A payment (deleted)";
   return q.kind === "expense" ? `🧾 ${q.description}` : `↔ ${q.from} paid ${q.to}`;
 }
@@ -485,7 +497,7 @@ function QuoteCard({ q, groupId, currency, mine }: { q: ChatQuote; groupId: stri
   if (q.deleted)
     return (
       <div className={`mb-1.5 rounded-2xl px-3 py-2 text-[13px] italic ${mine ? "bg-white/10 text-mine-ink/75" : "bg-bubble-card text-slate-500"}`}>
-        This {q.kind} was deleted
+        {q.hidden ? `Only the people in this ${q.kind} can see it` : `This ${q.kind} was deleted`}
       </div>
     );
   const title = mine ? "text-mine-ink" : "text-ink";

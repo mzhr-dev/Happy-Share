@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { CURRENCIES, toMajorString } from "@shared/money";
-import { needsApproval } from "@shared/roles";
+import { canManage, needsApproval } from "@shared/roles";
 import { DateField, Field, Label, Select, todayISO } from "@/components/form";
 import { fontFor } from "@/components/text";
 import { SettleSkeleton } from "@/components/skeletons";
@@ -38,6 +38,19 @@ function Form({ id, data, sp }: { id: string; data: GroupResponse; sp: { from?: 
   const [note, setNote] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // Members record only payments they made or received: picking someone else on one side puts you on the other.
+  const ownOnly = !canManage(data.me.role);
+  const other = people.find((p) => p.id !== meId)?.id ?? "";
+  const pickFrom = (v: string) => {
+    setFrom(v);
+    if (ownOnly && v !== meId) setTo(meId);
+    else if (v === toId) setTo(v === meId ? other : meId);
+  };
+  const pickTo = (v: string) => {
+    setTo(v);
+    if (ownOnly && v !== meId) setFrom(meId);
+    else if (v === fromId) setFrom(v === meId ? other : meId);
+  };
   const approval = needsApproval(data.group, data.me.role);
   const cur = data.group.currency;
   const options = people.map((p) => ({ value: p.id, label: p.id === meId ? `${p.name} (you)` : p.name }));
@@ -54,14 +67,14 @@ function Form({ id, data, sp }: { id: string; data: GroupResponse; sp: { from?: 
             <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Label>Who paid</Label>
-                <Select title="Who paid" value={fromId} onChange={setFrom} options={options} />
+                <Select title="Who paid" value={fromId} onChange={pickFrom} options={options} />
               </View>
               <T size={16} color={t.slate400} style={{ paddingBottom: 12 }}>
                 →
               </T>
               <View style={{ flex: 1 }}>
                 <Label>Who received</Label>
-                <Select title="Who received" value={toId} onChange={setTo} options={options} />
+                <Select title="Who received" value={toId} onChange={pickTo} options={options} />
               </View>
             </View>
             <View>

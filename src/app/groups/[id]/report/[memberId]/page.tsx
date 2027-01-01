@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui";
 import { StatementReceipt } from "@/components/statement-receipt";
 import { requireMembership } from "@/lib/access";
+import { viewerOf } from "@/lib/privacy";
 import { monthKey, shiftMonth } from "@/lib/report";
 import { parsePeriod, periodLabel, statementText } from "@/lib/statement";
 import { loadStatement } from "@/lib/statement-data";
@@ -22,7 +23,7 @@ export default async function StatementPage({
   const { group, member: me } = await requireMembership(id);
   const thisMonth = monthKey(new Date());
   const period = parsePeriod((await searchParams).period, thisMonth);
-  const data = await loadStatement(group, memberId, period);
+  const data = await loadStatement(group, memberId, period, viewerOf(me));
   if (!data) notFound();
   const s = data.statement;
   const href = (p: string, who = memberId) => `/groups/${id}/report/${who}?period=${p}`;
@@ -32,11 +33,11 @@ export default async function StatementPage({
     <>
       <PageHeader title="Statement" back={`/groups/${id}?tab=balances`} subtitle={group.name} />
       <main className="mx-auto max-w-md px-4 pb-40 pt-4">
-        <PersonPicker
+        {data.people.length > 1 && <PersonPicker
           value={memberId}
           people={data.people.map((p) => ({ ...p, name: p.id === me.id ? `${p.name} (you)` : p.name }))}
           hrefs={Object.fromEntries(data.people.map((p) => [p.id, href(period, p.id)]))}
-        />
+        />}
 
         <div className="mt-3 grid grid-cols-2 rounded-full bg-slate-100 p-1 text-[14px] font-semibold">
           <Link replace href={href(month)} className={`rounded-full py-2 text-center transition ${period !== "all" ? "bg-sheet text-ink shadow-[0_1px_3px_rgb(15_36_18/0.12)] dark:bg-slate-300" : "text-slate-500 hover:text-ink"}`}>

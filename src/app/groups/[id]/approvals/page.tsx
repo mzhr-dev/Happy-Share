@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { Avatar, EmptyState, PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
-import { categoryOf } from "@/lib/categories";
 import { db } from "@/lib/db";
-import type { ExpenseInput, PaymentInput } from "@/lib/group-ops";
-import { formatMoney, toMinor } from "@/lib/money";
+import { requestDetails } from "@/lib/requests";
 import { canManage } from "@/lib/roles";
-import { RequestButtons } from "./buttons";
+import { RequestCard } from "./buttons";
 
 export const metadata = { title: "Approvals" };
 
@@ -15,54 +13,23 @@ const KIND: Record<string, { label: string; tone: string }> = {
   "expense.update": { label: "Edit", tone: "bg-sky-100 text-sky-800" },
   "expense.delete": { label: "Delete", tone: "bg-debit-100 text-debit-800" },
   "payment.create": { label: "New payment", tone: "bg-credit-100 text-credit-800" },
+  "salary.create": { label: "Salary", tone: "bg-amber-100 text-amber-900" },
   "payment.delete": { label: "Delete payment", tone: "bg-debit-100 text-debit-800" },
 };
 const STATUS: Record<string, string> = { approved: "Approved", rejected: "Rejected", cancelled: "Taken back" };
 
 const when = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-const dayFmt = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const day = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? dayFmt.format(new Date(`${iso}T12:00:00Z`)) : iso);
 
 export default async function ApprovalsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { member: me, group } = await requireMembership(id);
   const manages = canManage(me.role);
   const mine = manages ? {} : { memberId: me.id };
-  const [pending, done, members] = await Promise.all([
+  const [pending, done] = await Promise.all([
     db.changeRequest.findMany({ where: { groupId: id, status: "pending", ...mine }, include: { member: true }, orderBy: { createdAt: "asc" } }),
     db.changeRequest.findMany({ where: { groupId: id, status: { not: "pending" }, ...mine }, include: { member: true }, orderBy: { decidedAt: "desc" }, take: 15 }),
-    db.member.findMany({ where: { groupId: id }, select: { id: true, name: true } }),
   ]);
-  const name = (mid: string) => (mid === me.id ? "you" : members.find((m) => m.id === mid)?.name ?? "someone");
-  const m = (v: number) => formatMoney(v, group.currency);
-
-  // What the change would be now, for edits and deletes.
-  const targets = await db.expense.findMany({
-    where: { groupId: id, id: { in: pending.filter((r) => r.kind.startsWith("expense.") && r.targetId).map((r) => r.targetId!) } },
-    select: { id: true, amount: true, description: true },
-  });
-
-  function details(r: (typeof pending)[number]) {
-    const p = r.payload as { input?: ExpenseInput | PaymentInput };
-    if ((r.kind === "expense.create" || r.kind === "expense.update") && p.input) {
-      const e = p.input as ExpenseInput;
-      const cat = categoryOf(e.category);
-      const old = targets.find((t) => t.id === r.targetId);
-      const payers = e.payers.length === 1 ? name(e.payers[0].memberId) : e.payers.map((x) => `${name(x.memberId)} ${m(toMinor(x.amount || "0") ?? 0)}`).join(", ");
-      return [
-        `${cat.icon} ${cat.label}, ${day(e.date)}`,
-        `Paid by ${payers}`,
-        `Split ${e.splitType === "equal" ? "equally" : `by ${e.splitType}`} between ${e.splits.map((s) => name(s.memberId)).join(", ")}`,
-        old ? `Now: "${old.description}" for ${m(old.amount)}` : r.kind === "expense.update" ? "The expense has been deleted since" : null,
-      ].filter(Boolean) as string[];
-    }
-    if (r.kind === "payment.create" && p.input) {
-      const pay = p.input as PaymentInput;
-      return [`On ${day(pay.date)}${pay.note ? `: ${pay.note}` : ""}`];
-    }
-    if (r.kind === "expense.delete" && !targets.some((t) => t.id === r.targetId)) return ["Already deleted"];
-    return [];
-  }
+  const details = await requestDetails(id, group.currency, me.id, pending);
 
   return (
     <>
@@ -85,7 +52,7 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ id: 
           ) : (
             <ul className="space-y-3">
               {pending.map((r) => (
-                <li key={r.id} className="card pop-in p-4">
+                <RequestCard key={r.id} groupId={id} requestId={r.id} canDecide={manages} isMine={r.memberId === me.id}>
                   <div className="flex items-start gap-3">
                     <Avatar name={r.member.name} id={r.member.id} />
                     <div className="min-w-0 flex-1">
@@ -100,8 +67,7 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ id: 
                       ))}
                     </div>
                   </div>
-                  <RequestButtons groupId={id} requestId={r.id} canDecide={manages} isMine={r.memberId === me.id} />
-                </li>
+                </RequestCard>
               ))}
             </ul>
           )}

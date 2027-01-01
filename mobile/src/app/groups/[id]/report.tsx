@@ -74,7 +74,7 @@ export default function Report() {
 
         <View style={{ borderRadius: 24, padding: 24, backgroundColor: t.cover, overflow: "hidden" }}>
           <T size={14} color="rgba(255,255,255,0.85)">
-            Spent this month
+            {d.own ? "Your share this month" : "Spent this month"}
           </T>
           <T size={40} weight="700" color="#fff" num lh={1.05} style={{ marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
             {m(r.total)}
@@ -112,7 +112,7 @@ export default function Report() {
               </Card>
             </Section>
 
-            <Section title="Each person" hint="Share: their part of what was bought. Paid: what they paid from their own pocket.">
+            <Section title={d.own ? "You" : "Each person"} hint={d.own ? "Share: your part of what was bought. Paid: what you paid from your own pocket." : "Share: their part of what was bought. Paid: what they paid from their own pocket."}>
               <Card style={{ overflow: "hidden" }}>
                 <View style={{ flexDirection: "row", backgroundColor: t.paper, paddingVertical: 8 }}>
                   <T size={14} weight="600" color={t.slate600} style={{ flex: 1, paddingHorizontal: 16 }}>
@@ -149,7 +149,7 @@ export default function Report() {
               </Card>
             </Section>
 
-            <Section title="Biggest expenses">
+            <Section title={d.own ? "Your biggest shares" : "Biggest expenses"}>
               <ListCard>
                 {r.top.map((e, i) => (
                   <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
@@ -173,7 +173,7 @@ export default function Report() {
           <Section title="Money moved this month">
             <ListCard>
               <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 10 }}>
-                <T size={15}>🤝 Paid back between people ({r.settledCount})</T>
+                <T size={15}>🤝 {d.own ? "Paid back to or by you" : "Paid back between people"} ({r.settledCount})</T>
                 <T size={15} num ls={0}>
                   {m(r.settledTotal)}
                 </T>
@@ -184,7 +184,7 @@ export default function Report() {
 
         <Section title="To settle up now" hint="Based on all expenses and payments so far, not just this month.">
           {d.transfers.length === 0 ? (
-            <EmptyState icon="✅" title="Everyone is settled up" />
+            <EmptyState icon="✅" title={d.own ? "You're settled up" : "Everyone is settled up"} />
           ) : (
             <ListCard>
               {d.transfers.map((x, i) => (

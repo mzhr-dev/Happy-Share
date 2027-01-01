@@ -1,19 +1,20 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
 import { View } from "react-native";
 import { dateFormat } from "@shared/dates";
-import { useConfirm } from "@/components/sheet";
+import Animated, { FadeOut, LinearTransition } from "react-native-reanimated";
+import { DecisionChip, RequestButtons } from "@/components/request-buttons";
 import { ApprovalsSkeleton } from "@/components/skeletons";
-import { Avatar, Button, Card, EmptyState, FormError, HAIR, ListCard, LoadError, Page, PageHeader, Screen, SectionTitle, T } from "@/components/ui";
-import { useAct, useApi, type ApprovalsResponse, type GroupResponse } from "@/lib/api";
-import { success } from "@/lib/haptics";
+import { Avatar, Card, EmptyState, HAIR, ListCard, LoadError, Page, PageHeader, Screen, SectionTitle, T } from "@/components/ui";
+import { useApi, type ApprovalsResponse, type GroupResponse } from "@/lib/api";
 import { useTheme, type Palette } from "@/lib/theme";
+import { useDecision } from "@/lib/use-decision";
 
 const KIND = (t: Palette): Record<string, { label: string; tone: [string, string] }> => ({
   "expense.create": { label: "New expense", tone: [t.credit100, t.credit800] },
   "expense.update": { label: "Edit", tone: [t.sky100, t.sky800] },
   "expense.delete": { label: "Delete", tone: [t.debit100, t.debit800] },
   "payment.create": { label: "New payment", tone: [t.credit100, t.credit800] },
+  "salary.create": { label: "Salary", tone: [t.amber100, t.amber800] },
   "payment.delete": { label: "Delete payment", tone: [t.debit100, t.debit800] },
 });
 const STATUS: Record<string, string> = { approved: "Approved", rejected: "Rejected", cancelled: "Taken back" };
@@ -56,7 +57,7 @@ export default function Approvals() {
             ) : (
               <View style={{ gap: 12 }}>
                 {pending.map((r) => (
-                  <Card key={r.id} pad={16}>
+                  <RequestCard key={r.id} id={id} requestId={r.id} canDecide={manages} isMine={r.isMine}>
                     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
                       <Avatar name={r.memberName} id={r.memberId} />
                       <View style={{ flex: 1, minWidth: 0 }}>
@@ -83,8 +84,7 @@ export default function Approvals() {
                         ))}
                       </View>
                     </View>
-                    <RequestButtons id={id} requestId={r.id} canDecide={manages} isMine={r.isMine} />
-                  </Card>
+                  </RequestCard>
                 ))}
               </View>
             )}
@@ -124,39 +124,22 @@ export default function Approvals() {
   );
 }
 
-function RequestButtons({ id, requestId, canDecide, isMine }: { id: string; requestId: string; canDecide: boolean; isMine: boolean }) {
+/** One waiting request. A tap answers it at once: the card says so, then fades away as the list updates. */
+function RequestCard({ id, requestId, canDecide, isMine, children }: { id: string; requestId: string; canDecide: boolean; isMine: boolean; children: React.ReactNode }) {
   const t = useTheme();
-  const act = useAct();
-  const confirm = useConfirm();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { decided, error, decide } = useDecision(id, requestId);
   return (
-    <View style={{ marginTop: 12, borderTopWidth: HAIR, borderTopColor: t.rule, paddingTop: 12 }}>
-      <FormError error={error} style={{ marginBottom: 8 }} />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
-        {isMine && !canDecide && (
-          <Button label="Take back" kind="secondary" size="sm" full={false} onPress={() => confirm({ message: "Take back this request?", confirmLabel: "Take back", run: () => act("cancelRequest", { args: [id, requestId] }) })} />
+    <Animated.View exiting={FadeOut.duration(250)} layout={LinearTransition.duration(250)}>
+      <Card pad={16}>
+        {children}
+        {decided ? (
+          <View style={{ marginTop: 12, borderTopWidth: HAIR, borderTopColor: t.rule, paddingTop: 12, flexDirection: "row", justifyContent: "flex-end" }}>
+            <DecisionChip status={decided} />
+          </View>
+        ) : (
+          <RequestButtons canDecide={canDecide} isMine={isMine} error={error} decide={decide} />
         )}
-        {canDecide && (
-          <>
-            <Button label="Reject" kind="danger" size="sm" full={false} onPress={() => confirm({ message: "Reject this change? Nothing in the group will change.", confirmLabel: "Reject", run: () => act("rejectRequest", { args: [id, requestId] }) })} />
-            <Button
-              label={busy ? "Approving…" : "Approve"}
-              size="sm"
-              full={false}
-              disabled={busy}
-              onPress={async () => {
-                setError("");
-                setBusy(true);
-                const r = await act("approveRequest", { args: [id, requestId] });
-                setBusy(false);
-                if (!r.ok) setError(r.error ?? "");
-                else success();
-              }}
-            />
-          </>
-        )}
-      </View>
-    </View>
+      </Card>
+    </Animated.View>
   );
 }

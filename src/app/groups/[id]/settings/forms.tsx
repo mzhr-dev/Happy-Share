@@ -5,6 +5,7 @@ import { addMember, removeMember, renameMember, resetInviteLink, setRole, update
 import { ConfirmButton } from "@/components/confirm-button";
 import { FormError, SubmitButton } from "@/components/form-bits";
 import { Avatar, Balance } from "@/components/ui";
+import { KindPicker } from "@/components/kind-picker";
 import { IconPicker } from "@/components/icon-picker";
 import { CURRENCIES } from "@/lib/money";
 import { ROLES, roleLabel } from "@/lib/roles";
@@ -60,7 +61,8 @@ export function MemberRow({
 }: {
   groupId: string;
   member: { id: string; name: string; role: string; hasAccount: boolean };
-  balance: number;
+  /** null: not for this person to see. */
+  balance: number | null;
   currency: string;
   isMe: boolean;
   canEdit: boolean;
@@ -85,7 +87,7 @@ export function MemberRow({
             <span className="truncate">{status}</span>
           </div>
         </div>
-        <Balance amount={balance} currency={currency} className="shrink-0 text-sm" />
+        {balance !== null && <Balance amount={balance} currency={currency} className="shrink-0 text-sm" />}
         {canManage && (
           <button
             type="button"
@@ -342,6 +344,8 @@ export function GroupSettingsForm({
   icon,
   requireApproval,
   membersCanAddPeople,
+  membersSeeAll,
+  kind,
 }: {
   groupId: string;
   name: string;
@@ -349,6 +353,8 @@ export function GroupSettingsForm({
   icon: string;
   requireApproval: boolean;
   membersCanAddPeople: boolean;
+  membersSeeAll: boolean;
+  kind: string;
 }) {
   const [state, action] = useActionState(updateGroup.bind(null, groupId), undefined);
   const [typed, setTyped] = useState(name);
@@ -361,6 +367,10 @@ export function GroupSettingsForm({
       <div>
         <label className="label" htmlFor="gname">Group name</label>
         <input id="gname" name="name" className="field" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={60} required />
+      </div>
+      <div>
+        <span className="label">Group type</span>
+        <KindPicker initial={kind} />
       </div>
       <div>
         <label className="label" htmlFor="gcur">Currency</label>
@@ -382,6 +392,12 @@ export function GroupSettingsForm({
           defaultChecked={membersCanAddPeople}
           title="Members can add and invite people"
           hint="Turn off so only admins and managers can add people or see the invite link."
+        />
+        <Toggle
+          name="membersSeeAll"
+          defaultChecked={membersSeeAll}
+          title="Members can see everyone's expenses"
+          hint="Off: members see only what involves them. Admins and managers always see everything. Salaries stay private either way."
         />
       </fieldset>
       <FormError error={state?.error} />

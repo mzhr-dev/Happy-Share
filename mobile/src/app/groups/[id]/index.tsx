@@ -1,14 +1,16 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
+import Animated, { FadeInUp, FadeOut } from "react-native-reanimated";
 import { categoryOf } from "@shared/categories";
 import { formatMoney, toMajorString } from "@shared/money";
 import { canManage } from "@shared/roles";
+import { KindCard } from "@/components/kind-card";
 import { Segmented } from "@/components/form";
 import { Sheet } from "@/components/sheet";
 import { SwipeRow } from "@/components/swipe-row";
 import { GroupSkeleton } from "@/components/skeletons";
-import { Avatar, Balance, BottomAction, Button, Card, Chevron, GroupLabel, HAIR, Icon, IconButton, ListCard, LoadError, Notice, Page, PageHeader, Row, Screen, SectionTitle, T } from "@/components/ui";
+import { Avatar, Balance, BottomAction, Button, Card, Chevron, EmptyState, GroupLabel, HAIR, Icon, IconButton, ListCard, LoadError, Notice, Page, PageHeader, Row, Screen, SectionTitle, T } from "@/components/ui";
 import { useAct, useApi, type GroupExpense, type GroupPayment, type GroupResponse } from "@/lib/api";
 import { monthOf, shortDate } from "@/lib/format";
 import { tap } from "@/lib/haptics";
@@ -18,6 +20,7 @@ type Ctx = { data: GroupResponse; id: string; cur: string; meId: string; name: (
 
 export default function GroupScreen() {
   const { id, sent } = useLocalSearchParams<{ id: string; sent?: string }>();
+  const t = useTheme();
   const [show, setShow] = useState(30);
   const q = useApi<GroupResponse>(`/api/v1/groups/${id}?show=${show}`);
   const [tab, setTab] = useState<"expenses" | "balances">("expenses");
@@ -50,27 +53,30 @@ export default function GroupScreen() {
         }
       />
       <Screen refreshing={q.refreshing} onRefresh={q.refresh} bottom={130}>
-        {sent || waiting > 0 ? (
+        {sent ? (
+          <SentNotice id={id} />
+        ) : manages && waiting > 0 ? (
           <View style={{ marginBottom: 16 }}>
-            <Notice tone={manages ? "amber" : "sky"} action={manages ? "Review" : "View"} onPress={() => router.push(`/groups/${id}/approvals`)}>
-              {manages ? "🔔  " : "⏳  "}
-              {manages ? (
-                <T size={14} weight="700" color="#78350f">{`${waiting} ${waiting === 1 ? "change" : "changes"}`}</T>
-              ) : sent ? (
-                <T size={14} weight="700" color="#075985">Sent for approval.</T>
-              ) : (
-                <T size={14} weight="700" color="#075985">{`${waiting} ${waiting === 1 ? "request" : "requests"}`}</T>
-              )}
-              {manages
-                ? " waiting for your approval"
-                : sent
-                  ? ` An admin or manager will review it${waiting > 1 ? `, with your ${waiting - 1} other ${waiting === 2 ? "request" : "requests"}` : ""}.`
-                  : " waiting for approval"}
+            <Notice tone="amber" action="Review" onPress={() => router.push(`/groups/${id}/approvals`)}>
+              {"🔔  "}
+              <T size={14} weight="700" color={t.amber900}>{`${waiting} ${waiting === 1 ? "change" : "changes"}`}</T>
+              {" waiting for your approval"}
             </Notice>
           </View>
         ) : null}
+        {ctx.data.card && (
+          <View style={{ marginBottom: 16 }}>
+            <KindCard card={ctx.data.card} cur={ctx.cur} />
+          </View>
+        )}
         {isNew ? (
-          <GettingStarted id={id} alone={active < 2} />
+          ctx.data.own ? (
+            <EmptyState icon="🧾" title="Nothing here yet">
+              Expenses and payments that involve you show up here. Only admins and managers see everyone&apos;s.
+            </EmptyState>
+          ) : (
+            <GettingStarted kind={group.kind} id={id} alone={active < 2} />
+          )
         ) : (
           <>
             <Summary {...ctx} />
@@ -90,15 +96,37 @@ export default function GroupScreen() {
         )}
       </Screen>
       <BottomAction label="Add expense" onPress={() => router.push(`/groups/${id}/expense`)} />
-      <GroupMenu open={menu} onClose={() => setMenu(false)} id={id} repeating={ctx.data.repeatingCount} isAdmin={ctx.data.me.role === "admin"} waiting={waiting} manages={manages} />
+      <GroupMenu open={menu} onClose={() => setMenu(false)} id={id} repeating={ctx.data.repeatingCount} isAdmin={ctx.data.me.role === "admin"} waiting={waiting} manages={manages} kind={group.kind} meId={ctx.meId} />
     </Page>
   );
 }
 
+/** "Sent for approval", for a few seconds after sending. */
+function SentNotice({ id }: { id: string }) {
+  const t = useTheme();
+  useEffect(() => {
+    const timer = setTimeout(() => router.setParams({ sent: undefined }), 4500);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <Animated.View entering={FadeInUp.duration(200)} exiting={FadeOut.duration(250)} style={{ marginBottom: 16 }}>
+      <Notice tone="sky" action="View" onPress={() => router.push(`/groups/${id}/approvals`)}>
+        {"⏳  "}
+        <T size={14} weight="700" color={t.sky800}>
+          Sent for approval.
+        </T>
+        {" An admin or manager will review it."}
+      </Notice>
+    </Animated.View>
+  );
+}
+
 /** Everything that isn't daily use lives behind one ⋯ button. */
-function GroupMenu({ open, onClose, id, repeating, isAdmin, waiting, manages }: { open: boolean; onClose: () => void; id: string; repeating: number; isAdmin: boolean; waiting: number; manages: boolean }) {
+function GroupMenu({ open, onClose, id, repeating, isAdmin, waiting, manages, kind, meId }: { kind?: string; meId: string; open: boolean; onClose: () => void; id: string; repeating: number; isAdmin: boolean; waiting: number; manages: boolean }) {
   const t = useTheme();
   const items = [
+    ...(kind === "office" ? [{ href: manages ? `/groups/${id}/salary` : `/groups/${id}/salary/${meId}`, icon: "💼", label: manages ? "Salaries" : "My salary" }] : []),
+    ...(kind === "home" ? [{ href: `/groups/${id}/budget`, icon: "🏠", label: "Home budget" }] : []),
     { href: `/groups/${id}/settings`, icon: "⚙️", label: "Settings & people" },
     { href: `/groups/${id}/approvals`, icon: "✅", label: `${manages ? "Approvals" : "My requests"}${waiting ? ` (${waiting})` : ""}` },
     { href: `/groups/${id}/recurring`, icon: "🔁", label: `Repeating bills${repeating ? ` (${repeating})` : ""}` },
@@ -138,7 +166,7 @@ function GroupMenu({ open, onClose, id, repeating, isAdmin, waiting, manages }: 
 }
 
 /** A brand-new group: show what to do first instead of empty lists. */
-function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
+function GettingStarted({ kind, id, alone }: { kind?: string; id: string; alone: boolean }) {
   const t = useTheme();
   const Step = ({ n, done, on, title, hint, href }: { n: string; done?: boolean; on: boolean; title: string; hint: string; href: string }) => (
     <Pressable
@@ -172,11 +200,11 @@ function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
         Set up your group
       </T>
       <T size={16} color={t.slate600} style={{ marginTop: 4 }}>
-        Two steps, then Paynest works out who owes whom.
+        {kind === "office" ? "Add your staff, then set what each person earns." : kind === "home" ? "Add your family, then what the home spends." : "Two steps, then Paynest works out who owes whom."}
       </T>
       <View style={{ marginTop: 20, gap: 12 }}>
-        <Step n="1" done={!alone} on={alone} title="Invite friends" hint={alone ? "Share a link on WhatsApp, or just add their names." : "Done. Add more any time."} href={`/groups/${id}/settings`} />
-        <Step n="2" on={!alone} title="Add your first expense" hint="Groceries, rent, a bill: whatever someone paid for." href={`/groups/${id}/expense`} />
+        <Step n="1" done={!alone} on={alone} title={kind === "office" ? "Add your staff" : kind === "home" ? "Add your family" : "Invite friends"} hint={alone ? "Share a link on WhatsApp, or just add their names." : "Done. Add more any time."} href={`/groups/${id}/settings`} />
+        <Step n="2" on={!alone} title="Add your first expense" hint={kind === "office" ? "Rent, supplies, tea: whatever the office paid for." : "Groceries, rent, a bill: whatever someone paid for."} href={`/groups/${id}/expense`} />
       </View>
     </Card>
   );
@@ -209,7 +237,7 @@ function Summary({ data, meId, id, cur, name }: Ctx) {
       </T>
       {mine === 0 && (
         <T size={14} color={t.slate500} style={{ marginTop: 8 }}>
-          {formatMoney(data.totalSpent, cur)} spent in this group so far.
+          {data.own ? `Your share so far is ${formatMoney(data.totalSpent, cur)}.` : `${formatMoney(data.totalSpent, cur)} spent in this group so far.`}
         </T>
       )}
       {mineT.length > 0 && (
@@ -323,11 +351,17 @@ function ExpenseRow({ e, meId, id, cur, name }: Ctx & { e: GroupExpense }) {
   );
 }
 
-function PaymentRow({ s, id, cur, name }: Ctx & { s: GroupPayment }) {
+function PaymentRow({ s, id, cur, name, data, meId }: Ctx & { s: GroupPayment }) {
   const t = useTheme();
   const act = useAct();
-  return (
-    <SwipeRow message="Delete this payment? Balances will change back." onDelete={() => act("deleteSettlement", { args: [id, s.id] })}>
+  // Members may delete only payments they made or got (or, seeing just their own, recorded).
+  const canDelete = canManage(data.me.role) || data.own || s.from === meId || s.to === meId;
+  const remove = async () => {
+    const r = await act("deleteSettlement", { args: [id, s.id] });
+    if (r.ok && r.go?.includes("sent=1")) router.setParams({ sent: "1" });
+    return r;
+  };
+  const row = (
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: t.dark ? t.credit50 : "#f7fdf4" }}>
         <Tile bg={t.credit100}>🤝</Tile>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -343,13 +377,19 @@ function PaymentRow({ s, id, cur, name }: Ctx & { s: GroupPayment }) {
           {formatMoney(s.amount, cur)}
         </T>
       </View>
+  );
+  return canDelete ? (
+    <SwipeRow message="Delete this payment? Balances will change back." onDelete={remove}>
+      {row}
     </SwipeRow>
+  ) : (
+    row
   );
 }
 
 function Balances({ data, meId, id, cur, name }: Ctx) {
   const t = useTheme();
-  const people = data.members.filter((m) => m.active || m.balance !== 0).sort((a, b) => b.balance - a.balance);
+  const people = data.members.filter((m) => !data.own || m.id === meId).filter((m) => m.active || m.balance !== 0).sort((a, b) => b.balance - a.balance);
   return (
     <View style={{ gap: 24 }}>
       <View>
@@ -357,13 +397,13 @@ function Balances({ data, meId, id, cur, name }: Ctx) {
         {data.transfers.length === 0 ? (
           <Card style={{ paddingHorizontal: 16, paddingVertical: 20 }}>
             <T size={15} color={t.slate600} center>
-              ✅ Everyone is settled up. Nobody owes anything.
+              {data.own ? "✅ You're settled up." : "✅ Everyone is settled up. Nobody owes anything."}
             </T>
           </Card>
         ) : (
           <>
             <T size={14} color={t.slate500} style={{ marginBottom: 8 }}>
-              The fewest payments that clear everything. Tap “Mark as paid” once the money is handed over.
+              {data.own ? "What clears your balance." : "The fewest payments that clear everything."} Tap “Mark as paid” once the money is handed over.
             </T>
             <ListCard>
               {data.transfers.map((x, i) => {
@@ -393,9 +433,9 @@ function Balances({ data, meId, id, cur, name }: Ctx) {
         )}
       </View>
       <View>
-        <SectionTitle style={{ marginBottom: 4 }}>Everyone</SectionTitle>
+        <SectionTitle style={{ marginBottom: 4 }}>{data.own ? "You" : "Everyone"}</SectionTitle>
         <T size={14} color={t.slate500} style={{ marginBottom: 8 }}>
-          Tap a person for their statement: every expense and payment, ready to share.
+          {data.own ? "Tap for your statement: every expense and payment of yours, ready to share." : "Tap a person for their statement: every expense and payment, ready to share."}
         </T>
         <ListCard>
           {people.map((m) => (

@@ -110,7 +110,7 @@ export function chatTime(iso: string | Date): string {
 export type ChatQuote =
   | { kind: "expense"; id: string; deleted?: false; description: string; amount: number; category: string; date: string; paidBy: string }
   | { kind: "payment"; id: string; deleted?: false; from: string; to: string; amount: number; date: string; note: string | null }
-  | { kind: "expense" | "payment"; deleted: true };
+  | { kind: "expense" | "payment"; deleted: true; /** It exists, but this person isn't part of it. */ hidden?: boolean };
 
 export type ChatMessage = {
   id: string;
@@ -123,6 +123,41 @@ export type ChatMessage = {
   quote: ChatQuote | null;
 };
 
+/** A change in the group, shown between the messages. Only ones this person may see are sent. */
+export type ChatEvent = {
+  id: string;
+  createdAt: string;
+  kind: string; // people | group | expense | payment | bill | request | salary | budget
+  actor: string;
+  mine: boolean;
+  text: string;
+  /** Where tapping it goes, if there's something to open. */
+  path: string | null;
+  /** A change waiting for approval (or already decided), with its buttons. */
+  request: { id: string; summary: string; details: string[]; status: string; decidedBy: string | null; canDecide: boolean; isMine: boolean } | null;
+};
+
+export const EVENT_ICON: Record<string, string> = { people: "👋", group: "⚙️", expense: "🧾", payment: "🤝", bill: "🔁", request: "⏳", salary: "💼", budget: "⚠️" };
+
+/** One line of the chat: a message or a change, oldest first. */
+export type ChatLine = { type: "msg"; id: string; createdAt: string; m: ChatMessage } | { type: "event"; id: string; createdAt: string; e: ChatEvent };
+
+export function chatLines(messages: ChatMessage[], events: ChatEvent[]): ChatLine[] {
+  const lines: ChatLine[] = [
+    ...messages.map((m) => ({ type: "msg" as const, id: m.id, createdAt: m.createdAt, m })),
+    ...events.map((e) => ({ type: "event" as const, id: e.id, createdAt: e.createdAt, e })),
+  ];
+  return lines.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/** Puts newly loaded rows into the ones already shown (the same id replaces it), oldest first. */
+export function mergeById<T extends { id: string; createdAt: string }>(old: T[], incoming: T[]): T[] {
+  if (!incoming.length) return old;
+  const byId = new Map(old.map((x) => [x.id, x]));
+  for (const x of incoming) byId.set(x.id, x);
+  return [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
 export type ChatMember = { id: string; name: string; joined: boolean; active: boolean };
 
 export type ChatPage = {
@@ -133,6 +168,7 @@ export type ChatPage = {
   canModerate: boolean;
   members: ChatMember[];
   messages: ChatMessage[];
+  events?: ChatEvent[];
   /** More, older messages exist (load with ?before=). */
   hasMore: boolean;
   /** Where this person had read up to before opening, for the "New" line. */

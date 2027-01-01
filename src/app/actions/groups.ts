@@ -11,6 +11,8 @@ import { db } from "@/lib/db";
 import { memberBalance } from "@/lib/group-data";
 import { CURRENCIES } from "@/lib/money";
 import type { FormState } from "@/lib/form-state";
+import { isGroupKind, kindLabel } from "@/lib/group-kinds";
+import { monthKey, shiftMonth } from "@/lib/report";
 import { canActOn, canManage, ROLES, type Role } from "@/lib/roles";
 
 const newInviteCode = () => randomBytes(6).toString("base64url");
@@ -36,8 +38,12 @@ export async function createGroup(_: FormState, formData: FormData): Promise<For
     ),
   ].slice(0, 50);
 
+  const kind = isGroupKind(formData.get("kind")) ? String(formData.get("kind")) : "split";
   const group = await db.group.create({
     data: {
+      kind,
+      // In an office the admin or a manager checks what staff add, and decides who is in it.
+      ...(kind === "office" ? { requireApproval: true, membersCanAddPeople: false } : {}),
       name: parsed.data.name,
       currency: parsed.data.currency,
       icon: String(formData.get("icon") ?? "").slice(0, 16),
@@ -50,7 +56,7 @@ export async function createGroup(_: FormState, formData: FormData): Promise<For
       },
     },
   });
-  await logActivity(group.id, user, `created the group "${group.name}"`);
+  await logActivity(group.id, user, `created the group "${group.name}"`, { kind: "group", forAll: true });
   redirect(`/groups/${group.id}`);
 }
 
@@ -65,6 +71,9 @@ export async function updateGroup(groupId: string, _: FormState, formData: FormD
     ...parsed.data,
     requireApproval: formData.get("requireApproval") === "on",
     membersCanAddPeople: formData.get("membersCanAddPeople") === "on",
+    // Older versions of the app don't send these two: they stay as they are.
+    membersSeeAll: formData.has("kind") ? formData.get("membersSeeAll") === "on" : group.membersSeeAll,
+    kind: isGroupKind(formData.get("kind")) ? String(formData.get("kind")) : group.kind,
   };
   await db.group.update({ where: { id: groupId }, data });
   const changes = [
@@ -73,8 +82,10 @@ export async function updateGroup(groupId: string, _: FormState, formData: FormD
     data.icon !== group.icon && "icon",
     data.requireApproval !== group.requireApproval && (data.requireApproval ? "members' changes now need approval" : "members' changes no longer need approval"),
     data.membersCanAddPeople !== group.membersCanAddPeople && (data.membersCanAddPeople ? "members can add people" : "only admins and managers add people"),
+    data.membersSeeAll !== group.membersSeeAll && (data.membersSeeAll ? "members see everyone's expenses" : "members see only their own expenses"),
+    data.kind !== group.kind && `type ${kindLabel(data.kind)}`,
   ].filter(Boolean);
-  if (changes.length) await logActivity(groupId, user, `updated group settings (${changes.join(", ")})`);
+  if (changes.length) await logActivity(groupId, user, `updated group settings (${changes.join(", ")})`, { kind: "group", forAll: true });
   revalidatePath(`/groups/${groupId}`, "layout");
   return {};
 }
@@ -87,7 +98,7 @@ export async function addMember(groupId: string, _: FormState, formData: FormDat
   const count = await db.member.count({ where: { groupId, active: true } });
   if (count >= 100) return { error: "A group can have at most 100 members." };
   await db.member.create({ data: { groupId, name: parsed.data } });
-  await logActivity(groupId, user, `added ${parsed.data} to the group`);
+  await logActivity(groupId, user, `added ${parsed.data} to the group`, { kind: "people", forAll: true });
   revalidatePath(`/groups/${groupId}`, "layout");
   return {};
 }
@@ -100,7 +111,7 @@ export async function renameMember(groupId: string, memberId: string, _: FormSta
   const parsed = nameField.safeParse(formData.get("name"));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   await db.member.update({ where: { id: memberId }, data: { name: parsed.data } });
-  await logActivity(groupId, user, `renamed ${target.name} to ${parsed.data}`);
+  await logActivity(groupId, user, `renamed ${target.name} to ${parsed.data}`, { kind: "people", forAll: true });
   revalidatePath(`/groups/${groupId}`, "layout");
   return {};
 }
@@ -119,11 +130,18 @@ export async function removeMember(groupId: string, memberId: string): Promise<F
     (await db.expenseSplit.count({ where: { memberId } })) +
     (await db.settlement.count({ where: { OR: [{ fromMemberId: memberId }, { toMemberId: memberId }] } })) +
     (await db.fundEntry.count({ where: { memberId } })) + // old group-fund records
-    (await db.message.count({ where: { memberId } })); // chat messages keep their author
+    (await db.message.count({ where: { memberId } })) + // chat messages keep their author
+    (await db.salaryRate.count({ where: { memberId } })) +
+    (await db.salaryEntry.count({ where: { memberId } }));
   // Keep people who appear in old expenses (marked inactive) so history stays correct.
-  if (used > 0) await db.member.update({ where: { id: memberId }, data: { active: false, userId: null } });
-  else await db.member.delete({ where: { id: memberId } });
-  await logActivity(groupId, user, `removed ${target.name} from the group`);
+  if (used > 0) {
+    // Someone who leaves an office earns nothing from next month on; what they're still owed stays.
+    const fromMonth = shiftMonth(monthKey(new Date()), 1);
+    if (await db.salaryRate.count({ where: { memberId } }))
+      await db.salaryRate.upsert({ where: { memberId_fromMonth: { memberId, fromMonth } }, create: { groupId, memberId, fromMonth, amount: 0 }, update: { amount: 0 } });
+    await db.member.update({ where: { id: memberId }, data: { active: false, userId: null } });
+  } else await db.member.delete({ where: { id: memberId } });
+  await logActivity(groupId, user, `removed ${target.name} from the group`, { kind: "people", forAll: true });
   revalidatePath(`/groups/${groupId}`, "layout");
   return {};
 }
@@ -132,7 +150,7 @@ export async function resetInviteLink(groupId: string): Promise<FormState> {
   const { user, member } = await requireMembership(groupId);
   if (!canManage(member.role)) return { error: "Only an admin or manager can reset the invite link." };
   await db.group.update({ where: { id: groupId }, data: { inviteCode: newInviteCode() } });
-  await logActivity(groupId, user, "reset the invite link");
+  await logActivity(groupId, user, "reset the invite link", { kind: "group", forAll: true });
   revalidatePath(`/groups/${groupId}`, "layout");
   return {};
 }
@@ -152,7 +170,7 @@ export async function setRole(groupId: string, memberId: string, role: string): 
   if (target.role === role) return {};
   await db.member.update({ where: { id: memberId }, data: { role: role as Role } });
   const roleWords = role === "admin" ? "an admin" : role === "manager" ? "a manager" : "a member";
-  await logActivity(groupId, user, `made ${target.name} ${roleWords}`);
+  await logActivity(groupId, user, `made ${target.name} ${roleWords}`, { kind: "people", forAll: true });
   if (target.userId)
     await notifyGroup(groupId, user.id, {
       kind: "role",
@@ -183,14 +201,14 @@ export async function joinGroup(code: string, _: FormState, formData: FormData):
     if (result.count === 0) return { error: "Someone already joined as that person. Pick another or join as new." };
     if (existing) await db.member.delete({ where: { id: existing.id } }).catch(() => {});
     const claimed = await db.member.findUnique({ where: { id: claimId } });
-    await logActivity(group.id, user, `joined the group as ${claimed?.name}`);
+    await logActivity(group.id, user, `joined the group as ${claimed?.name}`, { kind: "people", forAll: true });
     await notifyGroup(group.id, user.id, { kind: "member", url: `/groups/${group.id}`, body: () => `${user.name} joined the group as ${claimed?.name}` });
   } else if (existing) {
     await db.member.update({ where: { id: existing.id }, data: { active: true, name: user.name } });
-    await logActivity(group.id, user, "re-joined the group");
+    await logActivity(group.id, user, "re-joined the group", { kind: "people", forAll: true });
   } else {
     await db.member.create({ data: { groupId: group.id, name: user.name, userId: user.id } });
-    await logActivity(group.id, user, "joined the group");
+    await logActivity(group.id, user, "joined the group", { kind: "people", forAll: true });
     await notifyGroup(group.id, user.id, { kind: "member", url: `/groups/${group.id}`, body: () => `${user.name} joined the group` });
   }
   redirect(`/groups/${group.id}`);

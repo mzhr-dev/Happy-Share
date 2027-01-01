@@ -7,6 +7,7 @@ import { CURRENCIES } from "@shared/money";
 import { ROLES, canActOn, canManage, roleLabel } from "@shared/roles";
 import { currencyOptions } from "@/components/currency";
 import { Field, Hint, Label, Select, Toggle } from "@/components/form";
+import { KindPicker } from "@/components/kind-card";
 import { IconPicker } from "@/components/icon-picker";
 import { Sheet, useConfirm } from "@/components/sheet";
 import { SettingsSkeleton } from "@/components/skeletons";
@@ -62,6 +63,7 @@ function Body({ id, data, reload, jumpToDelete }: { id: string; data: GroupRespo
                   </View>
                 </View>
                 <T size={14} color={t.slate600}>
+                  {data.own ? "You see only the expenses, payments and balance that involve you. " : ""}
                   {group.requireApproval ? "Your expenses and payments are sent to an admin or manager for approval." : "Your expenses and payments are added straight away."} Only an admin or manager can change these settings.
                 </T>
               </Card>
@@ -88,6 +90,7 @@ function Body({ id, data, reload, jumpToDelete }: { id: string; data: GroupRespo
                   m={m}
                   cur={group.currency}
                   isMe={m.id === me.memberId}
+                  own={data.own}
                   canEdit={m.id === me.memberId || canActOn(me.role, m.role)}
                   canRemove={m.id !== me.memberId && canActOn(me.role, m.role)}
                   canSetRole={isAdmin}
@@ -119,6 +122,8 @@ function GroupForm({ id, data }: { id: string; data: GroupResponse }) {
   const [currency, setCurrency] = useState(g.currency);
   const [approval, setApproval] = useState(g.requireApproval);
   const [addPeople, setAddPeople] = useState(g.membersCanAddPeople);
+  const [seeAll, setSeeAll] = useState(!!g.membersSeeAll);
+  const [kind, setKind] = useState(g.kind ?? "split");
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -133,6 +138,10 @@ function GroupForm({ id, data }: { id: string; data: GroupResponse }) {
         <Field value={name} onChangeText={setName} maxLength={60} />
       </View>
       <View>
+        <Label>Group type</Label>
+        <KindPicker value={kind} onChange={setKind} />
+      </View>
+      <View>
         <Label>Currency</Label>
         <Select title="Currency" value={currency} onChange={setCurrency} options={currencyOptions} />
         <Hint>Changing the currency only changes the symbol shown. Amounts are not converted.</Hint>
@@ -141,6 +150,7 @@ function GroupForm({ id, data }: { id: string; data: GroupResponse }) {
         <Label>Permissions</Label>
         <Toggle value={approval} onChange={setApproval} label="Members' changes need approval" hint="When a member adds, edits or deletes an expense or payment, an admin or manager approves it first." />
         <Toggle value={addPeople} onChange={setAddPeople} label="Members can add and invite people" hint="Turn off so only admins and managers can add people or see the invite link." />
+        <Toggle value={seeAll} onChange={setSeeAll} label="Members can see everyone's expenses" hint="Off: members see only what involves them. Admins and managers always see everything. Salaries stay private either way." />
       </View>
       <FormError error={error} />
       {saved && (
@@ -155,7 +165,7 @@ function GroupForm({ id, data }: { id: string; data: GroupResponse }) {
           setError(undefined);
           setSaved(false);
           setBusy(true);
-          const r = await act("updateGroup", { args: [id], form: { icon, name, currency, ...(approval ? { requireApproval: "on" } : null), ...(addPeople ? { membersCanAddPeople: "on" } : null) } });
+          const r = await act("updateGroup", { args: [id], form: { icon, name, currency, kind, ...(seeAll ? { membersSeeAll: "on" } : null), ...(approval ? { requireApproval: "on" } : null), ...(addPeople ? { membersCanAddPeople: "on" } : null) } });
           setBusy(false);
           if (!r.ok) return setError(r.error);
           success();
@@ -230,7 +240,7 @@ function RoleChip({ role }: { role: string }) {
   );
 }
 
-function MemberRow(p: { id: string; m: GroupMember; cur: string; isMe: boolean; canEdit: boolean; canRemove: boolean; canSetRole: boolean; reload: () => void }) {
+function MemberRow(p: { own?: boolean; id: string; m: GroupMember; cur: string; isMe: boolean; canEdit: boolean; canRemove: boolean; canSetRole: boolean; reload: () => void }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
   const { m } = p;
@@ -251,7 +261,7 @@ function MemberRow(p: { id: string; m: GroupMember; cur: string; isMe: boolean; 
           </T>
         </View>
       </View>
-      <Balance amount={m.balance} currency={p.cur} size={14} />
+      {(!p.own || p.isMe) && <Balance amount={m.balance} currency={p.cur} size={14} />}
       {can && (
         <Pressable
           accessibilityLabel={`Manage ${m.name}`}

@@ -5,6 +5,7 @@ import { requireMembership } from "@/lib/access";
 import { db } from "@/lib/db";
 import { loadGroupSummary } from "@/lib/group-data";
 import { formatMoney } from "@/lib/money";
+import { expenseWhere, ownParts, paymentWhere, viewerOf } from "@/lib/privacy";
 import { buildMonthReport, monthKey, monthLabel, parseMonth, reportText, shiftMonth } from "@/lib/report";
 import { ShareReport } from "./share";
 
@@ -19,6 +20,7 @@ export default async function ReportPage({
 }) {
   const { id } = await params;
   const { member: me, group } = await requireMembership(id);
+  const viewer = viewerOf(me);
   const thisMonth = monthKey(new Date());
   const requested = parseMonth((await searchParams).month);
   const month = requested && requested <= thisMonth ? requested : thisMonth;
@@ -27,15 +29,15 @@ export default async function ReportPage({
   const end = new Date(`${shiftMonth(month, 1)}-01T00:00:00Z`);
   const inMonth = { groupId: id, date: { gte: start, lt: end } };
   const [data, expenses, settlements] = await Promise.all([
-    loadGroupSummary(id),
-    db.expense.findMany({ where: inMonth, include: { payers: true, splits: true } }),
-    db.settlement.findMany({ where: inMonth, select: { date: true, amount: true } }),
+    loadGroupSummary(id, viewer),
+    db.expense.findMany({ where: { ...inMonth, ...expenseWhere(viewer) }, include: { payers: true, splits: true } }),
+    db.settlement.findMany({ where: { ...inMonth, ...paymentWhere(viewer) }, select: { date: true, amount: true } }),
   ]);
   const cur = group.currency;
   const m = (n: number) => formatMoney(n, cur);
   const name = (mid: string) => (mid === me.id ? "You" : data.nameOf.get(mid) ?? "Someone");
 
-  const r = buildMonthReport(month, data.members.map((x) => x.id), expenses, settlements);
+  const r = buildMonthReport(month, data.members.map((x) => x.id), ownParts(expenses, viewer), settlements);
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? "https";
@@ -43,6 +45,7 @@ export default async function ReportPage({
     groupName: group.name,
     currency: cur,
     nameOf: (mid) => data.nameOf.get(mid) ?? "Someone",
+    own: !!viewer,
     transfers: data.transfers,
     link: `${proto}://${host}/groups/${id}`,
   });
@@ -63,7 +66,7 @@ export default async function ReportPage({
         </nav>
 
         <section className="cover bg-cover">
-          <div className="text-sm opacity-85">Spent this month</div>
+          <div className="text-sm opacity-85">{viewer ? "Your share this month" : "Spent this month"}</div>
           <div className="amount mt-1 text-[40px] font-extrabold leading-none">{m(r.total)}</div>
           <div className="mt-1 text-sm opacity-90">
             {r.count} {r.count === 1 ? "expense" : "expenses"}
@@ -92,7 +95,7 @@ export default async function ReportPage({
               </ul>
             </Section>
 
-            <Section title="Each person" hint="Share: their part of what was bought. Paid: what they paid from their own pocket. Tap a name for their statement.">
+            <Section title={viewer ? "You" : "Each person"} hint={viewer ? "Share: your part of what was bought. Paid: what you paid from your own pocket. Tap for your statement." : "Share: their part of what was bought. Paid: what they paid from their own pocket. Tap a name for their statement."}>
               <div className="card overflow-hidden">
                 <table className="w-full text-[15px]">
                   <thead className="bg-paper text-sm text-slate-600">
@@ -119,7 +122,7 @@ export default async function ReportPage({
               </div>
             </Section>
 
-            <Section title="Biggest expenses">
+            <Section title={viewer ? "Your biggest shares" : "Biggest expenses"}>
               <ul className="card divide-y divide-slate-100">
                 {r.top.map((e, i) => (
                   <li key={i} className="flex items-center gap-3 px-4 py-2.5 text-[15px]">
@@ -139,7 +142,7 @@ export default async function ReportPage({
           <Section title="Money moved this month">
             <ul className="card divide-y divide-slate-100 text-[15px]">
               {r.settledCount > 0 && (
-                <li className="flex justify-between px-4 py-2.5"><span>🤝 Paid back between people ({r.settledCount})</span><span className="num">{m(r.settledTotal)}</span></li>
+                <li className="flex justify-between px-4 py-2.5"><span>🤝 {viewer ? "Paid back to or by you" : "Paid back between people"} ({r.settledCount})</span><span className="num">{m(r.settledTotal)}</span></li>
               )}
             </ul>
           </Section>
@@ -147,7 +150,7 @@ export default async function ReportPage({
 
         <Section title="To settle up now" hint="Based on all expenses and payments so far, not just this month.">
           {data.transfers.length === 0 ? (
-            <EmptyState icon="✅" title="Everyone is settled up" />
+            <EmptyState icon="✅" title={viewer ? "You're settled up" : "Everyone is settled up"} />
           ) : (
             <ul className="card divide-y divide-slate-100">
               {data.transfers.map((t, i) => (

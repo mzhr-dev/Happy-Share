@@ -41,6 +41,10 @@ model Group {
   // Members' (not admins' or managers') changes wait for approval instead of applying at once.
   requireApproval     Boolean         @default(false)
   membersCanAddPeople Boolean         @default(true) // false: only admins and managers add or invite people
+  // What the group is for: "split" (shared expenses), "office" (salaries and advances) or "home" (a monthly budget).
+  kind                String          @default("split")
+  // false: members see only what involves them; admins and managers always see everything (see lib/privacy.ts).
+  membersSeeAll       Boolean         @default(false)
   createdAt           DateTime        @default(now())
   members             Member[]
   expenses            Expense[]
@@ -51,6 +55,9 @@ model Group {
   changeRequests      ChangeRequest[]
   notifications       Notification[]
   messages            Message[]
+  salaryRates         SalaryRate[]
+  salaryEntries       SalaryEntry[]
+  budgets             Budget[]
 }
 
 // A person inside a group. userId is empty for "name only" members
@@ -74,6 +81,8 @@ model Member {
   requests       ChangeRequest[]
   messages       Message[]
   chatRead       ChatRead?
+  salaryRates    SalaryRate[]
+  salaryEntries  SalaryEntry[]
 
   @@unique([groupId, userId])
   @@index([groupId])
@@ -182,7 +191,63 @@ model Activity {
   message   String
   createdAt DateTime @default(now())
 
+  // Shown in the group's chat too. Empty on entries made before that existed.
+  kind         String? // people | group | expense | payment | bill | request | salary | budget
+  // Who may see it besides admins and managers: everyone, or the people it involves (member ids).
+  forAll       Boolean  @default(false)
+  memberIds    String[] @default([])
+  // What it's about, if it's still there.
+  requestId    String?
+  expenseId    String?
+  settlementId String?
+
   @@index([groupId, createdAt])
+  @@index([requestId])
+}
+
+// An office group: what one person earns a month, from that month on. A rise adds a new row, so older months stay right.
+model SalaryRate {
+  id        String   @id @default(cuid())
+  groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  fromMonth String // "2027-01"
+  amount    Int
+  createdAt DateTime @default(now())
+
+  @@unique([memberId, fromMonth])
+  @@index([groupId])
+}
+
+// Anything that changes what an office still has to pay someone for a month (see lib/salary.ts).
+model SalaryEntry {
+  id          String   @id @default(cuid())
+  groupId     String
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  memberId    String
+  member      Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  month       String // the salary month it counts for, "2027-01"
+  kind        String // advance | spent | bonus | deduction | paid
+  amount      Int
+  date        DateTime
+  note        String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  @@index([groupId, month])
+  @@index([memberId, month])
+}
+
+// A home group: how much may be spent a month on one category, or on everything ("total").
+model Budget {
+  id       String @id @default(cuid())
+  groupId  String
+  group    Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  category String
+  amount   Int
+
+  @@unique([groupId, category])
 }
 
 // Money put into (positive) or taken out of (negative) the group fund by one person.
@@ -241,7 +306,7 @@ model ChangeRequest {
   group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
   memberId  String // who asked
   member    Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  kind      String // expense.create | expense.update | expense.delete | payment.create | payment.delete
+  kind      String // expense.create | expense.update | expense.delete | payment.create | payment.delete | salary.create
   targetId  String? // the expense or payment being changed or deleted
   payload   Json // what was entered, checked again when approved
   summary   String // e.g. Add "Groceries" for $86.40
@@ -261,7 +326,7 @@ model Notification {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   groupId   String?
   group     Group?    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  kind      String // expense | payment | request | decision | role | member
+  kind      String // expense | payment | request | decision | role | member | mention | salary
   title     String
   body      String
   url       String

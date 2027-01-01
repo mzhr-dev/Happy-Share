@@ -5,13 +5,17 @@ import { db } from "@/lib/db";
 import { canManage } from "@/lib/roles";
 import { BottomAction, DesktopAction } from "@/components/home-nav";
 import { SwipeRow } from "@/components/swipe-row";
-import { Avatar, Balance, PageHeader } from "@/components/ui";
+import { Avatar, Balance, EmptyState, PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
 import { categoryOf } from "@/lib/categories";
 import { loadGroupPage } from "@/lib/group-data";
 import { chatUnread } from "@/lib/chat-data";
 import { formatMoney, toMajorString } from "@/lib/money";
+import { loadKindCard } from "@/lib/kind-card";
+import { canChangePayment, viewerOf } from "@/lib/privacy";
+import { KindCard } from "./kind-card";
 import { MenuCloser } from "./menu-closer";
+import { SentNotice } from "./sent-notice";
 import { GroupTabs } from "./tabs";
 
 type Data = Awaited<ReturnType<typeof loadGroupPage>>;
@@ -32,35 +36,29 @@ export default async function GroupPage({
   const sp = await searchParams;
   const { member: me, group } = await requireMembership(id);
   const limit = Math.min(Math.max(Number(sp.show) || 30, 30), 1000);
-  const data = await loadGroupPage(id, limit);
+  const viewer = viewerOf(me); // null: may see everything
+  const data = await loadGroupPage(id, limit, viewer);
   const cur = group.currency;
   const name = (mid: string) => (mid === me.id ? "You" : data.nameOf.get(mid) ?? "Someone");
   const activeCount = data.members.filter((m) => m.active).length;
   const isNew = data.expenseCount === 0 && data.settlements.length === 0;
   const manages = canManage(me.role);
   // Waiting changes: all of them for admins and managers, your own for members.
-  const [waiting, unread] = await Promise.all([db.changeRequest.count({ where: { groupId: id, status: "pending", ...(manages ? {} : { memberId: me.id }) } }), chatUnread(id, me.id)]);
-  const notice =
-    sp.sent || waiting > 0 ? (
-      <Link
-        href={`/groups/${id}/approvals`}
-        className={`pop-in mb-4 flex items-center gap-3 rounded-2xl border px-4 py-3 text-[15px] transition ${
-          manages ? "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100" : "border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100"
-        }`}
-      >
-        <span aria-hidden="true" className="text-xl">{manages ? "🔔" : "⏳"}</span>
-        <span className="min-w-0 flex-1">
-          {manages ? (
-            <><b>{waiting} {waiting === 1 ? "change" : "changes"}</b> waiting for your approval</>
-          ) : sp.sent ? (
-            <><b>Sent for approval.</b> An admin or manager will review it{waiting > 1 ? `, with your ${waiting - 1} other ${waiting === 2 ? "request" : "requests"}` : ""}.</>
-          ) : (
-            <><b>{waiting} {waiting === 1 ? "request" : "requests"}</b> waiting for approval</>
-          )}
-        </span>
-        <span className="text-sm font-semibold underline underline-offset-4">{manages ? "Review" : "View"}</span>
-      </Link>
-    ) : null;
+  const [waiting, unread, card] = await Promise.all([db.changeRequest.count({ where: { groupId: id, status: "pending", ...(manages ? {} : { memberId: me.id }) } }), chatUnread(id, me.id), loadKindCard(group, me, viewer)]);
+  const notice = sp.sent ? (
+    <SentNotice href={`/groups/${id}/approvals`} />
+  ) : manages && waiting > 0 ? (
+    <Link
+      href={`/groups/${id}/approvals`}
+      className="pop-in mb-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[15px] text-amber-900 transition hover:bg-amber-100"
+    >
+      <span aria-hidden="true" className="text-xl">🔔</span>
+      <span className="min-w-0 flex-1">
+        <b>{waiting} {waiting === 1 ? "change" : "changes"}</b> waiting for your approval
+      </span>
+      <span className="text-sm font-semibold underline underline-offset-4">Review</span>
+    </Link>
+  ) : null;
 
   return (
     <>
@@ -72,7 +70,7 @@ export default async function GroupPage({
           <div className="flex items-center gap-2">
             <ChatLink href={`/groups/${id}/chat`} unread={unread} always={isNew} />
             <DesktopAction href={`/groups/${id}/expenses/new`}>Add expense</DesktopAction>
-            <GroupMenu id={id} repeating={data.repeatingCount} isAdmin={me.role === "admin"} waiting={waiting} manages={manages} />
+            <GroupMenu id={id} repeating={data.repeatingCount} isAdmin={me.role === "admin"} waiting={waiting} manages={manages} kind={group.kind} meId={me.id} />
           </div>
         }
         wide
@@ -80,23 +78,29 @@ export default async function GroupPage({
       {isNew ? (
         <main className="mx-auto max-w-2xl px-4 pb-32 pt-6 sm:px-6">
           {notice}
-          <GettingStarted id={id} alone={activeCount < 2} />
+          {card && <div className="mb-5"><KindCard card={card} cur={cur} /></div>}
+          {viewer ? (
+            <EmptyState icon="🧾" title="Nothing here yet">Expenses and payments that involve you show up here. Only admins and managers see everyone&apos;s.</EmptyState>
+          ) : (
+            <GettingStarted kind={group.kind} id={id} alone={activeCount < 2} />
+          )}
         </main>
       ) : (
         // Phones: one column with tabs. Desktop: expenses on the left; your balance and who owes whom pinned on the right.
         <main className="mx-auto max-w-2xl px-4 pb-32 pt-5 sm:px-6 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10 lg:pt-8">
           <div className="lg:col-span-2">{notice}</div>
           <aside className="space-y-6 lg:sticky lg:top-24 lg:order-2">
-            <Summary data={data} meId={me.id} id={id} cur={cur} name={name} />
+            {card && <KindCard card={card} cur={cur} />}
+            <Summary own={!!viewer} data={data} meId={me.id} id={id} cur={cur} name={name} />
             <div className="hidden lg:block">
-              <Balances data={data} meId={me.id} id={id} cur={cur} name={name} />
+              <Balances own={!!viewer} data={data} meId={me.id} id={id} cur={cur} name={name} />
             </div>
           </aside>
           <div className="mt-5 lg:order-1 lg:mt-0">
             <GroupTabs
               initial={sp.tab === "balances" ? "balances" : "expenses"}
-              expenses={<Timeline data={data} meId={me.id} id={id} cur={cur} name={name} limit={limit} />}
-              balances={<Balances data={data} meId={me.id} id={id} cur={cur} name={name} />}
+              expenses={<Timeline data={data} me={me} meId={me.id} id={id} cur={cur} name={name} limit={limit} />}
+              balances={<Balances own={!!viewer} data={data} meId={me.id} id={id} cur={cur} name={name} />}
               chatHref={`/groups/${id}/chat`}
               chatUnread={unread}
             />
@@ -128,8 +132,10 @@ function ChatLink({ href, unread, always }: { href: string; unread: number; alwa
 }
 
 /** Everything that isn't daily use lives behind one ⋯ button. */
-function GroupMenu({ id, repeating, isAdmin, waiting, manages }: { id: string; repeating: number; isAdmin: boolean; waiting: number; manages: boolean }) {
+function GroupMenu({ id, repeating, isAdmin, waiting, manages, kind, meId }: { kind: string; meId: string; id: string; repeating: number; isAdmin: boolean; waiting: number; manages: boolean }) {
   const items = [
+    ...(kind === "office" ? [{ href: manages ? `/groups/${id}/salary` : `/groups/${id}/salary/${meId}`, icon: "💼", label: manages ? "Salaries" : "My salary" }] : []),
+    ...(kind === "home" ? [{ href: `/groups/${id}/budget`, icon: "🏠", label: "Home budget" }] : []),
     { href: `/groups/${id}/settings`, icon: "⚙️", label: "Settings & people" },
     { href: `/groups/${id}/approvals`, icon: "✅", label: `${manages ? "Approvals" : "My requests"}${waiting ? ` (${waiting})` : ""}` },
     { href: `/groups/${id}/recurring`, icon: "🔁", label: `Repeating bills${repeating ? ` (${repeating})` : ""}` },
@@ -169,11 +175,11 @@ function GroupMenu({ id, repeating, isAdmin, waiting, manages }: { id: string; r
 }
 
 /** A brand-new group: show what to do first instead of empty lists. */
-function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
+function GettingStarted({ kind, id, alone }: { kind: string; id: string; alone: boolean }) {
   return (
     <section className="card p-6 sm:p-8">
       <h2 className="text-[26px] font-semibold tracking-tight">Set up your group</h2>
-      <p className="mt-1 text-slate-600">Two steps, then Paynest works out who owes whom.</p>
+      <p className="mt-1 text-slate-600">{kind === "office" ? "Add your staff, then set what each person earns." : kind === "home" ? "Add your family, then what the home spends." : "Two steps, then Paynest works out who owes whom."}</p>
       <ol className="mt-5 space-y-3">
         <li>
           <Link href={`/groups/${id}/settings`} className={`flex items-center gap-4 rounded-2xl border p-4 transition hover:border-credit-700 ${alone ? "border-credit-700 bg-credit-50/50" : "border-rule"}`}>
@@ -181,7 +187,7 @@ function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
               {alone ? "1" : "✓"}
             </span>
             <span className="flex-1">
-              <span className="block font-semibold">Invite friends</span>
+              <span className="block font-semibold">{kind === "office" ? "Add your staff" : kind === "home" ? "Add your family" : "Invite friends"}</span>
               <span className="text-sm text-slate-500">{alone ? "Share a link on WhatsApp, or just add their names." : "Done. Add more any time."}</span>
             </span>
             <span className="text-slate-400">›</span>
@@ -192,7 +198,7 @@ function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-slate-100 text-slate-500" : "bg-credit-700 text-on-accent"}`}>2</span>
             <span className="flex-1">
               <span className="block font-semibold">Add your first expense</span>
-              <span className="text-sm text-slate-500">Groceries, rent, a bill: whatever someone paid for.</span>
+              <span className="text-sm text-slate-500">{kind === "office" ? "Rent, supplies, tea: whatever the office paid for." : "Groceries, rent, a bill: whatever someone paid for."}</span>
             </span>
             <span className="text-slate-400">›</span>
           </Link>
@@ -203,7 +209,7 @@ function GettingStarted({ id, alone }: { id: string; alone: boolean }) {
 }
 
 /** One clear answer at the top: what do I owe, or what do I get back, and the next step. */
-function Summary({ data, meId, id, cur, name }: { data: Data; meId: string; id: string; cur: string; name: (id: string) => string }) {
+function Summary({ own, data, meId, id, cur, name }: { own: boolean; data: Data; meId: string; id: string; cur: string; name: (id: string) => string }) {
   const mine = data.balances.get(meId) ?? 0;
   const myTransfers = data.transfers.filter((t) => t.from === meId || t.to === meId);
   const first = myTransfers[0];
@@ -224,7 +230,7 @@ function Summary({ data, meId, id, cur, name }: { data: Data; meId: string; id: 
         </span>
       </div>
       <div className={`amount mt-2 text-[44px] font-semibold leading-none ${tone}`}>{formatMoney(Math.abs(mine), cur)}</div>
-      {mine === 0 && <p className="mt-2 text-sm text-slate-500">{formatMoney(data.totalSpent, cur)} spent in this group so far.</p>}
+      {mine === 0 && <p className="mt-2 text-sm text-slate-500">{own ? `Your share so far is ${formatMoney(data.totalSpent, cur)}.` : `${formatMoney(data.totalSpent, cur)} spent in this group so far.`}</p>}
       {myTransfers.length > 0 && (
         <ul className="mt-5 space-y-2.5 border-t border-rule pt-4 text-[15px]">
           {myTransfers.map((t, i) => {
@@ -253,7 +259,7 @@ type Row =
   | { kind: "payment"; date: Date; key: string; s: Data["settlements"][number] };
 
 /** Expenses and payments in one list, newest first, grouped by month. */
-function Timeline({ data, meId, id, cur, name, limit }: { data: Data; meId: string; id: string; cur: string; name: (id: string) => string; limit: number }) {
+function Timeline({ data, me, meId, id, cur, name, limit }: { data: Data; me: { id: string; role: string; userId: string | null }; meId: string; id: string; cur: string; name: (id: string) => string; limit: number }) {
   const rows: Row[] = [
     ...data.expenses.map((e) => ({ kind: "expense" as const, date: e.date, key: e.id, e, at: e.createdAt })),
     ...data.settlements.map((s) => ({ kind: "payment" as const, date: s.date, key: s.id, s, at: s.createdAt })),
@@ -271,7 +277,7 @@ function Timeline({ data, meId, id, cur, name, limit }: { data: Data; meId: stri
         <section key={month}>
           <h2 className="mb-2 px-1 text-sm font-semibold text-slate-500">{month}</h2>
           <ul className="card divide-y divide-slate-100 overflow-hidden">
-            {list.map((r) => (r.kind === "expense" ? <ExpenseRow key={r.key} e={r.e} meId={meId} id={id} cur={cur} name={name} /> : <PaymentRow key={r.key} s={r.s} id={id} cur={cur} name={name} />))}
+            {list.map((r) => (r.kind === "expense" ? <ExpenseRow key={r.key} e={r.e} meId={meId} id={id} cur={cur} name={name} /> : <PaymentRow key={r.key} canDelete={canChangePayment(me, me.userId ?? "", r.s)} s={r.s} id={id} cur={cur} name={name} />))}
           </ul>
         </section>
       ))}
@@ -333,9 +339,8 @@ function ExpenseRow({ e, meId, id, cur, name }: { e: Data["expenses"][number]; m
   );
 }
 
-function PaymentRow({ s, id, cur, name }: { s: Data["settlements"][number]; id: string; cur: string; name: (id: string) => string }) {
-  return (
-    <SwipeRow onDelete={deleteSettlement.bind(null, id, s.id)}>
+function PaymentRow({ canDelete, s, id, cur, name }: { canDelete: boolean; s: Data["settlements"][number]; id: string; cur: string; name: (id: string) => string }) {
+  const row = (
     <div className="flex items-center gap-3 bg-credit-50/50 px-4 py-3.5">
       <Tile tone="bg-credit-100">🤝</Tile>
       <div className="min-w-0 flex-1">
@@ -345,7 +350,7 @@ function PaymentRow({ s, id, cur, name }: { s: Data["settlements"][number]; id: 
         <div className="truncate text-[13px] text-slate-500">Payment, {shortDate(s.date)}{s.note ? `: ${s.note}` : ""}</div>
       </div>
       <span className="num text-sm font-semibold text-slate-700">{formatMoney(s.amount, cur)}</span>
-      <ConfirmButton
+      {canDelete && <ConfirmButton
         action={deleteSettlement.bind(null, id, s.id)}
         message="Delete this payment? Balances will change back."
         confirmLabel="Delete"
@@ -353,14 +358,15 @@ function PaymentRow({ s, id, cur, name }: { s: Data["settlements"][number]; id: 
         label="Delete payment"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
-      </ConfirmButton>
+      </ConfirmButton>}
     </div>
-    </SwipeRow>
   );
+  return canDelete ? <SwipeRow onDelete={deleteSettlement.bind(null, id, s.id)}>{row}</SwipeRow> : <li>{row}</li>;
 }
 
-function Balances({ data, meId, id, cur, name }: { data: Data; meId: string; id: string; cur: string; name: (id: string) => string }) {
+function Balances({ own, data, meId, id, cur, name }: { own: boolean; data: Data; meId: string; id: string; cur: string; name: (id: string) => string }) {
   const people = data.members
+    .filter((m) => !own || m.id === meId)
     .filter((m) => m.active || (data.balances.get(m.id) ?? 0) !== 0)
     .sort((a, b) => (data.balances.get(b.id) ?? 0) - (data.balances.get(a.id) ?? 0));
   return (
@@ -368,10 +374,10 @@ function Balances({ data, meId, id, cur, name }: { data: Data; meId: string; id:
       <section>
         <h2 className="mb-1 section-title">To settle up</h2>
         {data.transfers.length === 0 ? (
-          <p className="card px-4 py-5 text-center text-[15px] text-slate-600">✅ Everyone is settled up. Nobody owes anything.</p>
+          <p className="card px-4 py-5 text-center text-[15px] text-slate-600">✅ {own ? "You're settled up." : "Everyone is settled up. Nobody owes anything."}</p>
         ) : (
           <>
-            <p className="mb-2 text-sm text-slate-500">The fewest payments that clear everything. Tap “Mark as paid” once the money is handed over.</p>
+            <p className="mb-2 text-sm text-slate-500">{own ? "What clears your balance." : "The fewest payments that clear everything."} Tap “Mark as paid” once the money is handed over.</p>
             <ul className="card divide-y divide-slate-100">
               {data.transfers.map((t, i) => {
                 const mine = t.from === meId || t.to === meId;
@@ -393,8 +399,8 @@ function Balances({ data, meId, id, cur, name }: { data: Data; meId: string; id:
         )}
       </section>
       <section>
-        <h2 className="mb-1 section-title">Everyone</h2>
-        <p className="mb-2 text-sm text-slate-500">Tap a person for their statement: every expense and payment, ready to share.</p>
+        <h2 className="mb-1 section-title">{own ? "You" : "Everyone"}</h2>
+        <p className="mb-2 text-sm text-slate-500">{own ? "Tap for your statement: every expense and payment of yours, ready to share." : "Tap a person for their statement: every expense and payment, ready to share."}</p>
         <ul className="card divide-y divide-slate-100">
           {people.map((m) => {
             const b = data.balances.get(m.id) ?? 0;

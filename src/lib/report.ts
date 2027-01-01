@@ -91,6 +91,8 @@ export function reportText(
     nameOf: (memberId: string) => string;
     transfers: { from: string; to: string; amount: number }[];
     link: string;
+    /** One member's own month instead of the whole group's. */
+    own?: boolean;
   },
 ) {
   const m = (n: number) => formatMoney(n, opts.currency);
@@ -98,15 +100,15 @@ export function reportText(
   if (r.count === 0) {
     lines.push("No expenses this month.");
   } else {
-    lines.push(`Total spent: *${m(r.total)}* (${r.count} ${r.count === 1 ? "expense" : "expenses"})`);
+    lines.push(`${opts.own ? "My share" : "Total spent"}: *${m(r.total)}* (${r.count} ${r.count === 1 ? "expense" : "expenses"})`);
     lines.push("", "*By category*");
     for (const c of r.categories) lines.push(`${c.icon} ${c.label}: ${m(c.amount)} (${c.percent}%)`);
-    lines.push("", "*Each person's share*");
-    for (const p of [...r.people].sort((a, b) => b.share - a.share))
+    if (!opts.own) lines.push("", "*Each person's share*");
+    if (!opts.own) for (const p of [...r.people].sort((a, b) => b.share - a.share))
       if (p.share) lines.push(`• ${opts.nameOf(p.memberId)}: ${m(p.share)}${p.paid ? ` (paid ${m(p.paid)})` : ""}`);
   }
   lines.push("", "*To settle up now*");
-  if (opts.transfers.length === 0) lines.push("Everyone is settled up ✅");
+  if (opts.transfers.length === 0) lines.push(opts.own ? "I'm settled up ✅" : "Everyone is settled up ✅");
   for (const t of opts.transfers) lines.push(`${opts.nameOf(t.from)} → ${opts.nameOf(t.to)}: ${m(t.amount)}`);
   lines.push("", `Open Paynest: ${opts.link}`);
   return lines.join("\n");

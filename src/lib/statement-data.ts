@@ -1,10 +1,12 @@
 import "server-only";
 import { db } from "./db";
 import { loadGroupSummary } from "./group-data";
+import type { Viewer } from "./privacy";
 import { buildStatement, type StatementPeriod } from "./statement";
 
-/** One member's statement for a month ("2026-12") or "all". Null if they aren't in this group. */
-export async function loadStatement(group: { id: string; name: string; currency: string }, memberId: string, period: StatementPeriod) {
+/** One member's statement for a month ("2026-12") or "all". Null if they aren't in this group, or the viewer may only see their own. */
+export async function loadStatement(group: { id: string; name: string; currency: string }, memberId: string, period: StatementPeriod, viewer: Viewer) {
+  if (viewer && viewer.memberId !== memberId) return null;
   const range =
     period === "all"
       ? {}
@@ -13,7 +15,7 @@ export async function loadStatement(group: { id: string; name: string; currency:
           return { date: { gte: new Date(Date.UTC(y, m - 1, 1)), lt: new Date(Date.UTC(y, m, 1)) } };
         })();
   const [summary, expenses, settlements] = await Promise.all([
-    loadGroupSummary(group.id),
+    loadGroupSummary(group.id, viewer),
     db.expense.findMany({
       where: { groupId: group.id, ...range, OR: [{ payers: { some: { memberId } } }, { splits: { some: { memberId } } }] },
       include: { payers: true, splits: true },
@@ -40,6 +42,7 @@ export async function loadStatement(group: { id: string; name: string; currency:
     }),
     // For the "whose statement" picker.
     people: summary.members
+      .filter((m) => !viewer || m.id === memberId)
       .filter((m) => m.active || (summary.balances.get(m.id) ?? 0) !== 0 || m.id === memberId)
       .map((m) => ({ id: m.id, name: m.name })),
   };

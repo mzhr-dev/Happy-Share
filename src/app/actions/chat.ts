@@ -3,6 +3,7 @@
 import { requireMembership } from "@/lib/access";
 import { keepKnownTags, MESSAGE_MAX, messageTags, messageText } from "@/lib/chat";
 import { db } from "@/lib/db";
+import { expenseWhere, paymentWhere, viewerOf } from "@/lib/privacy";
 import { notifyGroup } from "@/lib/notify";
 
 export type SendInput = { body: string; replyToId?: string | null; quote?: { kind: "expense" | "payment"; id: string } | null };
@@ -28,11 +29,11 @@ export async function sendMessage(groupId: string, input: SendInput): Promise<{ 
   let expenseId: string | null = null;
   let settlementId: string | null = null;
   if (quote?.kind === "expense") {
-    const e = await db.expense.findFirst({ where: { id: quote.id, groupId }, select: { id: true } });
+    const e = await db.expense.findFirst({ where: { id: quote.id, groupId, ...expenseWhere(viewerOf(member)) }, select: { id: true } });
     if (!e) return { error: "That expense isn't there any more." };
     expenseId = e.id;
   } else if (quote?.kind === "payment") {
-    const s = await db.settlement.findFirst({ where: { id: quote.id, groupId }, select: { id: true } });
+    const s = await db.settlement.findFirst({ where: { id: quote.id, groupId, ...paymentWhere(viewerOf(member)) }, select: { id: true } });
     if (!s) return { error: "That payment isn't there any more." };
     settlementId = s.id;
   }

@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
 import { loadGroupSummary } from "@/lib/group-data";
 import { CURRENCIES } from "@/lib/money";
+import { viewerOf } from "@/lib/privacy";
 import { canActOn, canManage } from "@/lib/roles";
 import { DeleteGroupForm } from "./delete-group";
 import { AddMemberForm, GroupSettingsForm, InviteBox, MemberRow } from "./forms";
@@ -13,7 +14,8 @@ export const metadata = { title: "Group settings" };
 export default async function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { member: me, group } = await requireMembership(id);
-  const data = await loadGroupSummary(id);
+  const viewer = viewerOf(me);
+  const data = await loadGroupSummary(id, viewer);
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
@@ -39,6 +41,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
               icon={group.icon}
               requireApproval={group.requireApproval}
               membersCanAddPeople={group.membersCanAddPeople}
+              membersSeeAll={group.membersSeeAll}
+              kind={group.kind}
             />
           ) : (
             <div className="card space-y-3 p-4 text-[15px]">
@@ -50,7 +54,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
                 </div>
               </div>
               <p className="text-sm text-slate-600">
-                {group.requireApproval ? "Your expenses and payments are sent to an admin or manager for approval." : "Your expenses and payments are added straight away."}{" "}
+                {viewer ? "You see only the expenses, payments and balance that involve you. " : ""}{group.requireApproval ? "Your expenses and payments are sent to an admin or manager for approval." : "Your expenses and payments are added straight away."}{" "}
                 Only an admin or manager can change these settings.
               </p>
             </div>
@@ -75,7 +79,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
                 key={m.id}
                 groupId={id}
                 member={{ id: m.id, name: m.name, role: m.role, hasAccount: !!m.userId }}
-                balance={data.balances.get(m.id) ?? 0}
+                balance={data.balances.get(m.id) ?? (viewer ? null : 0)}
                 currency={group.currency}
                 isMe={m.id === me.id}
                 canEdit={m.id === me.id || canActOn(me.role, m.role)}

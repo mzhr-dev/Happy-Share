@@ -36,7 +36,7 @@ export async function addDueBills(groupIds: string[]) {
       const paused = await db.recurringBill.updateMany({ where: { id: bill.id, active: true }, data: { active: false } });
       if (paused.count)
         await db.activity.create({
-          data: { groupId: bill.groupId, actorName: "Paynest", message: `paused the repeating bill "${bill.description}" because ${why}` },
+          data: { groupId: bill.groupId, actorName: "Paynest", message: `paused the repeating bill "${bill.description}" because ${why}`, kind: "bill", memberIds: ids },
         });
       continue;
     }
@@ -51,7 +51,7 @@ export async function addDueBills(groupIds: string[]) {
             data: { nextDate: next },
           });
           if (claim.count === 0) return false; // someone else just added it
-          await tx.expense.create({
+          const expense = await tx.expense.create({
             data: {
               groupId: bill.groupId,
               recurringBillId: bill.id,
@@ -71,6 +71,9 @@ export async function addDueBills(groupIds: string[]) {
               groupId: bill.groupId,
               actorName: "Paynest",
               message: `added the repeating bill "${bill.description}" for ${formatMoney(bill.amount, bill.group.currency)}`,
+              kind: "bill",
+              memberIds: ids,
+              expenseId: expense.id,
             },
           });
           return true;

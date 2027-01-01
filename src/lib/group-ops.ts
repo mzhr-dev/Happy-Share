@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { CATEGORIES } from "./categories";
 import { db } from "./db";
+import { expensePeople } from "./privacy";
 import { formatMoney, toMinor } from "./money";
 import { FREQUENCIES, nextOccurrence, type Frequency } from "./schedule";
 import { computeSplit, SPLIT_TYPES, type SplitType } from "./split";
@@ -113,31 +114,38 @@ export async function prepareExpense(groupId: string, currency: string, input: u
   };
 }
 
-/** Writes a prepared expense. Returns the words for the change history. */
+/** What a change did: words for the change history, who it involves, and the expense or payment itself. */
+export type Done = { message: string; members: string[]; expenseId?: string; settlementId?: string };
+
+const peopleIn = (p: PreparedExpense) => [...new Set([...p.payers, ...p.splits].map((x) => x.memberId))];
+
+/** Writes a prepared expense. */
 export async function applyExpense(
   groupId: string,
   currency: string,
   expenseId: string | null,
   p: PreparedExpense,
   createdById: string,
-): Promise<Fail | { message: string }> {
+): Promise<Fail | Done> {
+  const members = peopleIn(p);
   const fields = { description: p.description, amount: p.total, category: p.category, date: p.date, splitType: p.splitType, fromFund: false };
   const money = (v: number) => formatMoney(v, currency);
   if (expenseId) {
     const old = await db.expense.findFirst({ where: { id: expenseId, groupId } });
     if (!old) return { error: "This expense no longer exists." };
+    const before = await expensePeople(expenseId); // people taken out of it hear about it too
     await db.$transaction([
       db.expensePayer.deleteMany({ where: { expenseId } }),
       db.expenseSplit.deleteMany({ where: { expenseId } }),
       db.expense.update({ where: { id: expenseId }, data: { ...fields, payers: { create: p.payers }, splits: { create: p.splits } } }),
     ]);
     const change = old.amount !== p.total ? ` (${money(old.amount)} → ${money(p.total)})` : "";
-    return { message: `edited "${p.description}"${change}` };
+    return { message: `edited "${p.description}"${change}`, members: [...members, ...before], expenseId };
   }
   if (p.repeat !== "none") {
     const frequency = p.repeat;
     const dayOfMonth = frequency === "monthly" ? p.date.getUTCDate() : null;
-    await db.$transaction(async (tx) => {
+    const expense = await db.$transaction(async (tx) => {
       const bill = await tx.recurringBill.create({
         data: {
           groupId,
@@ -154,21 +162,22 @@ export async function applyExpense(
           createdById,
         },
       });
-      await tx.expense.create({
+      return tx.expense.create({
         data: { ...fields, groupId, createdById, recurringBillId: bill.id, payers: { create: p.payers }, splits: { create: p.splits } },
       });
     });
-    return { message: `added "${p.description}" for ${money(p.total)}, repeating every ${frequency === "weekly" ? "week" : "month"}` };
+    return { message: `added "${p.description}" for ${money(p.total)}, repeating every ${frequency === "weekly" ? "week" : "month"}`, members, expenseId: expense.id };
   }
-  await db.expense.create({ data: { ...fields, groupId, createdById, payers: { create: p.payers }, splits: { create: p.splits } } });
-  return { message: `added "${p.description}" for ${money(p.total)}` };
+  const expense = await db.expense.create({ data: { ...fields, groupId, createdById, payers: { create: p.payers }, splits: { create: p.splits } } });
+  return { message: `added "${p.description}" for ${money(p.total)}`, members, expenseId: expense.id };
 }
 
-export async function applyDeleteExpense(groupId: string, currency: string, expenseId: string): Promise<Fail | { message: string }> {
+export async function applyDeleteExpense(groupId: string, currency: string, expenseId: string): Promise<Fail | Done> {
   const expense = await db.expense.findFirst({ where: { id: expenseId, groupId } });
   if (!expense) return { error: "This expense no longer exists." };
+  const members = await expensePeople(expenseId);
   await db.expense.delete({ where: { id: expenseId } });
-  return { message: `deleted "${expense.description}" (${formatMoney(expense.amount, currency)})` };
+  return { message: `deleted "${expense.description}" (${formatMoney(expense.amount, currency)})`, members };
 }
 
 export type PaymentInput = { from: string; to: string; amount: string; date: string; note: string };
@@ -189,19 +198,19 @@ export async function preparePayment(groupId: string, input: PaymentInput): Prom
   };
 }
 
-export async function applyPayment(groupId: string, currency: string, p: PreparedPayment, createdById: string): Promise<{ message: string }> {
-  await db.settlement.create({ data: { groupId, fromMemberId: p.from, toMemberId: p.to, amount: p.amount, date: p.date, note: p.note, createdById } });
-  return { message: `recorded that ${p.fromName} paid ${p.toName} ${formatMoney(p.amount, currency)}` };
+export async function applyPayment(groupId: string, currency: string, p: PreparedPayment, createdById: string): Promise<Done> {
+  const s = await db.settlement.create({ data: { groupId, fromMemberId: p.from, toMemberId: p.to, amount: p.amount, date: p.date, note: p.note, createdById } });
+  return { message: `recorded that ${p.fromName} paid ${p.toName} ${formatMoney(p.amount, currency)}`, members: [p.from, p.to], settlementId: s.id };
 }
 
-export async function applyDeletePayment(groupId: string, currency: string, settlementId: string): Promise<Fail | { message: string }> {
+export async function applyDeletePayment(groupId: string, currency: string, settlementId: string): Promise<Fail | Done> {
   const s = await db.settlement.findFirst({ where: { id: settlementId, groupId }, include: { from: true, to: true } });
   if (!s) return { error: "This payment no longer exists." };
   await db.settlement.delete({ where: { id: s.id } });
-  return { message: `deleted the payment ${s.from.name} → ${s.to.name} (${formatMoney(s.amount, currency)})` };
+  return { message: `deleted the payment ${s.from.name} → ${s.to.name} (${formatMoney(s.amount, currency)})`, members: [s.fromMemberId, s.toMemberId] };
 }
 
-export type RequestKind = "expense.create" | "expense.update" | "expense.delete" | "payment.create" | "payment.delete";
+export type RequestKind = "expense.create" | "expense.update" | "expense.delete" | "payment.create" | "payment.delete" | "salary.create";
 
 /** Saves a member's change as a request for an admin or manager to approve. */
 export async function createRequest(
@@ -209,7 +218,7 @@ export async function createRequest(
   memberId: string,
   r: { kind: RequestKind; targetId?: string | null; payload: object; summary: string; amount?: number | null },
 ) {
-  await db.changeRequest.create({
+  return db.changeRequest.create({
     data: { groupId, memberId, kind: r.kind, targetId: r.targetId ?? null, payload: r.payload, summary: r.summary.slice(0, 200), amount: r.amount ?? null },
   });
 }

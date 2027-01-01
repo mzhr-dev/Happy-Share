@@ -2,6 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { cacheOwner, currentGeneration, dropCache, invalidate, readCache, writeCache } from "./cache";
+import type { KindCard } from "@shared/kind-card-words";
 import { useSession } from "./session";
 
 /** The Paynest server. The app talks to the same database as the website. */
@@ -209,6 +210,11 @@ export function usePrefetch(paths: string[]) {
   }, [list, send]);
 }
 
+/** Changes nobody needs to see right away: they only mark saved screens as out of date. */
+const QUIET = new Set(["markChatRead", "markAllRead", "sendMessage", "deleteMessage", "finishTour", "hideStart"]);
+/** Changes after which the screen that's open closes: reloading it would only find it gone. */
+const CLOSES = new Set(["deleteGroup", "deleteExpense", "deleteLoanPerson", "deleteAccount"]);
+
 export type ActResult = { ok: boolean; error?: string; go?: string };
 
 /**
@@ -222,7 +228,11 @@ export function useAct() {
       try {
         const { res, body } = await send("/api/v1/do", { method: "POST", body: JSON.stringify({ action, ...opts }) });
         if (res.status === 401) return { ok: false, error: "Couldn't check your sign-in. Try again in a moment." };
-        if (res.ok && body.ok) invalidate();
+        if (res.ok && body.ok) {
+          // Show the change on the open screen at once instead of at its next check.
+          if (QUIET.has(action) || CLOSES.has(action)) invalidate();
+          else refreshOpenScreens();
+        }
         if (!res.ok && !body.error) return { ok: false, error: res.status === 404 ? "This was deleted." : "Something went wrong. Please try again." };
         return body as ActResult;
       } catch {
@@ -266,7 +276,10 @@ export type GroupExpense = {
 };
 export type GroupPayment = { id: string; from: string; to: string; amount: number; date: string; createdAt: string; note: string | null };
 export type GroupResponse = {
-  group: { id: string; name: string; icon: string; currency: string; requireApproval: boolean; membersCanAddPeople: boolean; inviteUrl: string };
+  group: { id: string; name: string; icon: string; currency: string; requireApproval: boolean; membersCanAddPeople: boolean; membersSeeAll?: boolean; kind?: string; inviteUrl: string };
+  /** true: a member who only gets their own figures (see lib/privacy.ts on the server). */
+  own?: boolean;
+  card?: KindCard | null;
   me: { memberId: string; role: string };
   waiting: number;
   repeatingCount: number;
@@ -297,7 +310,9 @@ export type ExpenseResponse = {
     footnote: string;
   };
   repeating: boolean;
-  initial: {
+  /** Missing in copies saved by an older version. */
+  canEdit?: boolean;
+  initial: null | {
     description: string;
     amount: string;
     category: string;
@@ -335,6 +350,7 @@ export type ActivityResponse = { items: { id: string; actorName: string; message
 export type ReportResponse = {
   month: string;
   thisMonth: string;
+  own?: boolean;
   report: {
     month: string;
     total: number;

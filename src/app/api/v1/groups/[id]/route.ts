@@ -3,21 +3,25 @@ import { apiMembership, json } from "@/lib/api";
 import { chatUnread } from "@/lib/chat-data";
 import { db } from "@/lib/db";
 import { loadGroupPage } from "@/lib/group-data";
+import { loadKindCard } from "@/lib/kind-card";
+import { viewerOf } from "@/lib/privacy";
 import { canManage } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
-/** One group: everything the group screen, settle up and settings need. */
+/** One group: everything the group screen, settle up and settings need, as far as this person may see it. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const show = Math.min(Math.max(Number(new URL(req.url).searchParams.get("show")) || 30, 30), 1000);
   return json(async () => {
     const { member: me, group } = await apiMembership(id);
     const manages = canManage(me.role);
-    const [data, waiting, chatUnreadCount] = await Promise.all([
-      loadGroupPage(id, show),
+    const viewer = viewerOf(me);
+    const [data, waiting, chatUnreadCount, card] = await Promise.all([
+      loadGroupPage(id, show, viewer),
       db.changeRequest.count({ where: { groupId: id, status: "pending", ...(manages ? {} : { memberId: me.id }) } }),
       chatUnread(id, me.id),
+      loadKindCard(group, me, viewer),
     ]);
     const h = await headers();
     const host = h.get("x-forwarded-host") ?? h.get("host") ?? "happy-share-smoky.vercel.app";
@@ -30,9 +34,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         currency: group.currency,
         requireApproval: group.requireApproval,
         membersCanAddPeople: group.membersCanAddPeople,
-        inviteUrl: `${proto}://${host}/join/${group.inviteCode}`,
+        membersSeeAll: group.membersSeeAll,
+        kind: group.kind,
+        // People who may not invite anyone don't get the link.
+        inviteUrl: manages || group.membersCanAddPeople ? `${proto}://${host}/join/${group.inviteCode}` : "",
       },
       me: { memberId: me.id, role: me.role },
+      /** true: only this person's own figures are in this answer. */
+      own: !!viewer,
+      card,
       waiting,
       chatUnread: chatUnreadCount,
       repeatingCount: data.repeatingCount,

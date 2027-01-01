@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { saveExpense, type ExpenseInput } from "@/app/actions/expenses";
 import { CATEGORIES, guessCategory } from "@/lib/categories";
+import { recordsOnly } from "@/lib/group-kinds";
 import { CURRENCIES, formatMoney, toMinor } from "@/lib/money";
 import { describeSchedule, nextOccurrence, type Frequency } from "@/lib/schedule";
 import { computeSplit } from "@/lib/split";
@@ -10,7 +11,9 @@ import { FormError } from "./form-bits";
 import { Avatar } from "./ui";
 
 type Person = { id: string; name: string };
-type Mode = "equal" | "exact"; // "Equally" or "Custom amounts"
+/** "Don't split" (just record it, for offices and homes), "Equally" or "Custom amounts". */
+type Mode = "none" | "equal" | "exact";
+const MODES: Record<Mode, string> = { none: "Don't split", equal: "Equally", exact: "Custom amounts" };
 
 /**
  * Add or edit an expense. The common case needs three things: what, how much,
@@ -26,6 +29,7 @@ export function ExpenseForm({
   expenseId = null,
   initial,
   approval = false,
+  groupKind = "split",
 }: {
   groupId: string;
   currency: string;
@@ -33,6 +37,7 @@ export function ExpenseForm({
   meId: string;
   expenseId?: string | null;
   initial?: ExpenseInput;
+  groupKind?: string;
   approval?: boolean; // a member in a group that approves changes: this sends a request
 }) {
   const today = new Date().toISOString().slice(0, 10);
@@ -52,13 +57,20 @@ export function ExpenseForm({
     Object.fromEntries((initial?.payers ?? []).map((p) => [p.memberId, p.amount])),
   );
 
-  const [mode, setMode] = useState<Mode>(initial?.splitType === "exact" ? "exact" : "equal");
+  const canRecord = recordsOnly(groupKind);
+  const [mode, setMode] = useState<Mode>(() => {
+    if (!canRecord) return initial?.splitType === "exact" ? "exact" : "equal";
+    if (!initial) return "none";
+    // Recorded, not split: everyone's part is exactly what they paid.
+    const same = initial.splits.length === initial.payers.length && initial.payers.every((p) => initial.splits.some((s) => s.memberId === p.memberId && (initial.payers.length === 1 || toMinor(s.value) === toMinor(p.amount))));
+    return same ? "none" : initial.splitType === "exact" ? "exact" : "equal";
+  });
   const [included, setIncluded] = useState<Set<string>>(new Set(initial ? initial.splits.map((s) => s.memberId) : allIds));
   const [values, setValues] = useState<Record<string, string>>(
     Object.fromEntries((initial?.splits ?? []).map((s) => [s.memberId, s.value])),
   );
 
-  const notDefaultSplit = mode !== "equal" || included.size !== allIds.length;
+  const notDefaultSplit = mode !== "none" && (mode !== "equal" || included.size !== allIds.length);
   const [showSplit, setShowSplit] = useState(notDefaultSplit);
   const [showMore, setShowMore] = useState(multiPayer);
 
@@ -68,14 +80,15 @@ export function ExpenseForm({
   const total = toMinor(amount) ?? 0;
 
   const splitRows = useMemo(() => {
+    if (mode === "none") return multiPayer ? people.filter((p) => (toMinor(payerAmounts[p.id] || "0") ?? 0) > 0).map((p) => ({ memberId: p.id, value: payerAmounts[p.id]! })) : [{ memberId: payer, value: "1" }];
     if (mode === "equal") return people.filter((p) => included.has(p.id)).map((p) => ({ memberId: p.id, value: "1" }));
     return people
       .filter((p) => (values[p.id] ?? "").trim() !== "" && Number(values[p.id]) !== 0)
       .map((p) => ({ memberId: p.id, value: values[p.id] }));
-  }, [mode, people, included, values]);
+  }, [mode, people, included, values, multiPayer, payer, payerAmounts]);
 
   const preview = useMemo(() => {
-    if (total <= 0 || splitRows.length === 0) return null;
+    if (mode === "none" || total <= 0 || splitRows.length === 0) return null;
     const entries = splitRows.map((r) => ({ memberId: r.memberId, value: mode === "exact" ? toMinor(r.value) ?? -1 : 1 }));
     return computeSplit(total, mode, entries);
   }, [total, splitRows, mode]);
@@ -99,14 +112,16 @@ export function ExpenseForm({
     if (multiPayer && payers.length === 0) return setError("Type how much each person paid.");
     if (splitRows.length === 0) return setError(mode === "equal" ? "Tick at least one person to split with." : "Type each person's amount.");
     startTransition(async () => {
-      const res = await saveExpense(groupId, expenseId, { description, amount, category, date, splitType: mode, payers, splits: splitRows, repeat });
+      const res = await saveExpense(groupId, expenseId, { description, amount, category, date, splitType: mode === "none" ? (multiPayer ? "exact" : "equal") : mode, payers, splits: splitRows, repeat });
       if (res?.error) setError(res.error);
     });
   }
 
   // The one-line summary of the split, shown while the details are closed.
   const splitSummary =
-    mode === "equal"
+    mode === "none"
+      ? "Just record it"
+      : mode === "equal"
       ? included.size === allIds.length
         ? `Equally between all ${allIds.length}`
         : `Equally between ${people.filter((p) => included.has(p.id)).map((p) => nameOf(p.id)).join(", ") || "nobody"}`
@@ -174,6 +189,7 @@ export function ExpenseForm({
             <div className="min-w-0">
               <div className="text-xs font-medium text-slate-500">Split</div>
               <div className="truncate text-[15px] font-semibold">{splitSummary}</div>
+              {mode === "none" && <div className="text-sm text-slate-600">Nobody owes anyone for it.</div>}
               {eachShare !== null && eachShare > 0 && (
                 <div className="text-sm text-slate-600">
                   <span className="num">{formatMoney(eachShare, currency)}</span> each
@@ -187,22 +203,22 @@ export function ExpenseForm({
 
           {showSplit && (
             <div className="unfold mt-3 border-t border-rule pt-3">
-              <div className="grid grid-cols-2 gap-1 rounded-full bg-slate-200/70 p-1 text-sm font-semibold">
-                {(["equal", "exact"] as Mode[]).map((m) => (
+              <div className={`grid ${canRecord ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-full bg-slate-200/70 p-1 text-sm font-semibold`}>
+                {((canRecord ? ["none", "equal", "exact"] : ["equal", "exact"]) as Mode[]).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setMode(m)}
                     className={`rounded-full py-2 transition ${mode === m ? "bg-sheet text-ink shadow-sm dark:bg-slate-300" : "text-slate-600"}`}
                   >
-                    {m === "equal" ? "Equally" : "Custom amounts"}
+                    {MODES[m]}
                   </button>
                 ))}
               </div>
               <p className="mt-2 text-xs text-slate-500">
-                {mode === "equal" ? "Untick anyone who wasn't part of this." : "Type how much of it each person should pay."}
+                {mode === "none" ? "Counts in the reports and budget, and changes nobody's balance." : mode === "equal" ? "Untick anyone who wasn't part of this." : "Type how much of it each person should pay."}
               </p>
-              <ul className="mt-1 divide-y divide-rule">
+              {mode !== "none" && <ul className="mt-1 divide-y divide-rule">
                 {people.map((p) => {
                   const share = shareOf(p.id);
                   return (
@@ -243,7 +259,7 @@ export function ExpenseForm({
                     </li>
                   );
                 })}
-              </ul>
+              </ul>}
               {mode === "exact" && <Remaining label="shared out" done={typedSum} target={total} format={(n) => formatMoney(n, currency)} />}
             </div>
           )}

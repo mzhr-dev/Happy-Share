@@ -28,6 +28,7 @@ function Body({ id, eid, data, group }: { id: string; eid: string; data: Expense
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const r = data.receipt;
+  const canEdit = data.canEdit !== false;
 
   return (
     <Page>
@@ -60,14 +61,14 @@ function Body({ id, eid, data, group }: { id: string; eid: string; data: Expense
                   }}
                 />
               </View>
-              <View style={{ flex: 1 }}>
+              {canEdit && <View style={{ flex: 1 }}>
                 <Button label={editing ? "Close" : "Edit"} icon="edit" kind={editing ? "primary" : "secondary"} onPress={() => setEditing(!editing)} />
-              </View>
+              </View>}
             </View>
             <View style={{ marginTop: 12 }}>
               <Button label="Quote in chat" icon="chat" kind="secondary" onPress={() => router.push(`/groups/${id}/chat?quote=expense:${eid}`)} />
             </View>
-            {editing && <Edit id={id} eid={eid} />}
+            {editing && canEdit && <Edit id={id} eid={eid} />}
           </View>
         </Screen>
       </KeyboardAvoidingView>
@@ -82,7 +83,7 @@ function Body({ id, eid, data, group }: { id: string; eid: string; data: Expense
 function Edit({ id, eid }: { id: string; eid: string }) {
   const q = useApi<ExpenseResponse>(`/api/v1/groups/${id}/expenses/${eid}`, { maxAge: FORM_MAX_AGE });
   const g = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`, { maxAge: FORM_MAX_AGE });
-  if (q.data && g.data) return <EditForm id={id} eid={eid} data={q.data} group={g.data} />;
+  if (q.data?.initial && g.data) return <EditForm id={id} eid={eid} data={q.data} group={g.data} />;
   const error = q.error || g.error;
   return (
     <View style={{ marginTop: 24 }}>
@@ -104,8 +105,9 @@ function EditForm({ id, eid, data, group }: { id: string; eid: string; data: Exp
     currency: group.group.currency,
     people,
     meId,
+    groupKind: group.group.kind,
     expenseId: eid,
-    initial: data.initial,
+    initial: data.initial ?? undefined,
     approval,
     onDone: (go) => goTo(go, `/groups/${id}`),
   });

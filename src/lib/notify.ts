@@ -5,7 +5,7 @@ import webpush from "web-push";
 import { fcmReady, sendToPhone } from "./fcm";
 import { db } from "./db";
 
-export type NotifyKind = "expense" | "payment" | "request" | "decision" | "role" | "member" | "mention";
+export type NotifyKind = "expense" | "payment" | "request" | "decision" | "role" | "member" | "mention" | "salary";
 
 type Recipient = { userId: string; memberId: string; role: string };
 

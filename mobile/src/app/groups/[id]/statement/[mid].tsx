@@ -50,7 +50,7 @@ export default function StatementScreen() {
       <PageHeader title="Statement" subtitle={s.groupName} fallback={`/groups/${id}`} />
       <Screen refreshing={q.refreshing} onRefresh={q.refresh} bottom={150}>
         <View style={{ width: "100%", maxWidth: 448, alignSelf: "center", gap: 12 }}>
-          <Select title="Statement for" value={s.memberId} options={people.map((p) => ({ value: p.id, label: p.name }))} onChange={setWho} />
+          {people.length > 1 && <Select title="Statement for" value={s.memberId} options={people.map((p) => ({ value: p.id, label: p.name }))} onChange={setWho} />}
           <Segmented
             value={s.period === "all" ? "all" : "month"}
             onChange={(v) => setPeriod(v === "all" ? "all" : month)}

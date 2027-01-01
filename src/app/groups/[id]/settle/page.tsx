@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
-import { needsApproval } from "@/lib/roles";
+import { viewerOf } from "@/lib/privacy";
+import { canManage, needsApproval } from "@/lib/roles";
 import { loadGroupSummary } from "@/lib/group-data";
 import { toMajorString } from "@/lib/money";
 import { SettleForm } from "./form";
@@ -17,7 +18,7 @@ export default async function SettlePage({
   const { id } = await params;
   const sp = await searchParams;
   const { member, group } = await requireMembership(id);
-  const data = await loadGroupSummary(id);
+  const data = await loadGroupSummary(id, viewerOf(member));
   const people = data.members.filter((m) => m.active).map((m) => ({ id: m.id, name: m.name }))
     .sort((a, b) => Number(b.id === member.id) - Number(a.id === member.id));
   const ids = new Set(people.map((p) => p.id));
@@ -35,7 +36,7 @@ export default async function SettlePage({
         <p className="mb-4 text-sm text-slate-600">
           Once money is handed over (cash, bank transfer or a payment app), save it here so Paynest takes it off what they owe.
         </p>
-        <SettleForm groupId={id} people={people} meId={member.id} currency={group.currency} defaults={{ from, to, amount }} approval={needsApproval(group, member.role)} />
+        <SettleForm groupId={id} people={people} meId={member.id} currency={group.currency} defaults={{ from, to, amount }} ownOnly={!canManage(member.role)} approval={needsApproval(group, member.role)} />
       </main>
     </>
   );

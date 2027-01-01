@@ -6,6 +6,7 @@ import { ExpenseForm } from "@/components/expense-form";
 import { Receipt, receiptText, type ReceiptData } from "@/components/receipt";
 import { PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
+import { canChangeExpense, expenseWhere, receiptLines, viewerOf } from "@/lib/privacy";
 import { needsApproval } from "@/lib/roles";
 import { categoryOf } from "@/lib/categories";
 import { db } from "@/lib/db";
@@ -17,10 +18,10 @@ export const metadata = { title: "Receipt" };
 
 export default async function ExpensePage({ params }: { params: Promise<{ id: string; expenseId: string }> }) {
   const { id, expenseId } = await params;
-  const { member, group } = await requireMembership(id);
+  const { user, member, group } = await requireMembership(id);
   const [expense, people] = await Promise.all([
     db.expense.findFirst({
-      where: { id: expenseId, groupId: id },
+      where: { id: expenseId, groupId: id, ...expenseWhere(viewerOf(member)) },
       include: { payers: { include: { member: true } }, splits: { include: { member: true } } },
     }),
     db.member.findMany({ where: { groupId: id, active: true }, orderBy: [{ createdAt: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
@@ -29,7 +30,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
   const creator = expense.recurringBillId ? null : await db.user.findUnique({ where: { id: expense.createdById }, select: { name: true } });
   const cur = group.currency;
   const type = expense.splitType as SplitType;
-  const you = (mid: string, name: string) => (mid === member.id ? `${name} (you)` : name);
+  const canEdit = canChangeExpense(member.role, user.id, expense);
 
   const receipt: ReceiptData = {
     groupName: group.name,
@@ -40,10 +41,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
     date: expense.date,
     amount: expense.amount,
     currency: cur,
-    payers: expense.payers.map((p) => ({ name: you(p.memberId, p.member.name), amount: p.amount })),
-    shares: [...expense.splits]
-      .sort((a, b) => b.amount - a.amount)
-      .map((s) => ({ name: you(s.memberId, s.member.name), amount: s.amount, isMe: s.memberId === member.id })),
+    ...receiptLines(expense, member),
     splitLabel: type === "equal" ? `Split equally between ${expense.splits.length}` : "Split by amount",
     footnote: expense.recurringBillId ? "Added by a repeating bill" : `Added by ${creator?.name ?? "someone"}`,
   };
@@ -75,8 +73,9 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
           fileName={`${receipt.description.replace(/[^\p{L}\p{N} ]+/gu, "").trim() || "Receipt"} receipt.png`}
           card={<Receipt r={receipt} print={false} />}
           quoteHref={`/groups/${id}/chat?quote=expense:${expenseId}`}
-          editForm={
+          editForm={!canEdit ? null :
             <ExpenseForm
+              groupKind={group.kind}
               groupId={id}
               currency={cur}
               people={[...people].sort((a, b) => Number(b.id === member.id) - Number(a.id === member.id))}
@@ -86,7 +85,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
               approval={needsApproval(group, member.role)}
             />
           }
-          deleteButton={
+          deleteButton={!canEdit ? null :
             <ConfirmButton action={deleteExpense.bind(null, id, expense.id)} message={needsApproval(group, member.role) ? `Ask to delete "${expense.description}"? An admin or manager will approve it.` : `Delete "${expense.description}"? This changes everyone's balances.`} confirmLabel={needsApproval(group, member.role) ? "Send request" : "Delete expense"} className="btn-danger w-full">
               {needsApproval(group, member.role) ? "Ask to delete" : "Delete expense"}
             </ConfirmButton>

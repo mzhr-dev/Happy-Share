@@ -6,6 +6,7 @@ import { requireMembership } from "@/lib/access";
 import { categoryOf } from "@/lib/categories";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
+import { seesBill, viewerOf } from "@/lib/privacy";
 import { addDueBills, type BillPayer, type BillSplit } from "@/lib/recurring";
 import { describeSchedule } from "@/lib/schedule";
 
@@ -15,10 +16,12 @@ export default async function RecurringPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const { member: me, group } = await requireMembership(id);
   await addDueBills([id]);
-  const [bills, members] = await Promise.all([
+  const viewer = viewerOf(me);
+  const [all, members] = await Promise.all([
     db.recurringBill.findMany({ where: { groupId: id }, orderBy: [{ active: "desc" }, { nextDate: "asc" }] }),
     db.member.findMany({ where: { groupId: id }, select: { id: true, name: true } }),
   ]);
+  const bills = all.filter((b) => seesBill(viewer, b));
   const nameOf = new Map(members.map((m) => [m.id, m.id === me.id ? "You" : m.name]));
   const name = (mid: string) => nameOf.get(mid) ?? "Someone";
   const cur = group.currency;

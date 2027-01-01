@@ -2,6 +2,8 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { CurrencyDisclosure } from "@/components/currency";
 import { Field, Hint, Label } from "@/components/form";
+import { KindPicker } from "@/components/kind-card";
+import { GROUP_KINDS, type GroupKind } from "@shared/group-kinds";
 import { IconPicker } from "@/components/icon-picker";
 import { Button, Card, FormError, Page, PageHeader, Screen } from "@/components/ui";
 import { useAct } from "@/lib/api";
@@ -12,6 +14,7 @@ import { goTo } from "@/lib/nav";
 /** New group (the website's /groups/new). */
 export default function NewGroup() {
   const act = useAct();
+  const [kind, setKind] = useState<GroupKind>("split");
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("");
   const [others, setOthers] = useState("");
@@ -25,8 +28,12 @@ export default function NewGroup() {
         <Screen>
           <Card style={{ padding: 20, gap: 20 }}>
             <View>
+              <Label>What is it for?</Label>
+              <KindPicker value={kind} onChange={setKind} />
+            </View>
+            <View>
               <Label>Name the group</Label>
-              <Field value={name} onChangeText={setName} maxLength={60} placeholder="e.g. Flat 4B, Lisbon Trip, Studio Team" autoFocus />
+              <Field value={name} onChangeText={setName} maxLength={60} placeholder={GROUP_KINDS.find((k) => k.key === kind)?.names} />
             </View>
             <View>
               <Label hint="(optional)">Pick an icon</Label>
@@ -45,7 +52,7 @@ export default function NewGroup() {
               onPress={async () => {
                 setError(undefined);
                 setBusy(true);
-                const r = await act("createGroup", { form: { name, icon, others, currency } });
+                const r = await act("createGroup", { form: { kind, name, icon, others, currency } });
                 setBusy(false);
                 if (!r.ok) return setError(r.error);
                 success();

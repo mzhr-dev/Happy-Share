@@ -21,6 +21,8 @@ import { addLoanEntry, addLoanPerson, deleteLoanEntry, deleteLoanPerson, renameL
 import { markAllRead } from "@/app/actions/notifications";
 import { finishTour, hideStart } from "@/app/actions/onboarding";
 import { pauseRecurringBill, resumeRecurringBill, stopRecurringBill } from "@/app/actions/recurring";
+import { saveBudget } from "@/app/actions/budget";
+import { addSalaryEntry, deleteSalaryEntry, setSalary } from "@/app/actions/salary";
 import { deleteSettlement, recordSettlement } from "@/app/actions/settlements";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -62,6 +64,11 @@ const ACTIONS: Record<string, Run> = {
   pauseRecurringBill: ({ args: [g, b] }) => pauseRecurringBill(g, b),
   resumeRecurringBill: ({ args: [g, b] }) => resumeRecurringBill(g, b),
   stopRecurringBill: ({ args: [g, b] }) => stopRecurringBill(g, b),
+  // offices and homes
+  setSalary: ({ args: [g, m, month], fd }) => setSalary(g, m, month, undefined, fd),
+  addSalaryEntry: ({ args: [g, m, month], fd }) => addSalaryEntry(g, m, month, undefined, fd),
+  deleteSalaryEntry: ({ args: [g, e] }) => deleteSalaryEntry(g, e),
+  saveBudget: ({ args: [g], fd }) => saveBudget(g, undefined, fd),
   // chat
   sendMessage: ({ args: [g], input }) => sendMessage(g, input as SendInput),
   deleteMessage: ({ args: [g, m] }) => deleteMessage(g, m),

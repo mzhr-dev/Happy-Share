@@ -1,50 +1,32 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { approveRequest, cancelRequest, rejectRequest } from "@/app/actions/approvals";
-import { ConfirmButton } from "@/components/confirm-button";
-import { haptic } from "@/lib/haptics";
+import { useEffect, useState } from "react";
+import { DecisionChip, RequestButtons } from "@/components/request-buttons";
+import { useDecision } from "@/lib/use-decision";
 
-export function RequestButtons({ groupId, requestId, canDecide, isMine }: { groupId: string; requestId: string; canDecide: boolean; isMine: boolean }) {
-  const [error, setError] = useState("");
-  const [pending, start] = useTransition();
+/** One waiting request. A tap answers it at once: the card says so, then folds away. */
+export function RequestCard({ groupId, requestId, canDecide, isMine, children }: { groupId: string; requestId: string; canDecide: boolean; isMine: boolean; children: React.ReactNode }) {
+  const { decided, error, decide } = useDecision(groupId, requestId);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    if (!decided) return setAway(false); // refused: back on the list
+    const t = setTimeout(() => setAway(true), 800);
+    return () => clearTimeout(t);
+  }, [decided]);
   return (
-    <div className="mt-3 border-t border-slate-100 pt-3">
-      {error && <p role="alert" className="mb-2 rounded-xl bg-debit-50 px-3 py-2 text-sm text-debit-800">{error}</p>}
-      <div className="flex flex-wrap justify-end gap-2">
-        {isMine && !canDecide && (
-          <ConfirmButton action={cancelRequest.bind(null, groupId, requestId)} message="Take back this request?" confirmLabel="Take back" className="btn-secondary px-4 py-2 text-sm">
-            Take back
-          </ConfirmButton>
-        )}
-        {canDecide && (
-          <>
-            <ConfirmButton
-              action={rejectRequest.bind(null, groupId, requestId)}
-              message="Reject this change? Nothing in the group will change."
-              confirmLabel="Reject"
-              className="btn-danger px-4 py-2 text-sm"
-            >
-              Reject
-            </ConfirmButton>
-            <button
-              type="button"
-              disabled={pending}
-              className="btn-primary px-5 py-2 text-sm"
-              onClick={() =>
-                start(async () => {
-                  setError("");
-                  const res = await approveRequest(groupId, requestId);
-                  if (res?.error) setError(res.error);
-                  else haptic(12);
-                })
-              }
-            >
-              {pending ? "Approving…" : "Approve"}
-            </button>
-          </>
-        )}
+    <li className={`grid transition-all duration-300 ease-out ${away ? "!mt-0 grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]"}`} inert={away}>
+      <div className="min-h-0 overflow-hidden">
+        <div className="card p-4">
+          {children}
+          {decided ? (
+            <div role="status" className="mt-3 border-t border-slate-100 pt-3 text-right">
+              <DecisionChip status={decided} />
+            </div>
+          ) : (
+            <RequestButtons canDecide={canDecide} isMine={isMine} error={error} decide={decide} />
+          )}
+        </div>
       </div>
-    </div>
+    </li>
   );
 }
