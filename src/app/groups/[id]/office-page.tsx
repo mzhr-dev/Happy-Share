@@ -33,7 +33,7 @@ export async function OfficePage({ member: me, group, month, sent }: Pick<Member
     ...(manages || l.mine?.percent != null ? [{ href: `/groups/${id}/income/new`, label: "Income" }] : []),
   ];
   return (
-    <OfficeShell id={id} group={group} me={me} tab="ledger" manages={manages} unread={unread} waiting={waiting} actions={actions} oldBalances={l.oldBalances}>
+    <OfficeShell id={id} group={group} me={me} tab="ledger" manages={manages} unread={unread} waiting={waiting} actions={actions}>
       <main className="mx-auto max-w-2xl px-4 pb-32 pt-5 sm:px-6 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10 lg:pt-8">
         {(sent || (manages && waiting > 0)) && <div className="lg:col-span-2">{sent ? <SentNotice href={`/groups/${id}/approvals`} /> : <WaitingNotice id={id} waiting={waiting} />}</div>}
         {!starting && <aside className="space-y-6 lg:sticky lg:top-36 lg:order-2">

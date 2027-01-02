@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { categoryOf, guessCategory } from "@shared/categories";
 import { dateFormat } from "@shared/dates";
 import { formatMoney } from "@shared/money";
-import { dayLabel, headline, ledgerText, monthlyCost, sharedWords, staffLine, type Ledger, type LedgerRow } from "@shared/office";
+import { dayLabel, headline, ledgerText, monthlyCost, staffLine, type Ledger, type LedgerRow } from "@shared/office";
 import { monthLabel } from "@shared/report";
 import { canManage, needsApproval, roleLabel } from "@shared/roles";
 import type { SalaryOverview } from "@shared/salary";
@@ -43,7 +43,7 @@ export function OfficeHome({ id, g, sent }: { id: string; g: GroupResponse; sent
       <Tabs id={id} tab={tab} manages={manages} meId={g.me.memberId} unread={g.chatUnread} />
       {tab === "ledger" ? <LedgerTab id={id} g={g} top={top} /> : tab === "staff" ? <StaffTab id={id} g={g} top={top} /> : <RepeatingTab id={id} g={g} top={top} />}
       <Actions actions={actions} />
-      <Menu open={menu} onClose={() => setMenu(false)} id={id} manages={manages} waiting={g.waiting} oldBalances={g.transfers.length > 0} />
+      <Menu open={menu} onClose={() => setMenu(false)} id={id} manages={manages} waiting={g.waiting} />
     </Page>
   );
 }
@@ -74,12 +74,11 @@ function Actions({ actions }: { actions: Action[] }) {
   );
 }
 
-function Menu({ open, onClose, id, manages, waiting, oldBalances }: { open: boolean; onClose: () => void; id: string; manages: boolean; waiting: number; oldBalances: boolean }) {
+function Menu({ open, onClose, id, manages, waiting }: { open: boolean; onClose: () => void; id: string; manages: boolean; waiting: number }) {
   const t = useTheme();
   const items = [
     { href: `/groups/${id}/approvals`, icon: "✅", label: `${manages ? "Approvals" : "My requests"}${waiting ? ` (${waiting})` : ""}` },
     { href: `/groups/${id}/activity`, icon: "🕘", label: "Change history" },
-    ...(oldBalances ? [{ href: `/groups/${id}/balances`, icon: "🤝", label: "Old balances" }] : []),
     { href: `/groups/${id}/settings`, icon: "⚙️", label: "Office settings" },
   ];
   return (
@@ -218,7 +217,7 @@ function MyPayCard({ l, id }: { l: Ledger; id: string }) {
   return (
     <Card pad={20} onPress={() => router.push(`/groups/${id}/salary/${mine.memberId}?month=${l.month}`)}>
       <T size={15} color={t.slate600}>
-        {s.left < 0 ? "Taken more than earned" : "Still to get"}
+        {s.left < 0 ? "You owe the office" : "Still to get"}
       </T>
       <T size={42} weight="600" color={s.left < 0 ? t.debit700 : t.ink} num lh={1.05} style={{ marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
         {formatMoney(Math.abs(s.left), l.currency)}
@@ -443,11 +442,6 @@ function StaffTab({ id, g, top }: { id: string; g: GroupResponse; top: React.Rea
                   <T size={13} color={t.slate500} numberOfLines={1}>
                     {staffLine(p, roleLabel(p.role ?? "member"), d.currency)}
                   </T>
-                  {p.shared ? (
-                    <T size={13} weight="500" color={p.shared < 0 ? t.debit700 : t.credit700} numberOfLines={1}>
-                      {sharedWords(p.shared, d.currency)}
-                    </T>
-                  ) : null}
                 </View>
                 {p.left !== 0 ? (
                   <View style={{ alignItems: "flex-end" }}>
@@ -455,7 +449,7 @@ function StaffTab({ id, g, top }: { id: string; g: GroupResponse; top: React.Rea
                       {m(Math.abs(p.left))}
                     </T>
                     <T size={12} color={t.slate500}>
-                      {p.left > 0 ? "to pay" : "taken ahead"}
+                      {p.left > 0 ? "to pay" : "owes"}
                     </T>
                   </View>
                 ) : p.salary || p.percent != null ? (

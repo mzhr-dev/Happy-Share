@@ -8,7 +8,7 @@ import { categoryOf } from "./categories";
 import { dateFormat } from "./dates";
 import { formatMoney } from "./money";
 import { monthLabel } from "./report";
-import type { SalarySheet } from "./salary";
+import { SALARY_KIND_KEYS, SALARY_KINDS, type SalaryEntryLine, type SalaryPersonPage, type SalarySheet } from "./salary";
 import { allocate } from "./split";
 
 /** What the office part of an expense form sends. */
@@ -103,8 +103,6 @@ export type Ledger = {
   more?: string | null;
   /** The viewer's own pay this month. */
   mine: { memberId: string; salary: number | null; percent: number | null; sheet: SalarySheet } | null;
-  /** Person-to-person balances left from before this was an office. */
-  oldBalances: boolean;
 };
 
 /** Rows by day, newest first, with what the day's lines add up to. Pay rows don't count in a day's totals: staff pay is counted when it's earned. */
@@ -139,11 +137,8 @@ export function splitWords(payers: string[], people: string[], mine: string | nu
   return people.length === 1 ? `${paid}, for ${people[0] === "You" ? "you" : people[0]}` : `${paid}, split between ${people.length}`;
 }
 
-/** In the staff list: "Owes Rs 500 for shared expenses". Empty when there's nothing. */
-export const sharedWords = (balance: number | undefined, currency: string) => (!balance ? "" : `${balance < 0 ? "Owes" : "Gets back"} ${formatMoney(Math.abs(balance), currency)} for shared expenses`);
-
-/** What staff earned in a month: salary, commission and bonuses, less deductions. */
-export const earned = (s: SalarySheet) => (s.salary ?? 0) + s.commission + s.bonus - s.deduction;
+/** What staff earned in a month: salary, earnings, commission and bonuses, less deductions. */
+export const earned = (s: SalarySheet) => (s.salary ?? 0) + s.earning + s.commission + s.bonus - s.deduction;
 
 export function ledgerTotals(rows: LedgerRow[], sheets: SalarySheet[]): LedgerTotals {
   const sum = (type: LedgerRow["type"], pick: (r: LedgerRow) => number) => rows.reduce((a, r) => (r.type === type ? a + pick(r) : a), 0);
@@ -191,6 +186,61 @@ export function ledgerText(l: Ledger, people: { name: string; left: number }[] =
     `*${headline(t).label}: ${m(headline(t).amount)}*`,
     ...(l.categories.length ? ["", "*Where it went*", ...l.categories.map((c) => `${c.icon} ${c.label}: ${m(c.amount)}`)] : []),
     ...(owed.length ? ["", "*Still to pay*", ...owed.map((p) => `• ${p.name}: ${m(p.left)}`)] : []),
+  ].join("\n");
+}
+
+// ---------- One person's pay ----------
+
+/** How a person's pay adds up: what comes in first, then what comes off. */
+export function payLines(s: SalarySheet) {
+  const lines = [
+    { label: "From earlier months", value: s.carried },
+    { label: "Salary", value: s.salary ?? 0 },
+    ...SALARY_KIND_KEYS.map((k) => ({ label: SALARY_KINDS[k].label, value: SALARY_KINDS[k].sign * (s[k] ?? 0) })),
+  ].filter((l) => l.value !== 0);
+  return [...lines.filter((l) => l.value > 0), ...lines.filter((l) => l.value < 0)];
+}
+
+/** The words over the big number. */
+export function payHead(s: SalarySheet, own: boolean) {
+  if (s.left < 0) return own ? "You owe the office" : "Owes the office";
+  if (s.left === 0 && s.paid) return "All paid";
+  return own ? "Still to get" : "Left to pay";
+}
+
+const shortDay = dateFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+/** One line of someone's pay: an expense goes by its own name, anything else by what it is. */
+export function entryWords(e: SalaryEntryLine, own: boolean, currency: string) {
+  const k = e.kind in SALARY_KINDS ? SALARY_KINDS[e.kind as keyof typeof SALARY_KINDS] : null;
+  const day = shortDay(new Date(e.date));
+  const label = k?.label ?? e.kind;
+  const plus = (k?.sign ?? 1) > 0;
+  if (e.auto && e.note && e.kind === "share") return { icon: "🧾", plus, title: e.note, sub: `${day}, ${own ? "your" : "their"} part${e.total ? ` of ${formatMoney(e.total, currency)}` : ""}` };
+  if (e.auto && e.note && e.kind === "spent") return { icon: "🧾", plus, title: e.note, sub: `${day}, ${own ? "you" : "they"} paid for it` };
+  if (e.kind === "earning") return { icon: k!.icon, plus, title: e.note || "Earning", sub: `${day}, earned` };
+  return { icon: k?.icon ?? "💼", plus, title: label, sub: `${day}${e.note ? `: ${e.note}` : ""}` };
+}
+
+/** Earlier lines by month, newest first. */
+export function byMonth(lines: SalaryEntryLine[]) {
+  const out: { month: string; lines: SalaryEntryLine[] }[] = [];
+  for (const l of lines) {
+    if (out.at(-1)?.month === l.month) out.at(-1)!.lines.push(l);
+    else out.push({ month: l.month, lines: [l] });
+  }
+  return out;
+}
+
+/** Someone's month in a few lines, to share with them. */
+export function payslipText(d: SalaryPersonPage) {
+  const m = (n: number) => `${n < 0 ? "− " : ""}${formatMoney(Math.abs(n), d.currency)}`;
+  const lines = [...d.entries, ...(d.earlier ?? [])].slice(0, 60);
+  return [
+    `💼 *${d.member.name}*, ${d.groupName}: ${monthLabel(d.month)}`,
+    "",
+    ...payLines(d.sheet).map((l) => `${l.label}: ${m(l.value)}`),
+    `*${payHead(d.sheet, false)}: ${formatMoney(Math.abs(d.sheet.left), d.currency)}*`,
+    ...(lines.length ? ["", ...lines.map((e) => { const w = entryWords(e, false, d.currency); return `${w.plus ? "+" : "−"} ${formatMoney(e.amount, d.currency)} ${w.title} (${w.sub})`; })] : []),
   ].join("\n");
 }
 

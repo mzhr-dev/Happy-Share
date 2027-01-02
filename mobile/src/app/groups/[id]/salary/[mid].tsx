@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Platform, Pressable, View } from "react-native";
 import { CURRENCIES, formatMoney, toMajorString } from "@shared/money";
-import { payWords } from "@shared/office";
+import { byMonth, entryWords, payHead, payLines, payslipText, payWords } from "@shared/office";
 import { monthLabel } from "@shared/report";
-import { ASKABLE, ENTRY_KINDS, isSalaryKind, SALARY_KIND_KEYS, SALARY_KINDS, type SalaryKind, type SalaryPersonPage } from "@shared/salary";
+import { ASKABLE, ENTRY_KINDS, isSalaryKind, SALARY_KINDS, type SalaryEntryLine, type SalaryKind, type SalaryPersonPage } from "@shared/salary";
 import { ChoiceChips, DateField, Field, Label, todayISO } from "@/components/form";
 import { MonthNav } from "@/components/month-nav";
 import { SharedExpenses } from "@/components/office/shared-book";
@@ -12,7 +12,6 @@ import { SalarySkeleton } from "@/components/skeletons";
 import { SwipeRow } from "@/components/swipe-row";
 import { Button, Card, Chevron, FormError, HAIR, ListCard, LoadError, Page, PageHeader, Row, Screen, SectionTitle, T } from "@/components/ui";
 import { useAct, useApi } from "@/lib/api";
-import { shortDate } from "@/lib/format";
 import { success, tap } from "@/lib/haptics";
 import { appPath } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
@@ -21,7 +20,6 @@ import { useTheme } from "@/lib/theme";
 export default function Salary() {
   const { id, mid, month: asked } = useLocalSearchParams<{ id: string; mid: string; month?: string }>();
   const t = useTheme();
-  const act = useAct();
   const [month, setMonth] = useState<string | null>(asked ?? null);
   const q = useApi<SalaryPersonPage>(`/api/v1/groups/${id}/salary/${mid}${month ? `?month=${month}` : ""}`);
   const d = q.data;
@@ -29,11 +27,9 @@ export default function Salary() {
   const m = (n: number) => formatMoney(n, d.currency);
   const s = d.sheet;
   const percent = d.member.percent ?? null;
-  const lines = [
-    { label: "Salary", value: s.salary ?? 0, show: !!s.salary },
-    { label: s.carried > 0 ? "Unpaid from earlier months" : "Taken ahead in earlier months", value: s.carried, show: s.carried !== 0 },
-    ...SALARY_KIND_KEYS.map((k) => ({ label: SALARY_KINDS[k].label, value: SALARY_KINDS[k].sign * s[k], show: s[k] > 0 })),
-  ].filter((l) => l.show);
+  const lines = payLines(s);
+  const own = d.isMe && !d.manages;
+  const earlier = byMonth(d.earlier ?? []);
 
   return (
     <Page>
@@ -44,7 +40,7 @@ export default function Salary() {
           <View style={{ gap: 24 }}>
             <Card pad={20}>
               <T size={15} color={t.slate600}>
-                {s.left < 0 ? "Taken more than earned" : s.left === 0 && s.paid ? "All paid" : d.isMe && !d.manages ? "Still to get" : "Left to pay"}
+                {payHead(s, own)}
               </T>
               <T size={40} weight="600" color={s.left < 0 ? t.debit700 : t.ink} num lh={1.05} style={{ marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
                 {m(Math.abs(s.left))}
@@ -61,6 +57,11 @@ export default function Salary() {
                   </View>
                 ))}
               </View>
+              {s.left < 0 && d.payBackTo ? (
+                <View style={{ marginTop: 16 }}>
+                  <Button label={own ? "I paid it back" : "They paid it back"} kind="secondary" onPress={() => router.push(`/groups/${id}/settle?from=${mid}&to=${d.payBackTo}&amount=${toMajorString(-s.left)}`)} />
+                </View>
+              ) : null}
               {lines.length === 0 && !s.salary && percent === null && (
                 <T size={14} color={t.slate500}>
                   {d.manages ? "No pay set yet." : "An admin or manager hasn't set your pay yet."}
@@ -86,8 +87,6 @@ export default function Salary() {
                 </View>
               )}
             </Card>
-
-            {d.shared ? <SharedExpenses b={d.shared} groupId={id} memberId={mid} currency={d.currency} isMe={d.isMe} meId={d.meId} /> : null}
 
             <EntryForm key={d.month} id={id} mid={mid} d={d} />
 
@@ -117,56 +116,23 @@ export default function Salary() {
                   </T>
                 </Card>
               ) : (
-                <ListCard>
-                  {d.entries.map((e) => {
-                    const k = isSalaryKind(e.kind) ? SALARY_KINDS[e.kind] : null;
-                    const row = (
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: t.sheet }}>
-                        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: t.slate100, alignItems: "center", justifyContent: "center" }}>
-                          <T size={20} lh={1.2}>
-                            {k?.icon}
-                          </T>
-                        </View>
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <T size={16} weight="500" numberOfLines={1}>
-                            {k?.label ?? e.kind}
-                          </T>
-                          <T size={13} color={t.slate500} numberOfLines={1}>
-                            {shortDate(e.date)}
-                            {e.note ? `: ${e.note}` : ""}
-                          </T>
-                        </View>
-                        <T size={14} weight="600" num ls={0} color={k && k.sign > 0 ? t.credit700 : t.ink}>
-                          {k && k.sign < 0 ? "− " : "+ "}
-                          {m(e.amount)}
-                        </T>
-                      </View>
-                    );
-                    if (e.auto)
-                      return e.path ? (
-                        <Pressable key={e.kind + e.id} accessibilityRole="link" onPress={() => (tap(), router.push(appPath(e.path) as never))}>
-                          {row}
-                        </Pressable>
-                      ) : (
-                        <View key={e.kind + e.id}>{row}</View>
-                      );
-                    return d.manages ? (
-                      <SwipeRow key={e.id} message={`Delete this ${k?.short.toLowerCase() ?? "entry"} of ${m(e.amount)}?`} onDelete={() => act("deleteSalaryEntry", { args: [id, e.id] })}>
-                        {row}
-                      </SwipeRow>
-                    ) : (
-                      <View key={e.id}>{row}</View>
-                    );
-                  })}
-                </ListCard>
+                <Entries rows={d.entries} d={d} id={id} />
               )}
               {d.manages && d.entries.some((e) => !e.auto) && (
                 <T size={12} color={t.slate500} style={{ marginTop: 8 }}>
-                  Swipe one to the left to delete it. Commission and shares change with their income or expense.
+                  Swipe one to the left to delete it. Commission and parts of expenses change with their income or expense.
                 </T>
               )}
             </View>
 
+            {earlier.map((x) => (
+              <View key={x.month}>
+                <SectionTitle style={{ marginBottom: 8 }}>{monthLabel(x.month)}</SectionTitle>
+                <Entries rows={x.lines} d={d} id={id} />
+              </View>
+            ))}
+            {d.book ? <SharedExpenses b={d.book} groupId={id} memberId={mid} currency={d.currency} isMe={d.isMe} /> : null}
+            {lines.length > 0 && <Button label="Share on WhatsApp" kind="secondary" onPress={() => Linking.openURL(`https://wa.me/?text=${encodeURIComponent(payslipText(d))}`)} />}
           </View>
         </Screen>
       </KeyboardAvoidingView>
@@ -174,9 +140,59 @@ export default function Salary() {
   );
 }
 
-const MANAGER_KINDS: SalaryKind[] = ["paid", ...ENTRY_KINDS.filter((k) => k !== "paid")];
+/** What was added to someone's pay and what came off, line by line. */
+function Entries({ rows, d, id }: { rows: SalaryEntryLine[]; d: SalaryPersonPage; id: string }) {
+  const t = useTheme();
+  const act = useAct();
+  const m = (n: number) => formatMoney(n, d.currency);
+  return (
+    <ListCard>
+      {rows.map((e) => {
+        const w = entryWords(e, d.isMe, d.currency);
+        const payment = e.kind === "repaid" || e.kind === "received";
+        const key = e.kind + e.id;
+        const row = (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: t.sheet }}>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: t.slate100, alignItems: "center", justifyContent: "center" }}>
+              <T size={20} lh={1.2}>
+                {w.icon}
+              </T>
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={16} weight="500" numberOfLines={1}>
+                {w.title}
+              </T>
+              <T size={13} color={t.slate500} numberOfLines={1}>
+                {w.sub}
+              </T>
+            </View>
+            <T size={14} weight="600" num ls={0} color={w.plus ? t.credit700 : t.ink}>
+              {w.plus ? "+ " : "− "}
+              {m(e.amount)}
+            </T>
+          </View>
+        );
+        if (e.path)
+          return (
+            <Pressable key={key} accessibilityRole="link" onPress={() => (tap(), router.push(appPath(e.path) as never))}>
+              {row}
+            </Pressable>
+          );
+        if (!d.manages || (e.auto && !payment)) return <View key={key}>{row}</View>;
+        const what = payment ? "payment" : isSalaryKind(e.kind) ? SALARY_KINDS[e.kind].short.toLowerCase() : "entry";
+        return (
+          <SwipeRow key={key} message={`Delete this ${what} of ${m(e.amount)}?`} onDelete={() => act(payment ? "deleteSettlement" : "deleteSalaryEntry", { args: [id, e.id] })}>
+            {row}
+          </SwipeRow>
+        );
+      })}
+    </ListCard>
+  );
+}
 
-/** Pay, give an advance, a bonus... Staff ask for an advance or for money they spent on the office. */
+const MANAGER_KINDS: SalaryKind[] = ["earning", "paid", ...ENTRY_KINDS.filter((k) => k !== "paid" && k !== "earning")];
+
+/** Write down earnings, pay, give an advance, a bonus... Staff ask for an advance or for money they spent on the office. */
 function EntryForm({ id, mid, d }: { id: string; mid: string; d: SalaryPersonPage }) {
   const t = useTheme();
   const act = useAct();
@@ -194,7 +210,7 @@ function EntryForm({ id, mid, d }: { id: string; mid: string; d: SalaryPersonPag
   return (
     <Card style={{ padding: 20, gap: 16 }}>
       <T size={17} weight="600">
-        {d.manages ? `Pay ${d.isMe ? "yourself" : d.member.name} or add something` : "Ask for money"}
+        {d.manages ? `Add earnings or pay ${d.isMe ? "yourself" : d.member.name}` : "Ask for money"}
       </T>
       <ChoiceChips
         value={kind}
@@ -216,8 +232,8 @@ function EntryForm({ id, mid, d }: { id: string; mid: string; d: SalaryPersonPag
         <DateField value={date} onChange={setDate} />
       </View>
       <View>
-        <Label hint="(optional)">Note</Label>
-        <Field value={note} onChangeText={setNote} maxLength={120} placeholder={kind === "spent" ? "e.g. Printer paper" : "e.g. Bank transfer"} />
+        <Label hint="(optional)">{kind === "earning" ? "What for?" : "Note"}</Label>
+        <Field value={note} onChangeText={setNote} maxLength={120} placeholder={kind === "earning" ? "e.g. Website for a client" : kind === "spent" ? "e.g. Printer paper" : "e.g. Bank transfer"} />
       </View>
       <FormError error={error} />
       {done ? (

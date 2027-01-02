@@ -123,12 +123,13 @@ export async function renameMember(groupId: string, memberId: string, _: FormSta
 }
 
 export async function removeMember(groupId: string, memberId: string): Promise<FormState> {
-  const { user, member: me } = await requireMembership(groupId);
+  const { user, member: me, group } = await requireMembership(groupId);
   const target = await db.member.findFirst({ where: { id: memberId, groupId, active: true } });
   if (!target) return { error: "Member not found." };
   if (!canActOn(me.role, target.role)) return { error: "You can't remove this person." };
   if (target.id === me.id) return { error: "You can't remove yourself." };
-  const balance = await memberBalance(groupId, memberId);
+  // In an office, what someone still has to get or give stays on their pay after they leave.
+  const balance = group.kind === "office" ? 0 : await memberBalance(groupId, memberId);
   if (balance !== 0) return { error: `${target.name} still owes or is owed money. Settle up first.` };
 
   const used =

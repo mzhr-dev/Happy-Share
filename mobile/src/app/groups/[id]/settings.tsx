@@ -204,7 +204,7 @@ function MakeOffice({ id, name }: { id: string; name: string }) {
       <T size={15}>Keep a ledger for {name}: income, daily and repeating expenses, and what each person earns.</T>
       <View style={{ gap: 6 }}>
         {[
-          "Everything already here stays, including what people still owe each other.",
+          "Everything already here stays. Each person's part of old expenses comes off their pay.",
           "Repeating bills carry on, paid by the office instead of split.",
           "What staff add waits for an admin or manager to approve.",
           "An office can't be changed back into a normal group.",

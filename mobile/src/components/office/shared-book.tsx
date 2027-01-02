@@ -1,17 +1,17 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { formatMoney, toMajorString } from "@shared/money";
+import { formatMoney } from "@shared/money";
 import type { SharedBook } from "@shared/salary";
-import { Button, HAIR, ListCard, Row, SectionTitle, T } from "@/components/ui";
+import { HAIR, ListCard, Row, SectionTitle, T } from "@/components/ui";
 import { shortDate } from "@/lib/format";
 import { tap } from "@/lib/haptics";
 import { useTheme } from "@/lib/theme";
 
 const FIRST = 5;
 
-/** What one person has with the others: every expense split between people and every payment, apart from their pay. */
-export function SharedExpenses({ b, groupId, memberId, currency, isMe, meId }: { b: SharedBook; groupId: string; memberId: string; currency: string; isMe: boolean; meId?: string }) {
+/** An admin's side of expenses split between people. Staff see theirs in their pay. */
+export function SharedExpenses({ b, groupId, memberId, currency, isMe }: { b: SharedBook; groupId: string; memberId: string; currency: string; isMe: boolean }) {
   const t = useTheme();
   const [all, setAll] = useState(false);
   const m = (n: number) => formatMoney(n, currency);
@@ -34,13 +34,7 @@ export function SharedExpenses({ b, groupId, memberId, currency, isMe, meId }: {
       <ListCard>
         <View style={{ padding: 20 }}>
           <T size={15} color={t.slate600}>
-            {b.balance < 0 ? (isMe ? "You owe" : "Owes") : b.balance > 0 ? (isMe ? "You get back" : "Gets back") : "Settled up"}
-          </T>
-          <T size={32} weight="600" color={b.balance < 0 ? t.debit700 : b.balance > 0 ? t.credit700 : t.ink} num lh={1.1} style={{ marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
-            {m(Math.abs(b.balance))}
-          </T>
-          <T size={13} color={t.slate500} style={{ marginTop: 8 }}>
-            From expenses split between people. It&apos;s kept apart from pay.
+            {isMe ? "You're an admin, so what you paid counts as paid by the office." : "An admin's payments count as paid by the office."} Everyone else&apos;s part comes off their own pay.
           </T>
           <View style={{ marginTop: 16, borderTopWidth: HAIR, borderTopColor: t.rule, paddingTop: 16, gap: 8 }}>
             {sums.map((x) => (
@@ -55,25 +49,6 @@ export function SharedExpenses({ b, groupId, memberId, currency, isMe, meId }: {
             ))}
           </View>
         </View>
-        {b.transfers.map((x) => (
-          <Row key={x.from + x.to} style={{ paddingVertical: 12 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={15}>
-                <T size={15} weight="600">
-                  {x.from === meId ? "You" : x.fromName}
-                </T>
-                {x.from === meId ? " pay " : " pays "}
-                <T size={15} weight="600">
-                  {x.to === meId ? "you" : x.toName}
-                </T>
-              </T>
-              <T size={15} weight="600" num ls={0}>
-                {m(x.amount)}
-              </T>
-            </View>
-            <Button label="Mark as paid" kind="secondary" full={false} onPress={() => router.push(`/groups/${groupId}/settle?from=${x.from}&to=${x.to}&amount=${toMajorString(x.amount)}`)} />
-          </Row>
-        ))}
         {(all ? b.lines : b.lines.slice(0, FIRST)).map((l) => {
           const expense = l.kind === "expense";
           return (

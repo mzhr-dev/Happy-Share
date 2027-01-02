@@ -45,7 +45,7 @@ export function MyPayCard({ l, id }: { l: Ledger; id: string }) {
   const unset = s.salary === null && !s.left && l.mine!.percent === null;
   return (
     <Link href={`/groups/${id}/salary/${l.mine!.memberId}?month=${l.month}`} className="card block p-5 transition hover:border-credit-700 sm:p-6">
-      <div className="text-[15px] text-slate-600">{s.left < 0 ? "Taken more than earned" : "Still to get"}</div>
+      <div className="text-[15px] text-slate-600">{s.left < 0 ? "You owe the office" : "Still to get"}</div>
       <div className={`amount mt-1 text-[42px] font-semibold leading-none ${s.left < 0 ? "text-debit-700" : "text-ink"}`}>{formatMoney(Math.abs(s.left), l.currency)}</div>
       <div className="mt-3 text-sm font-semibold text-credit-700">{unset ? "Your pay hasn't been set yet" : "See how it adds up"}</div>
     </Link>

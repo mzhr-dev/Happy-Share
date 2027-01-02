@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatMoney, toMajorString } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { monthLabel } from "@/lib/report";
 import type { SharedBook } from "@/lib/salary";
 import type { StatementLine } from "@/lib/statement";
@@ -7,10 +7,9 @@ import type { StatementLine } from "@/lib/statement";
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const FIRST = 5;
 
-/** What one person has with the others: every expense split between people and every payment, apart from their pay. */
-export function SharedExpenses({ b, groupId, memberId, currency, isMe, meId }: { b: SharedBook; groupId: string; memberId: string; currency: string; isMe: boolean; meId: string }) {
+/** An admin's side of expenses split between people. Staff see theirs in their pay. */
+export function SharedExpenses({ b, groupId, memberId, currency, isMe }: { b: SharedBook; groupId: string; memberId: string; currency: string; isMe: boolean }) {
   const m = (n: number) => formatMoney(n, currency);
-  const who = (id: string, name: string) => (id === meId ? "You" : name);
   const sums = [
     { label: isMe ? "Your part of expenses" : "Their part of expenses", value: b.totals.share },
     { label: "Paid for shared expenses", value: b.totals.paid },
@@ -22,22 +21,11 @@ export function SharedExpenses({ b, groupId, memberId, currency, isMe, meId }: {
       <h2 className="mb-2 section-title">Shared expenses</h2>
       <div className="card divide-y divide-slate-100 overflow-hidden">
         <div className="p-5">
-          <div className="text-[15px] text-slate-600">{b.balance < 0 ? (isMe ? "You owe" : "Owes") : b.balance > 0 ? (isMe ? "You get back" : "Gets back") : "Settled up"}</div>
-          <div className={`amount mt-1 text-[32px] font-semibold leading-none ${b.balance < 0 ? "text-debit-700" : b.balance > 0 ? "text-credit-700" : "text-ink"}`}>{m(Math.abs(b.balance))}</div>
-          <p className="mt-2 text-[13px] text-slate-500">From expenses split between people. It&apos;s kept apart from pay.</p>
+          <p className="text-[15px] text-slate-600">{isMe ? "You're an admin, so what you paid counts as paid by the office." : "An admin's payments count as paid by the office."} Everyone else&apos;s part comes off their own pay.</p>
           <dl className="mt-4 space-y-2 border-t border-rule pt-4 text-[15px]">
             {sums.map((x) => <div key={x.label} className="flex justify-between gap-3"><dt className="text-slate-600">{x.label}</dt><dd className="num font-semibold">{m(x.value)}</dd></div>)}
           </dl>
         </div>
-        {b.transfers.map((t) => (
-          <div key={t.from + t.to} className="flex items-center gap-3 px-4 py-3">
-            <div className="min-w-0 flex-1 text-[15px]">
-              <span className="font-semibold">{who(t.from, t.fromName)}</span> {t.from === meId ? "pay" : "pays"} <span className="font-semibold">{t.to === meId ? "you" : t.toName}</span>
-              <div className="num font-semibold">{m(t.amount)}</div>
-            </div>
-            <Link href={`/groups/${groupId}/settle?from=${t.from}&to=${t.to}&amount=${toMajorString(t.amount)}`} className="btn-secondary shrink-0 px-3 py-2 text-sm">Mark as paid</Link>
-          </div>
-        ))}
         <Lines lines={b.lines.slice(0, FIRST)} groupId={groupId} m={m} isMe={isMe} />
         {b.lines.length > FIRST && (
           <details className="group">

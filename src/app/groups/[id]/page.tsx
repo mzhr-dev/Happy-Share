@@ -31,14 +31,13 @@ export default async function GroupPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; show?: string; sent?: string; month?: string; view?: string }>;
+  searchParams: Promise<{ tab?: string; show?: string; sent?: string; month?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
   const { member: me, group } = await requireMembership(id);
-  // An office keeps a book of its own. Only balances from before it was one still use the old view.
-  const old = group.kind === "office" && sp.view === "balances";
-  if (group.kind === "office" && !old) return <OfficePage member={me} group={group} month={sp.month} sent={!!sp.sent} />;
+  // An office keeps a book of its own.
+  if (group.kind === "office") return <OfficePage member={me} group={group} month={sp.month} sent={!!sp.sent} />;
   const limit = Math.min(Math.max(Number(sp.show) || 30, 30), 1000);
   const viewer = viewerOf(me); // null: may see everything
   const data = await loadGroupPage(id, limit, viewer);
@@ -63,17 +62,6 @@ export default async function GroupPage({
       <span className="text-sm font-semibold underline underline-offset-4">Review</span>
     </Link>
   ) : null;
-
-  if (old)
-    return (
-      <>
-        <PageHeader title="Old balances" back={`/groups/${id}`} subtitle={group.name} />
-        <main className="mx-auto max-w-2xl space-y-5 px-4 pb-24 pt-4 sm:px-6">
-          <p className="text-[15px] text-slate-600">From before this group became an office. Settle them like before; new office expenses don&apos;t add to them.</p>
-          <Balances own={!!viewer} data={data} meId={me.id} id={id} cur={cur} name={name} />
-        </main>
-      </>
-    );
 
   return (
     <>

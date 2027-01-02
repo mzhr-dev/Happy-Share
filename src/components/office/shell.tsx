@@ -29,7 +29,6 @@ export function OfficeShell({
   unread = 0,
   waiting = 0,
   actions = [],
-  oldBalances = false,
   children,
 }: {
   id: string;
@@ -40,7 +39,6 @@ export function OfficeShell({
   unread?: number;
   waiting?: number;
   actions?: Action[];
-  oldBalances?: boolean;
   children: React.ReactNode;
 }) {
   const tabs: { key: string; href: string; label: string; badge?: number }[] = manages
@@ -58,7 +56,6 @@ export function OfficeShell({
   const menu = [
     { href: `/groups/${id}/approvals`, icon: "✅", label: `${manages ? "Approvals" : "My requests"}${waiting ? ` (${waiting})` : ""}` },
     { href: `/groups/${id}/activity`, icon: "🕘", label: "Change history" },
-    ...(oldBalances ? [{ href: `/groups/${id}?view=balances`, icon: "🤝", label: "Old balances" }] : []),
     { href: `/groups/${id}/settings`, icon: "⚙️", label: "Office settings" },
   ];
   return (

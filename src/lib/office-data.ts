@@ -1,9 +1,8 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { balancesFromTotals } from "./balances";
 import { categoryOf } from "./categories";
 import { db } from "./db";
-import { memberTotals, withDueBills } from "./group-data";
+import { withDueBills } from "./group-data";
 import type { Done } from "./group-ops";
 import { formatMoney, toMajorString, toMinor } from "./money";
 import { commissionOf, ledgerCategories, ledgerDays, ledgerTotals, latestDays, payWords, splitWords, toPercent, type Ledger, type LedgerRow } from "./office";
@@ -39,8 +38,8 @@ async function ledger(group: OfficeGroup, me: Me, asked?: string | null): Promis
   const parts = { payers: true, splits: true, staffShares: true } as const;
   const own = strict ? { memberId: strict.memberId } : {};
   const incomeWhere: Prisma.IncomeWhereInput = strict ? { OR: [{ memberId: strict.memberId }, { createdById: strict.userId }] } : {};
-  const [members, expenses, incomes, payments, oldExpenses, oldIncomes, oldPayments, entries, rates, auto, totals, anyExpense, anyIncome] = await Promise.all([
-    db.member.findMany({ where: { groupId: group.id }, select: { id: true, name: true, active: true, commissionPercent: true } }),
+  const [members, expenses, incomes, payments, oldExpenses, oldIncomes, oldPayments, entries, rates, auto, anyExpense, anyIncome] = await Promise.all([
+    db.member.findMany({ where: { groupId: group.id }, select: { id: true, name: true, active: true, role: true, commissionPercent: true } }),
     db.expense.findMany({ where: { groupId: group.id, date, ...expenseWhere(viewer) }, include: parts }),
     db.income.findMany({ where: { groupId: group.id, date, ...incomeWhere } }),
     db.settlement.findMany({ where: { groupId: group.id, date, ...paymentWhere(viewer) } }),
@@ -50,12 +49,12 @@ async function ledger(group: OfficeGroup, me: Me, asked?: string | null): Promis
     db.salaryEntry.findMany({ where: { groupId: group.id, month: { lte: month }, ...own } }),
     db.salaryRate.findMany({ where: { groupId: group.id, ...own } }),
     autoEntries(group.id, month, strict?.memberId),
-    memberTotals({ groupId: group.id }),
     db.expense.findFirst({ where: { groupId: group.id, ...expenseWhere(viewer) }, select: { id: true } }),
     db.income.findFirst({ where: { groupId: group.id, ...incomeWhere }, select: { id: true } }),
   ]);
   const names = new Map(members.map((m) => [m.id, m.name]));
   const name = (id: string | null) => (id === me.id ? "You" : (id && names.get(id)) || "Someone");
+  const admins = new Set(members.filter((m) => m.role === "admin").map((m) => m.id));
   const money = (n: number) => formatMoney(n, group.currency);
 
   const rowsOf = (ex: typeof expenses, inc: typeof incomes, pays: typeof payments, sal: typeof entries): LedgerRow[] => [
@@ -85,10 +84,13 @@ async function ledger(group: OfficeGroup, me: Me, asked?: string | null): Promis
       path: manages || p.fromMemberId === me.id ? `/groups/${group.id}/salary/${p.fromMemberId}` : `/groups/${group.id}/salary/${me.id}`,
     })),
     ...ex.map((e): LedgerRow => {
-      const mine = e.staffShares.find((s) => s.memberId === me.id)?.amount ?? 0;
-      const staff = viewer && e.createdById !== me.userId ? mine : e.staffShares.reduce((a, s) => a + s.amount, 0);
+      // Split between people: everyone's part but an admin's comes off their pay, like a part staff cover.
+      const style = isOfficeStyle("office", e);
+      const covered = style || e.fromFund ? e.staffShares : e.splits.filter((s) => !admins.has(s.memberId));
+      const mine = covered.find((s) => s.memberId === me.id)?.amount ?? 0;
+      const staff = viewer && e.createdById !== me.userId ? mine : covered.reduce((a, s) => a + s.amount, 0);
       const own = e.splits.find((x) => x.memberId === me.id)?.amount;
-      const paid = !isOfficeStyle("office", e)
+      const paid = !style
         ? splitWords(e.payers.map((p) => name(p.memberId)), e.splits.map((x) => name(x.memberId)), viewer && e.createdById !== me.userId ? money(own ?? 0) : null)
         : e.ownMoney ? `${name(e.payers[0]!.memberId)} paid, own money` : "Office paid";
       return {
@@ -96,7 +98,7 @@ async function ledger(group: OfficeGroup, me: Me, asked?: string | null): Promis
         type: "expense",
         icon: categoryOf(e.category).icon,
         title: e.description,
-        sub: staff ? `${paid}, ${viewer && mine ? `you cover ${money(mine)}` : `staff cover ${money(staff)}`}` : paid,
+        sub: staff && style ? `${paid}, ${viewer && mine ? `you cover ${money(mine)}` : `staff cover ${money(staff)}`}` : paid,
         amount: e.amount,
         staff,
         day: isoDay(e.date),
@@ -111,8 +113,9 @@ async function ledger(group: OfficeGroup, me: Me, asked?: string | null): Promis
         return {
           id: e.id,
           type: spent ? "expense" : "pay",
+          between: e.kind === "earning", // earned, not handed over yet
           icon: k?.icon ?? "💼",
-          title: spent ? e.note || "Spent for the office" : `${k?.label ?? e.kind}: ${name(e.memberId)}`,
+          title: spent ? e.note || "Spent for the office" : e.kind === "earning" ? `${name(e.memberId)} earned` : `${k?.label ?? e.kind}: ${name(e.memberId)}`,
           sub: spent ? `${name(e.memberId)} paid, own money` : e.note || "Staff pay",
           amount: e.amount,
           staff: 0,
@@ -127,7 +130,6 @@ async function ledger(group: OfficeGroup, me: Me, asked?: string | null): Promis
   const earlier = goesOn ? latestDays(ledgerDays(rowsOf(oldExpenses, oldIncomes, oldPayments, entries.filter((e) => e.date < start))), EARLIER, cut) : { days: [], more: null };
 
   const sheetOf = (id: string) => salarySheet(rates.filter((r) => r.memberId === id), [...entries, ...auto].filter((e) => e.memberId === id), month);
-  const balances = balancesFromTotals(members.map((m) => m.id), totals);
   const meRow = members.find((m) => m.id === me.id);
   return {
     month,
@@ -138,11 +140,10 @@ async function ledger(group: OfficeGroup, me: Me, asked?: string | null): Promis
     fresh: !anyExpense && !anyIncome,
     staffCount: members.filter((m) => m.active && m.id !== me.id).length,
     totals: manages ? ledgerTotals(rows, members.map((m) => sheetOf(m.id))) : null,
-    categories: manages ? ledgerCategories(rows.filter((r) => r.type === "expense").map((r) => ({ category: expenses.find((e) => e.id === r.id)?.category ?? "general", amount: r.amount - r.staff }))) : [],
+    categories: manages ? ledgerCategories(rows.filter((r) => r.type === "expense").map((r) => ({ category: expenses.find((e) => e.id === r.id)?.category ?? "general", amount: r.amount - r.staff })).filter((r) => r.amount > 0)) : [],
     days: [...ledgerDays(rows), ...earlier.days],
     more: earlier.more,
     mine: { memberId: me.id, salary: rateFor(rates.filter((r) => r.memberId === me.id), month), percent: meRow?.commissionPercent ?? null, sheet: sheetOf(me.id) },
-    oldBalances: manages ? [...balances.values()].some((b) => b !== 0) : (balances.get(me.id) ?? 0) !== 0,
   };
 }
 

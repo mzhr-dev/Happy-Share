@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commissionOf, dayLabel, earned, latestDays, ledgerDays, sharedWords, splitWords, ledgerTotals, monthlyCost, payTypeOf, payWords, staffParts, toPercent, type LedgerRow } from "./office";
+import { commissionOf, dayLabel, earned, latestDays, ledgerDays, payHead, payLines, splitWords, ledgerTotals, monthlyCost, payTypeOf, payWords, staffParts, toPercent, type LedgerRow } from "./office";
 import { salarySheet } from "./salary";
 import { describeSchedule, nextOccurrence } from "./schedule";
 
@@ -39,11 +39,27 @@ describe("office ledger", () => {
     expect(latestDays(days, 10, false)).toEqual({ days, more: null });
     expect(latestDays([], 10, false)).toEqual({ days: [], more: null });
   });
+  it("takes every expense off what someone earned", () => {
+    const s = salarySheet([], [
+      { month: "2026-12", kind: "share", amount: 4000 },
+      { month: "2027-01", kind: "earning", amount: 30000 },
+      { month: "2027-01", kind: "share", amount: 1500 },
+      { month: "2027-01", kind: "spent", amount: 200 },
+      { month: "2027-01", kind: "repaid", amount: 1000 },
+      { month: "2027-01", kind: "received", amount: 100 },
+      { month: "2027-01", kind: "paid", amount: 5000 },
+    ], "2027-01");
+    expect(s.left).toBe(30000 - 4000 - 1500 + 200 + 1000 - 100 - 5000);
+    expect(earned(s)).toBe(30000);
+    const lines = payLines(s);
+    expect(lines.reduce((a, l) => a + l.value, 0)).toBe(s.left);
+    expect(lines[0]!.label).toBe("Earnings");
+    expect([payHead(s, true), payHead({ ...s, left: -5 }, false)]).toEqual(["Still to get", "Owes the office"]);
+  });
   it("says who shared an expense", () => {
     expect(splitWords(["You"], ["You", "Mia", "Oli"], null)).toBe("You paid, split between 3");
     expect(splitWords(["You"], ["Mia"], null)).toBe("You paid, for Mia");
     expect(splitWords(["Mia", "Oli"], ["You"], "€5")).toBe("2 people paid, your part €5");
-    expect([sharedWords(-500, "EUR"), sharedWords(500, "EUR"), sharedWords(0, "EUR")]).toEqual(["Owes €5 for shared expenses", "Gets back €5 for shared expenses", ""]);
   });
   it("knows how people are paid", () => {
     expect([payTypeOf(100, null), payTypeOf(0, 5), payTypeOf(100, 0), payTypeOf(null, null)]).toEqual(["salary", "commission", "both", "none"]);

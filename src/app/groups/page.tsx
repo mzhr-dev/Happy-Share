@@ -33,7 +33,8 @@ export default async function GroupsPage() {
 
   const groups = memberships.map((m) => {
     const g = m.group;
-    const mine = balancesFromTotals([m.id], totals).get(m.id) ?? 0;
+    // An office has pay, not balances between people.
+    const mine = g.kind === "office" ? 0 : balancesFromTotals([m.id], totals).get(m.id) ?? 0;
     return { id: g.id, name: g.name, icon: g.icon, currency: g.currency, people: g._count.members, mine, office: g.kind === "office" };
   });
 

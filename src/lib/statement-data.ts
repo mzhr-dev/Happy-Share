@@ -41,7 +41,6 @@ export async function loadStatement(group: { id: string; name: string; currency:
       nameOf: (id) => summary.nameOf.get(id) ?? "Someone",
       balanceNow: summary.balances.get(memberId) ?? 0,
     }),
-    transfers: summary.transfers.filter((t) => t.from === memberId || t.to === memberId).map((t) => ({ from: t.from, to: t.to, amount: t.amount, fromName: summary.nameOf.get(t.from) ?? "Someone", toName: summary.nameOf.get(t.to) ?? "Someone" })),
     // For the "whose statement" picker.
     people: summary.members
       .filter((m) => !viewer || m.id === memberId)

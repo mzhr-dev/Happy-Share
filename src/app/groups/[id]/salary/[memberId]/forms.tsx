@@ -7,14 +7,14 @@ import { haptic } from "@/lib/haptics";
 import { CURRENCIES } from "@/lib/money";
 import { ASKABLE, ENTRY_KINDS, SALARY_KINDS, type SalaryKind } from "@/lib/salary";
 
-const MANAGER_KINDS: SalaryKind[] = ["paid", ...ENTRY_KINDS.filter((k) => k !== "paid")];
+const MANAGER_KINDS: SalaryKind[] = ["earning", "paid", ...ENTRY_KINDS.filter((k) => k !== "paid" && k !== "earning")];
 
-/** Pay, give an advance, a bonus... Staff ask for an advance or for money they spent on the office. */
+/** Write down earnings, pay, give an advance, a bonus... Staff ask for an advance or for money they spent on the office. */
 export function EntryForm({ groupId, memberId, month, currency, manages, left, name }: { groupId: string; memberId: string; month: string; currency: string; manages: boolean; left: string; name: string }) {
   const [state, action] = useActionState(addSalaryEntry.bind(null, groupId, memberId, month), undefined);
   const kinds = manages ? MANAGER_KINDS : ASKABLE;
   const [kind, setKind] = useState<SalaryKind>(kinds[0]!);
-  const [amount, setAmount] = useState(manages ? left : "");
+  const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   useEffect(() => {
     if (state?.sent) {
@@ -25,7 +25,7 @@ export function EntryForm({ groupId, memberId, month, currency, manages, left, n
   }, [state]);
   const today = new Date().toISOString().slice(0, 10);
   const info = SALARY_KINDS[kind];
-  const title = manages ? `Pay ${name} or add something` : "Ask for money";
+  const title = manages ? `Add earnings or pay ${name}` : "Ask for money";
   const button = manages ? (kind === "paid" ? "Save payment" : `Save ${info.short.toLowerCase()}`) : "Send for approval";
   return (
     <form action={action} className="card space-y-4 p-5">
@@ -61,8 +61,8 @@ export function EntryForm({ groupId, memberId, month, currency, manages, left, n
         </div>
       </div>
       <div>
-        <label className="label" htmlFor="s-note">Note <span className="font-normal text-slate-500">(optional)</span></label>
-        <input id="s-note" name="note" className="field" maxLength={120} placeholder={kind === "spent" ? "e.g. Printer paper" : "e.g. Bank transfer"} value={note} onChange={(e) => setNote(e.target.value)} />
+        <label className="label" htmlFor="s-note">{kind === "earning" ? "What for?" : "Note"} <span className="font-normal text-slate-500">(optional)</span></label>
+        <input id="s-note" name="note" className="field" maxLength={120} placeholder={kind === "earning" ? "e.g. Website for a client" : kind === "spent" ? "e.g. Printer paper" : "e.g. Bank transfer"} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
       <FormError error={state?.error} />
       {state?.sent && <p role="status" className="text-sm font-medium text-credit-700">Sent ✓ An admin or manager will review it.</p>}

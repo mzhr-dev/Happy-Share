@@ -12,7 +12,7 @@ export function kindCardWords(c: KindCard, currency: string): { icon: string; ti
   if (c.kind === "office") {
     const line = c.manages
       ? !c.ready ? "Set what each person earns" : c.staff ? `left to pay ${c.staff} ${c.staff === 1 ? "person" : "people"}` : "left. Everyone is paid"
-      : c.salary === null && !c.left ? "No salary set yet" : c.left < 0 ? "taken more than earned so far" : "still to get";
+      : c.salary === null && !c.left ? "No salary set yet" : c.left < 0 ? "owed to the office so far" : "still to get";
     const unset = c.manages ? !c.ready : c.salary === null && !c.left;
     return { icon: "💼", title: c.manages ? "Salaries" : "My salary", big: unset ? "" : m(c.left), line };
   }
