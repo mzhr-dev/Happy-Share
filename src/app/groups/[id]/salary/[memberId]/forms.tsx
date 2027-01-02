@@ -1,14 +1,13 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { addSalaryEntry, setSalary } from "@/app/actions/salary";
+import { addSalaryEntry } from "@/app/actions/salary";
 import { FormError, SubmitButton } from "@/components/form-bits";
 import { haptic } from "@/lib/haptics";
 import { CURRENCIES } from "@/lib/money";
-import { monthLabel } from "@/lib/report";
-import { ASKABLE, SALARY_KIND_KEYS, SALARY_KINDS, type SalaryKind } from "@/lib/salary";
+import { ASKABLE, ENTRY_KINDS, SALARY_KINDS, type SalaryKind } from "@/lib/salary";
 
-const MANAGER_KINDS: SalaryKind[] = ["paid", ...SALARY_KIND_KEYS.filter((k) => k !== "paid")];
+const MANAGER_KINDS: SalaryKind[] = ["paid", ...ENTRY_KINDS.filter((k) => k !== "paid")];
 
 /** Pay, give an advance, a bonus... Staff ask for an advance or for money they spent on the office. */
 export function EntryForm({ groupId, memberId, month, currency, manages, left, name }: { groupId: string; memberId: string; month: string; currency: string; manages: boolean; left: string; name: string }) {
@@ -68,22 +67,6 @@ export function EntryForm({ groupId, memberId, month, currency, manages, left, n
       <FormError error={state?.error} />
       {state?.sent && <p role="status" className="text-sm font-medium text-credit-700">Sent ✓ An admin or manager will review it.</p>}
       <SubmitButton pendingText={manages ? "Saving…" : "Sending…"}>{button}</SubmitButton>
-    </form>
-  );
-}
-
-export function RateForm({ groupId, memberId, month, currency, salary }: { groupId: string; memberId: string; month: string; currency: string; salary: string }) {
-  const [state, action] = useActionState(setSalary.bind(null, groupId, memberId, month), undefined);
-  return (
-    <form action={action} className="card space-y-3 p-5">
-      <h2 className="section-title">Monthly salary</h2>
-      <p className="text-[13px] text-slate-500">Counts from {monthLabel(month)} on. Earlier months keep what they had.</p>
-      <div className="flex gap-2">
-        <input name="amount" aria-label={`Monthly salary in ${currency}`} className="field num flex-1" inputMode="decimal" required placeholder={CURRENCIES[currency]?.symbol ?? "0"} defaultValue={salary} />
-        <SubmitButton className="btn-secondary px-5">{salary ? "Change" : "Set salary"}</SubmitButton>
-      </div>
-      <FormError error={state?.error} />
-      {state && !state.error && <p className="text-sm font-medium text-credit-700">Saved ✓</p>}
     </form>
   );
 }

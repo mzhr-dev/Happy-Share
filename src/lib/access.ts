@@ -20,7 +20,7 @@ export const requireMembership = cache(async (groupId: string) => {
 
 /** What an entry is about and who may see it (see lib/privacy.ts). */
 export type ActivityInfo = {
-  kind: "people" | "group" | "expense" | "payment" | "bill" | "request" | "salary" | "budget";
+  kind: "people" | "group" | "expense" | "payment" | "bill" | "request" | "salary" | "income" | "budget";
   /** Everyone in the group may see it. Otherwise: admins, managers, the person who did it and `members`. */
   forAll?: boolean;
   members?: string[];

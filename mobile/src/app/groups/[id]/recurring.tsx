@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Pressable, View } from "react-native";
 import { dateFormat } from "@shared/dates";
 import { categoryOf } from "@shared/categories";
@@ -21,6 +21,7 @@ export default function Recurring() {
   const q = useApi<RecurringResponse>(`/api/v1/groups/${id}/recurring`);
   const g = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`);
   if (!q.data || !g.data) return q.error || g.error ? <LoadError error={(q.error || g.error)!} onRetry={() => (q.reload(), g.reload())} /> : <RecurringSkeleton />;
+  if (g.data.group.kind === "office") return <Redirect href={`/groups/${id}?tab=repeating`} />;
   const meId = g.data.me.memberId;
   const names = new Map(g.data.members.map((m) => [m.id, m.id === meId ? "You" : m.name]));
   const name = (mid: string) => names.get(mid) ?? "Someone";

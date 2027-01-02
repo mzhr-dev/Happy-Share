@@ -25,6 +25,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         active: b.active,
         payers: (b.payers as BillPayer[]).map((p) => p.memberId),
         splits: (b.splits as BillSplit[]).map((s) => s.memberId),
+        ownMoney: b.ownMoney,
+        staffPercent: b.staffPercent,
+        staff: (b.staffShares as BillPayer[]).filter((s) => !viewer || s.memberId === viewer.memberId),
       })),
     };
   });

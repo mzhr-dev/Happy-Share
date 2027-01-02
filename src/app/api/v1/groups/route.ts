@@ -25,6 +25,7 @@ export function GET() {
       currency: m.group.currency,
       people: m.group._count.members,
       role: m.role,
+      kind: m.group.kind,
       balance: balancesFromTotals([m.id], totals).get(m.id) ?? 0,
     }));
     const sums: Record<string, { owed: number; owe: number }> = {};

@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { formatMoney } from "./money";
+import { billNeeds, billPeople } from "./privacy";
 import { isDue, nextOccurrence, type Frequency } from "./schedule";
 
 export type BillPayer = { memberId: string; amount: number };
@@ -20,13 +21,15 @@ export async function addDueBills(groupIds: string[]) {
   const soon = new Date(Date.now() + 12 * 60 * 60 * 1000);
   const bills = await db.recurringBill.findMany({
     where: { groupId: { in: groupIds }, active: true, nextDate: { lte: soon } },
-    include: { group: { select: { currency: true } } },
+    include: { group: { select: { currency: true, kind: true } } },
   });
 
   for (const bill of bills) {
     const payers = bill.payers as BillPayer[];
     const splits = bill.splits as BillSplit[];
-    const ids = [...new Set([...payers, ...splits].map((x) => x.memberId))];
+    const staff = bill.staffShares as BillPayer[];
+    const ids = billNeeds(bill.group.kind, bill);
+    const people = billPeople(bill);
     const activeCount = await db.member.count({ where: { id: { in: ids }, groupId: bill.groupId, active: true } });
 
     // Someone in this bill has left the group, or it was paid from the removed group fund:
@@ -36,7 +39,7 @@ export async function addDueBills(groupIds: string[]) {
       const paused = await db.recurringBill.updateMany({ where: { id: bill.id, active: true }, data: { active: false } });
       if (paused.count)
         await db.activity.create({
-          data: { groupId: bill.groupId, actorName: "Paynest", message: `paused the repeating bill "${bill.description}" because ${why}`, kind: "bill", memberIds: ids },
+          data: { groupId: bill.groupId, actorName: "Paynest", message: `paused the repeating bill "${bill.description}" because ${why}`, kind: "bill", memberIds: people },
         });
       continue;
     }
@@ -64,6 +67,9 @@ export async function addDueBills(groupIds: string[]) {
               createdById: bill.createdById,
               payers: { create: payers.map((p) => ({ memberId: p.memberId, amount: p.amount })) },
               splits: { create: splits.map((s) => ({ memberId: s.memberId, amount: s.amount, input: s.input })) },
+              ownMoney: bill.ownMoney,
+              staffPercent: bill.staffPercent,
+              staffShares: { create: staff.map((s) => ({ memberId: s.memberId, amount: s.amount })) },
             },
           });
           await tx.activity.create({
@@ -72,7 +78,7 @@ export async function addDueBills(groupIds: string[]) {
               actorName: "Paynest",
               message: `added the repeating bill "${bill.description}" for ${formatMoney(bill.amount, bill.group.currency)}`,
               kind: "bill",
-              memberIds: ids,
+              memberIds: people,
               expenseId: expense.id,
             },
           });

@@ -137,7 +137,7 @@ export type ChatEvent = {
   request: { id: string; summary: string; details: string[]; status: string; decidedBy: string | null; canDecide: boolean; isMine: boolean } | null;
 };
 
-export const EVENT_ICON: Record<string, string> = { people: "👋", group: "⚙️", expense: "🧾", payment: "🤝", bill: "🔁", request: "⏳", salary: "💼", budget: "⚠️" };
+export const EVENT_ICON: Record<string, string> = { people: "👋", group: "⚙️", expense: "🧾", payment: "🤝", bill: "🔁", request: "⏳", salary: "💼", income: "💰", budget: "⚠️" };
 
 /** One line of the chat: a message or a change, oldest first. */
 export type ChatLine = { type: "msg"; id: string; createdAt: string; m: ChatMessage } | { type: "event"; id: string; createdAt: string; e: ChatEvent };

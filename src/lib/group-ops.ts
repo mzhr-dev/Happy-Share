@@ -4,7 +4,8 @@ import { CATEGORIES } from "./categories";
 import { db } from "./db";
 import { expensePeople } from "./privacy";
 import { formatMoney, toMinor } from "./money";
-import { FREQUENCIES, nextOccurrence, type Frequency } from "./schedule";
+import { staffParts, type OfficeInput, type StaffPart } from "./office";
+import { everyWords, FREQUENCIES, nextOccurrence, type Frequency } from "./schedule";
 import { computeSplit, SPLIT_TYPES, type SplitType } from "./split";
 
 /*
@@ -24,6 +25,7 @@ export type ExpenseInput = {
   payers: { memberId: string; amount: string }[];
   splits: { memberId: string; value: string }[];
   repeat?: "none" | Frequency; // only when adding a new expense
+  office?: OfficeInput; // office groups only
 };
 
 const expenseSchema = z.object({
@@ -35,6 +37,7 @@ const expenseSchema = z.object({
   payers: z.array(z.object({ memberId: z.string(), amount: z.string() })).max(100),
   splits: z.array(z.object({ memberId: z.string(), value: z.string() })).max(100),
   repeat: z.enum(["none", ...FREQUENCIES]).optional(),
+  office: z.object({ ownMoney: z.boolean(), percent: z.number().min(0, "Enter a percentage from 0 to 100.").max(100, "Enter a percentage from 0 to 100."), members: z.array(z.string()).max(100) }).optional(),
 });
 
 export type PreparedExpense = {
@@ -47,11 +50,14 @@ export type PreparedExpense = {
   repeat: "none" | Frequency;
   payers: { memberId: string; amount: number }[];
   splits: { memberId: string; amount: number; input: number | null }[];
+  ownMoney: boolean;
+  staffPercent: number | null;
+  staff: StaffPart[];
 };
 
 type Fail = { error: string };
 
-export async function prepareExpense(groupId: string, currency: string, input: unknown): Promise<Fail | { prep: PreparedExpense }> {
+export async function prepareExpense(groupId: string, currency: string, input: unknown, opts: { kind: string; expenseId?: string | null }): Promise<Fail | { prep: PreparedExpense }> {
   const parsed = expenseSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const data = parsed.data;
@@ -61,11 +67,23 @@ export async function prepareExpense(groupId: string, currency: string, input: u
   const date = new Date(`${data.date}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return { error: "Pick a valid date." };
 
-  // Every person mentioned must be an active member of this group.
+  const office = opts.kind === "office" ? data.office : undefined;
+  if (office) {
+    if (!data.payers[0]) return { error: "Who paid?" };
+    if (office.percent > 0 && office.members.length === 0) return { error: "Tick who covers the staff part." };
+    if (new Set(office.members).size !== office.members.length) return { error: "A person is listed twice." };
+    // In an office nobody owes anybody: the payer's own part is the whole amount. Staff parts come off their pay.
+    data.payers = [{ memberId: data.payers[0].memberId, amount: data.amount }];
+    data.splits = [{ memberId: data.payers[0].memberId, value: "1" }];
+    data.splitType = "equal";
+  } else delete data.office;
+
+  // Every person mentioned must be an active member of this group (or already cover part of this expense).
   const activeIds = new Set(
     (await db.member.findMany({ where: { groupId, active: true }, select: { id: true } })).map((m) => m.id),
   );
-  const mentioned = [...data.payers.map((p) => p.memberId), ...data.splits.map((s) => s.memberId)];
+  const mentioned = [...data.payers.map((p) => p.memberId), ...data.splits.map((s) => s.memberId), ...(office?.percent ? office.members : [])];
+  if (office && opts.expenseId) for (const s of await db.staffShare.findMany({ where: { expenseId: opts.expenseId, expense: { groupId } }, select: { memberId: true } })) activeIds.add(s.memberId);
   if (mentioned.some((id) => !activeIds.has(id))) return { error: "Someone in this expense is not in the group." };
 
   // Payers: one payer who pays everything, or several payers whose amounts add up to the total.
@@ -110,6 +128,9 @@ export async function prepareExpense(groupId: string, currency: string, input: u
       repeat: data.repeat ?? "none",
       payers,
       splits: split.splits.filter((s) => s.amount > 0),
+      ownMoney: office?.ownMoney ?? false,
+      staffPercent: office?.percent ? office.percent : null,
+      staff: office ? staffParts(total, office.percent, office.members) : [],
     },
   };
 }
@@ -117,7 +138,7 @@ export async function prepareExpense(groupId: string, currency: string, input: u
 /** What a change did: words for the change history, who it involves, and the expense or payment itself. */
 export type Done = { message: string; members: string[]; expenseId?: string; settlementId?: string };
 
-const peopleIn = (p: PreparedExpense) => [...new Set([...p.payers, ...p.splits].map((x) => x.memberId))];
+const peopleIn = (p: PreparedExpense) => [...new Set([...p.payers, ...p.splits, ...p.staff].map((x) => x.memberId))];
 
 /** Writes a prepared expense. */
 export async function applyExpense(
@@ -128,7 +149,8 @@ export async function applyExpense(
   createdById: string,
 ): Promise<Fail | Done> {
   const members = peopleIn(p);
-  const fields = { description: p.description, amount: p.total, category: p.category, date: p.date, splitType: p.splitType, fromFund: false };
+  const fields = { description: p.description, amount: p.total, category: p.category, date: p.date, splitType: p.splitType, fromFund: false, ownMoney: p.ownMoney, staffPercent: p.staffPercent };
+  const cover = p.staffPercent ? `, staff cover ${p.staffPercent}%` : "";
   const money = (v: number) => formatMoney(v, currency);
   if (expenseId) {
     const old = await db.expense.findFirst({ where: { id: expenseId, groupId } });
@@ -137,7 +159,8 @@ export async function applyExpense(
     await db.$transaction([
       db.expensePayer.deleteMany({ where: { expenseId } }),
       db.expenseSplit.deleteMany({ where: { expenseId } }),
-      db.expense.update({ where: { id: expenseId }, data: { ...fields, payers: { create: p.payers }, splits: { create: p.splits } } }),
+      db.staffShare.deleteMany({ where: { expenseId } }),
+      db.expense.update({ where: { id: expenseId }, data: { ...fields, payers: { create: p.payers }, splits: { create: p.splits }, staffShares: { create: p.staff } } }),
     ]);
     const change = old.amount !== p.total ? ` (${money(old.amount)} → ${money(p.total)})` : "";
     return { message: `edited "${p.description}"${change}`, members: [...members, ...before], expenseId };
@@ -159,17 +182,20 @@ export async function applyExpense(
           nextDate: nextOccurrence(p.date, frequency, dayOfMonth),
           payers: p.payers,
           splits: p.splits,
+          ownMoney: p.ownMoney,
+          staffPercent: p.staffPercent,
+          staffShares: p.staff,
           createdById,
         },
       });
       return tx.expense.create({
-        data: { ...fields, groupId, createdById, recurringBillId: bill.id, payers: { create: p.payers }, splits: { create: p.splits } },
+        data: { ...fields, groupId, createdById, recurringBillId: bill.id, payers: { create: p.payers }, splits: { create: p.splits }, staffShares: { create: p.staff } },
       });
     });
-    return { message: `added "${p.description}" for ${money(p.total)}, repeating every ${frequency === "weekly" ? "week" : "month"}`, members, expenseId: expense.id };
+    return { message: `added "${p.description}" for ${money(p.total)}, repeating ${everyWords(frequency)}${cover}`, members, expenseId: expense.id };
   }
-  const expense = await db.expense.create({ data: { ...fields, groupId, createdById, payers: { create: p.payers }, splits: { create: p.splits } } });
-  return { message: `added "${p.description}" for ${money(p.total)}`, members, expenseId: expense.id };
+  const expense = await db.expense.create({ data: { ...fields, groupId, createdById, payers: { create: p.payers }, splits: { create: p.splits }, staffShares: { create: p.staff } } });
+  return { message: `added "${p.description}" for ${money(p.total)}${cover}`, members, expenseId: expense.id };
 }
 
 export async function applyDeleteExpense(groupId: string, currency: string, expenseId: string): Promise<Fail | Done> {
@@ -210,7 +236,7 @@ export async function applyDeletePayment(groupId: string, currency: string, sett
   return { message: `deleted the payment ${s.from.name} → ${s.to.name} (${formatMoney(s.amount, currency)})`, members: [s.fromMemberId, s.toMemberId] };
 }
 
-export type RequestKind = "expense.create" | "expense.update" | "expense.delete" | "payment.create" | "payment.delete" | "salary.create";
+export type RequestKind = "expense.create" | "expense.update" | "expense.delete" | "payment.create" | "payment.delete" | "salary.create" | "income.create";
 
 /** Saves a member's change as a request for an admin or manager to approve. */
 export async function createRequest(

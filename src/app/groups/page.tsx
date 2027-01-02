@@ -34,7 +34,7 @@ export default async function GroupsPage() {
   const groups = memberships.map((m) => {
     const g = m.group;
     const mine = balancesFromTotals([m.id], totals).get(m.id) ?? 0;
-    return { id: g.id, name: g.name, icon: g.icon, currency: g.currency, people: g._count.members, mine };
+    return { id: g.id, name: g.name, icon: g.icon, currency: g.currency, people: g._count.members, mine, office: g.kind === "office" };
   });
 
   // Totals per currency (groups can use different currencies).
@@ -105,8 +105,9 @@ export default async function GroupsPage() {
                     <div className="text-sm text-slate-500">{g.people} {g.people === 1 ? "person" : "people"}</div>
                   </div>
                   <div className="shrink-0 text-right">
+                    {g.office && !g.mine ? <div className="text-sm text-slate-500">Office</div> : <>
                     <div className="text-xs text-slate-500">{g.mine > 0 ? "you get back" : g.mine < 0 ? "you owe" : "settled"}</div>
-                    <Balance amount={g.mine} currency={g.currency} className="text-[15px]" />
+                    <Balance amount={g.mine} currency={g.currency} className="text-[15px]" /></>}
                   </div>
                 </Link>
               </li>

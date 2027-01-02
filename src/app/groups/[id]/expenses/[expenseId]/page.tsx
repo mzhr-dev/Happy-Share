@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { deleteExpense } from "@/app/actions/expenses";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ExpenseForm } from "@/components/expense-form";
+import { OfficeExpenseForm } from "@/components/office/expense-form";
+import { officePeople } from "@/lib/office-data";
 import { Receipt, receiptText, type ReceiptData } from "@/components/receipt";
 import { PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
-import { canChangeExpense, expenseWhere, receiptLines, viewerOf } from "@/lib/privacy";
-import { needsApproval } from "@/lib/roles";
+import { canChangeExpense, expenseWhere, isOfficeStyle, officeReceiptLines, receiptLines, viewerOf } from "@/lib/privacy";
+import { canManage, needsApproval } from "@/lib/roles";
 import { categoryOf } from "@/lib/categories";
 import { db } from "@/lib/db";
 import { toMajorString } from "@/lib/money";
@@ -22,7 +24,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
   const [expense, people] = await Promise.all([
     db.expense.findFirst({
       where: { id: expenseId, groupId: id, ...expenseWhere(viewerOf(member)) },
-      include: { payers: { include: { member: true } }, splits: { include: { member: true } } },
+      include: { payers: { include: { member: true } }, splits: { include: { member: true } }, staffShares: { include: { member: true } } },
     }),
     db.member.findMany({ where: { groupId: id, active: true }, orderBy: [{ createdAt: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
   ]);
@@ -31,6 +33,11 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
   const cur = group.currency;
   const type = expense.splitType as SplitType;
   const canEdit = canChangeExpense(member.role, user.id, expense);
+
+  const office = isOfficeStyle(group.kind, expense);
+  const staff = office && canEdit ? await officePeople(id, member) : [];
+  // People who left can still be in an old expense.
+  for (const s of expense.staffShares) if (office && canEdit && !staff.some((p) => p.id === s.memberId)) staff.push({ id: s.memberId, name: s.member.name, job: "", earns: false, percent: null });
 
   const receipt: ReceiptData = {
     groupName: group.name,
@@ -41,8 +48,8 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
     date: expense.date,
     amount: expense.amount,
     currency: cur,
-    ...receiptLines(expense, member),
     splitLabel: type === "equal" ? `Split equally between ${expense.splits.length}` : "Split by amount",
+    ...(office ? officeReceiptLines(expense, member) : receiptLines(expense, member)),
     footnote: expense.recurringBillId ? "Added by a repeating bill" : `Added by ${creator?.name ?? "someone"}`,
   };
 
@@ -73,7 +80,17 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
           fileName={`${receipt.description.replace(/[^\p{L}\p{N} ]+/gu, "").trim() || "Receipt"} receipt.png`}
           card={<Receipt r={receipt} print={false} />}
           quoteHref={`/groups/${id}/chat?quote=expense:${expenseId}`}
-          editForm={!canEdit ? null :
+          editForm={!canEdit ? null : office ?
+            <OfficeExpenseForm
+              groupId={id}
+              currency={cur}
+              people={staff}
+              meId={member.id}
+              manages={canManage(member.role)}
+              approval={needsApproval(group, member.role)}
+              expenseId={expense.id}
+              start={{ ...initial, payerId: expense.payers[0]!.memberId, ownMoney: expense.ownMoney, percent: expense.staffPercent ?? 0, members: expense.staffShares.map((s) => s.memberId) }}
+            /> :
             <ExpenseForm
               groupKind={group.kind}
               groupId={id}
@@ -86,7 +103,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ id: st
             />
           }
           deleteButton={!canEdit ? null :
-            <ConfirmButton action={deleteExpense.bind(null, id, expense.id)} message={needsApproval(group, member.role) ? `Ask to delete "${expense.description}"? An admin or manager will approve it.` : `Delete "${expense.description}"? This changes everyone's balances.`} confirmLabel={needsApproval(group, member.role) ? "Send request" : "Delete expense"} className="btn-danger w-full">
+            <ConfirmButton action={deleteExpense.bind(null, id, expense.id)} message={needsApproval(group, member.role) ? `Ask to delete "${expense.description}"? An admin or manager will approve it.` : `Delete "${expense.description}"? ${office ? (expense.staffShares.length || expense.ownMoney ? "Staff pay is worked out again." : "It comes out of the ledger.") : "This changes everyone's balances."}`} confirmLabel={needsApproval(group, member.role) ? "Send request" : "Delete expense"} className="btn-danger w-full">
               {needsApproval(group, member.role) ? "Ask to delete" : "Delete expense"}
             </ConfirmButton>
           }

@@ -239,7 +239,7 @@ function GroupsPage({
       ) : (
         <View style={{ gap: 12 }}>
           {groups.map((g) => (
-            <Card key={g.id} onPress={() => router.push(`/groups/${g.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}>
+            <Card key={g.id} onPress={() => router.push(g.kind === "office" ? `/groups/${g.id}?kind=office` : `/groups/${g.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}>
               <GroupTile name={g.name} icon={g.icon} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={17} weight="600" numberOfLines={1}>
@@ -250,10 +250,11 @@ function GroupsPage({
                 </T>
               </View>
               <View style={{ alignItems: "flex-end" }}>
+                {g.kind === "office" && !g.balance ? <T size={14} color={t.slate500}>Office</T> : <>
                 <T size={12} color={t.slate500}>
                   {g.balance > 0 ? "you get back" : g.balance < 0 ? "you owe" : "settled"}
                 </T>
-                <Balance amount={g.balance} currency={g.currency} />
+                <Balance amount={g.balance} currency={g.currency} /></>}
               </View>
             </Card>
           ))}

@@ -2,10 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { requireMembership, logActivity } from "@/lib/access";
-import { billPeople, seesBill, viewerOf } from "@/lib/privacy";
+import { billNeeds, billPeople, seesBill, viewerOf } from "@/lib/privacy";
 import { needsApproval } from "@/lib/roles";
 import { db } from "@/lib/db";
-import type { BillPayer, BillSplit } from "@/lib/recurring";
 import { firstDueFrom, type Frequency } from "@/lib/schedule";
 
 type Result = { error?: string } | undefined;
@@ -25,10 +24,10 @@ export async function resumeRecurringBill(groupId: string, billId: string): Prom
   if (needsApproval(group, member.role)) return { error: "In this group, only an admin or manager can change repeating bills." };
   const bill = await db.recurringBill.findFirst({ where: { id: billId, groupId } });
   if (!bill || !seesBill(viewerOf(member), bill)) return { error: "This repeating bill no longer exists." };
-  const ids = [...new Set([...(bill.payers as BillPayer[]), ...(bill.splits as BillSplit[])].map((x) => x.memberId))];
+  const ids = billNeeds(group.kind, bill);
   const active = await db.member.count({ where: { id: { in: ids }, groupId, active: true } });
   if (active !== ids.length)
-    return { error: "Someone in this bill has left the group. Stop this bill and add a new repeating expense instead." };
+    return { error: group.kind === "office" ? "Someone who covers part of this has left. Edit it to choose who covers it now." : "Someone in this bill has left the group. Stop this bill and add a new repeating expense instead." };
   // Carry on from today; dates missed while paused are not added.
   const nextDate = firstDueFrom(bill.nextDate, bill.frequency as Frequency, bill.dayOfMonth);
   await db.recurringBill.update({ where: { id: billId }, data: { active: true, nextDate } });

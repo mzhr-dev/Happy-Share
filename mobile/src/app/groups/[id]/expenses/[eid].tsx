@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, View, type HostInstance } from "react-native";
-import { needsApproval } from "@shared/roles";
+import { canManage, needsApproval } from "@shared/roles";
 import { useExpenseForm } from "@/components/expense-form";
+import { officeTeam, useOfficeExpenseForm } from "@/components/office/expense-form";
 import { PrintedReceipt, Receipt, receiptText } from "@/components/paper";
 import { ShareFrame } from "@/components/share-frame";
 import { useConfirm } from "@/components/sheet";
@@ -83,6 +84,7 @@ function Body({ id, eid, data, group }: { id: string; eid: string; data: Expense
 function Edit({ id, eid }: { id: string; eid: string }) {
   const q = useApi<ExpenseResponse>(`/api/v1/groups/${id}/expenses/${eid}`, { maxAge: FORM_MAX_AGE });
   const g = useApi<GroupResponse>(`/api/v1/groups/${id}?show=30`, { maxAge: FORM_MAX_AGE });
+  if (q.data?.initial?.office && g.data) return <OfficeEdit id={id} eid={eid} data={q.data} group={g.data} />;
   if (q.data?.initial && g.data) return <EditForm id={id} eid={eid} data={q.data} group={g.data} />;
   const error = q.error || g.error;
   return (
@@ -93,13 +95,30 @@ function Edit({ id, eid }: { id: string; eid: string }) {
   );
 }
 
+function OfficeEdit({ id, eid, data, group }: { id: string; eid: string; data: ExpenseResponse; group: GroupResponse }) {
+  const initial = data.initial!;
+  const office = initial.office!;
+  const people = officeTeam(group);
+  const team = [...people, ...(initial.staff ?? []).filter((s) => !people.some((p) => p.id === s.id)).map((s) => ({ ...s, job: "", earns: false, percent: null }))];
+  const approval = needsApproval(group.group, group.me.role);
+  const f = useOfficeExpenseForm({
+    groupId: id,
+    currency: group.group.currency,
+    people: team,
+    meId: group.me.memberId,
+    manages: canManage(group.me.role),
+    approval,
+    expenseId: eid,
+    start: { ...initial, payerId: initial.payers[0]?.memberId ?? group.me.memberId, ...office },
+    onDone: (go) => goTo(go, `/groups/${id}`),
+  });
+  return <EditFrame id={id} eid={eid} name={data.receipt.description} effect={office.percent || office.ownMoney ? "Staff pay is worked out again." : "It comes out of the ledger."} approval={approval} f={{ ...f, body: <>{f.body}<FormError error={f.error} style={{ marginTop: 12 }} /></> }} />;
+}
+
 function EditForm({ id, eid, data, group }: { id: string; eid: string; data: ExpenseResponse; group: GroupResponse }) {
-  const act = useAct();
-  const confirm = useConfirm();
   const meId = group.me.memberId;
   const approval = needsApproval(group.group, group.me.role);
   const people = group.members.filter((m) => m.active).sort((a, b) => Number(b.id === meId) - Number(a.id === meId));
-  const r = data.receipt;
   const f = useExpenseForm({
     groupId: id,
     currency: group.group.currency,
@@ -112,6 +131,13 @@ function EditForm({ id, eid, data, group }: { id: string; eid: string; data: Exp
     onDone: (go) => goTo(go, `/groups/${id}`),
   });
 
+  return <EditFrame id={id} eid={eid} name={data.receipt.description} effect="This changes everyone's balances." approval={approval} f={f} />;
+}
+
+/** The form under a receipt, with Save and Delete. */
+function EditFrame({ id, eid, name, effect, approval, f }: { id: string; eid: string; name: string; /** What deleting changes. */ effect: string; approval: boolean; f: { body: React.ReactNode; submit: () => void; label: string; busy: boolean; error?: string } }) {
+  const act = useAct();
+  const confirm = useConfirm();
   return (
     <View style={{ marginTop: 24 }}>
       <SectionTitle>Change this expense</SectionTitle>
@@ -123,7 +149,7 @@ function EditForm({ id, eid, data, group }: { id: string; eid: string; data: Exp
           kind="danger"
           onPress={() =>
             confirm({
-              message: approval ? `Ask to delete "${r.description}"? An admin or manager will approve it.` : `Delete "${r.description}"? This changes everyone's balances.`,
+              message: approval ? `Ask to delete "${name}"? An admin or manager will approve it.` : `Delete "${name}"? ${effect}`,
               confirmLabel: approval ? "Send request" : "Delete expense",
               run: async () => {
                 const res = await act("deleteExpense", { args: [id, eid] });

@@ -3,23 +3,23 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { FadeInUp, FadeOut } from "react-native-reanimated";
 import { categoryOf } from "@shared/categories";
-import { formatMoney, toMajorString } from "@shared/money";
+import { formatMoney } from "@shared/money";
 import { canManage } from "@shared/roles";
+import { Balances, settleHref, type GroupCtx as Ctx } from "@/components/group-balances";
 import { KindCard } from "@/components/kind-card";
+import { OfficeHome } from "@/components/office/home";
 import { Segmented } from "@/components/form";
 import { Sheet } from "@/components/sheet";
 import { SwipeRow } from "@/components/swipe-row";
-import { GroupSkeleton } from "@/components/skeletons";
-import { Avatar, Balance, BottomAction, Button, Card, Chevron, EmptyState, GroupLabel, HAIR, Icon, IconButton, ListCard, LoadError, Notice, Page, PageHeader, Row, Screen, SectionTitle, T } from "@/components/ui";
+import { GroupSkeleton, OfficeSkeleton } from "@/components/skeletons";
+import { Avatar, BottomAction, Button, Card, Chevron, EmptyState, GroupLabel, HAIR, Icon, IconButton, ListCard, LoadError, Notice, Page, PageHeader, Row, Screen, T } from "@/components/ui";
 import { useAct, useApi, type GroupExpense, type GroupPayment, type GroupResponse } from "@/lib/api";
 import { monthOf, shortDate } from "@/lib/format";
 import { tap } from "@/lib/haptics";
 import { useTheme } from "@/lib/theme";
 
-type Ctx = { data: GroupResponse; id: string; cur: string; meId: string; name: (mid: string) => string };
-
 export default function GroupScreen() {
-  const { id, sent } = useLocalSearchParams<{ id: string; sent?: string }>();
+  const { id, sent, kind: expected } = useLocalSearchParams<{ id: string; sent?: string; /** What the home list says it is, for the right skeleton. */ kind?: string }>();
   const t = useTheme();
   const [show, setShow] = useState(30);
   const q = useApi<GroupResponse>(`/api/v1/groups/${id}?show=${show}`);
@@ -33,8 +33,9 @@ export default function GroupScreen() {
     return { data, id, cur: data.group.currency, meId, name: (mid: string) => (mid === meId ? "You" : names.get(mid) ?? "Someone") };
   }, [data, id]);
 
-  if (!ctx) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : <GroupSkeleton />;
+  if (!ctx) return q.error ? <LoadError error={q.error} onRetry={q.reload} /> : expected === "office" ? <OfficeSkeleton /> : <GroupSkeleton />;
   const { group } = ctx.data;
+  if (group.kind === "office") return <OfficeHome id={id} g={ctx.data} sent={sent ? <SentNotice id={id} flush /> : undefined} />;
   const active = ctx.data.members.filter((m) => m.active).length;
   const isNew = ctx.data.expenseCount === 0 && ctx.data.payments.length === 0;
   const manages = canManage(ctx.data.me.role);
@@ -96,20 +97,20 @@ export default function GroupScreen() {
         )}
       </Screen>
       <BottomAction label="Add expense" onPress={() => router.push(`/groups/${id}/expense`)} />
-      <GroupMenu open={menu} onClose={() => setMenu(false)} id={id} repeating={ctx.data.repeatingCount} isAdmin={ctx.data.me.role === "admin"} waiting={waiting} manages={manages} kind={group.kind} meId={ctx.meId} />
+      <GroupMenu open={menu} onClose={() => setMenu(false)} id={id} repeating={ctx.data.repeatingCount} isAdmin={ctx.data.me.role === "admin"} waiting={waiting} manages={manages} kind={group.kind} />
     </Page>
   );
 }
 
 /** "Sent for approval", for a few seconds after sending. */
-function SentNotice({ id }: { id: string }) {
+function SentNotice({ id, flush }: { id: string; flush?: boolean }) {
   const t = useTheme();
   useEffect(() => {
     const timer = setTimeout(() => router.setParams({ sent: undefined }), 4500);
     return () => clearTimeout(timer);
   }, []);
   return (
-    <Animated.View entering={FadeInUp.duration(200)} exiting={FadeOut.duration(250)} style={{ marginBottom: 16 }}>
+    <Animated.View entering={FadeInUp.duration(200)} exiting={FadeOut.duration(250)} style={{ marginBottom: flush ? 0 : 16 }}>
       <Notice tone="sky" action="View" onPress={() => router.push(`/groups/${id}/approvals`)}>
         {"⏳  "}
         <T size={14} weight="700" color={t.sky800}>
@@ -122,10 +123,9 @@ function SentNotice({ id }: { id: string }) {
 }
 
 /** Everything that isn't daily use lives behind one ⋯ button. */
-function GroupMenu({ open, onClose, id, repeating, isAdmin, waiting, manages, kind, meId }: { kind?: string; meId: string; open: boolean; onClose: () => void; id: string; repeating: number; isAdmin: boolean; waiting: number; manages: boolean }) {
+function GroupMenu({ open, onClose, id, repeating, isAdmin, waiting, manages, kind }: { kind?: string; open: boolean; onClose: () => void; id: string; repeating: number; isAdmin: boolean; waiting: number; manages: boolean }) {
   const t = useTheme();
   const items = [
-    ...(kind === "office" ? [{ href: manages ? `/groups/${id}/salary` : `/groups/${id}/salary/${meId}`, icon: "💼", label: manages ? "Salaries" : "My salary" }] : []),
     ...(kind === "home" ? [{ href: `/groups/${id}/budget`, icon: "🏠", label: "Home budget" }] : []),
     { href: `/groups/${id}/settings`, icon: "⚙️", label: "Settings & people" },
     { href: `/groups/${id}/approvals`, icon: "✅", label: `${manages ? "Approvals" : "My requests"}${waiting ? ` (${waiting})` : ""}` },
@@ -200,18 +200,15 @@ function GettingStarted({ kind, id, alone }: { kind?: string; id: string; alone:
         Set up your group
       </T>
       <T size={16} color={t.slate600} style={{ marginTop: 4 }}>
-        {kind === "office" ? "Add your staff, then set what each person earns." : kind === "home" ? "Add your family, then what the home spends." : "Two steps, then Paynest works out who owes whom."}
+        {kind === "home" ? "Add your family, then what the home spends." : "Two steps, then Paynest works out who owes whom."}
       </T>
       <View style={{ marginTop: 20, gap: 12 }}>
-        <Step n="1" done={!alone} on={alone} title={kind === "office" ? "Add your staff" : kind === "home" ? "Add your family" : "Invite friends"} hint={alone ? "Share a link on WhatsApp, or just add their names." : "Done. Add more any time."} href={`/groups/${id}/settings`} />
-        <Step n="2" on={!alone} title="Add your first expense" hint={kind === "office" ? "Rent, supplies, tea: whatever the office paid for." : "Groceries, rent, a bill: whatever someone paid for."} href={`/groups/${id}/expense`} />
+        <Step n="1" done={!alone} on={alone} title={kind === "home" ? "Add your family" : "Invite friends"} hint={alone ? "Share a link on WhatsApp, or just add their names." : "Done. Add more any time."} href={`/groups/${id}/settings`} />
+        <Step n="2" on={!alone} title="Add your first expense" hint="Groceries, rent, a bill: whatever someone paid for." href={`/groups/${id}/expense`} />
       </View>
     </Card>
   );
 }
-
-const settleHref = (id: string, tr?: { from: string; to: string; amount: number }) =>
-  tr ? `/groups/${id}/settle?from=${tr.from}&to=${tr.to}&amount=${toMajorString(tr.amount)}` : `/groups/${id}/settle`;
 
 /** One clear answer at the top: what do I owe, or what do I get back, and the next step. */
 function Summary({ data, meId, id, cur, name }: Ctx) {
@@ -384,78 +381,5 @@ function PaymentRow({ s, id, cur, name, data, meId }: Ctx & { s: GroupPayment })
     </SwipeRow>
   ) : (
     row
-  );
-}
-
-function Balances({ data, meId, id, cur, name }: Ctx) {
-  const t = useTheme();
-  const people = data.members.filter((m) => !data.own || m.id === meId).filter((m) => m.active || m.balance !== 0).sort((a, b) => b.balance - a.balance);
-  return (
-    <View style={{ gap: 24 }}>
-      <View>
-        <SectionTitle style={{ marginBottom: 4 }}>To settle up</SectionTitle>
-        {data.transfers.length === 0 ? (
-          <Card style={{ paddingHorizontal: 16, paddingVertical: 20 }}>
-            <T size={15} color={t.slate600} center>
-              {data.own ? "✅ You're settled up." : "✅ Everyone is settled up. Nobody owes anything."}
-            </T>
-          </Card>
-        ) : (
-          <>
-            <T size={14} color={t.slate500} style={{ marginBottom: 8 }}>
-              {data.own ? "What clears your balance." : "The fewest payments that clear everything."} Tap “Mark as paid” once the money is handed over.
-            </T>
-            <ListCard>
-              {data.transfers.map((x, i) => {
-                const mine = x.from === meId || x.to === meId;
-                return (
-                  <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: mine ? (t.dark ? t.credit50 : "#f5fcf1") : undefined }}>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <T size={15}>
-                        <T size={15} weight="600">
-                          {name(x.from)}
-                        </T>
-                        {x.from === meId ? " pay " : " pays "}
-                        <T size={15} weight="600">
-                          {name(x.to) === "You" ? "you" : name(x.to)}
-                        </T>
-                      </T>
-                      <T size={16} weight="700" num ls={0}>
-                        {formatMoney(x.amount, cur)}
-                      </T>
-                    </View>
-                    <Button label="Mark as paid" kind="secondary" size="sm" full={false} style={{ paddingHorizontal: 12 }} onPress={() => router.push(settleHref(id, x) as never)} />
-                  </View>
-                );
-              })}
-            </ListCard>
-          </>
-        )}
-      </View>
-      <View>
-        <SectionTitle style={{ marginBottom: 4 }}>{data.own ? "You" : "Everyone"}</SectionTitle>
-        <T size={14} color={t.slate500} style={{ marginBottom: 8 }}>
-          {data.own ? "Tap for your statement: every expense and payment of yours, ready to share." : "Tap a person for their statement: every expense and payment, ready to share."}
-        </T>
-        <ListCard>
-          {people.map((m) => (
-            <Row key={m.id} onPress={() => (tap(), router.push(`/groups/${id}/statement/${m.id}`))} style={{ paddingVertical: 12 }}>
-              <Avatar name={m.name} id={m.id} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <T size={16} weight="500" numberOfLines={1}>
-                  {m.name}
-                  {m.id === meId ? <T size={16} color={t.slate400}> (you)</T> : null}
-                </T>
-                <T size={12} color={t.slate500}>
-                  {m.balance > 0 ? "gets back" : m.balance < 0 ? "owes" : "settled up"} · statement
-                </T>
-              </View>
-              <Balance amount={m.balance} currency={cur} />
-              <Chevron />
-            </Row>
-          ))}
-        </ListCard>
-      </View>
-    </View>
   );
 }

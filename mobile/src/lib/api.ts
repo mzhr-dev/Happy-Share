@@ -213,7 +213,7 @@ export function usePrefetch(paths: string[]) {
 /** Changes nobody needs to see right away: they only mark saved screens as out of date. */
 const QUIET = new Set(["markChatRead", "markAllRead", "sendMessage", "deleteMessage", "finishTour", "hideStart"]);
 /** Changes after which the screen that's open closes: reloading it would only find it gone. */
-const CLOSES = new Set(["deleteGroup", "deleteExpense", "deleteLoanPerson", "deleteAccount"]);
+const CLOSES = new Set(["deleteGroup", "deleteExpense", "deleteLoanPerson", "deleteAccount", "deleteIncome"]);
 
 export type ActResult = { ok: boolean; error?: string; go?: string };
 
@@ -257,12 +257,15 @@ export function refreshOpenScreens() {
 // ---------- Shapes of the server's answers ----------
 
 export type Transfer = { from: string; to: string; amount: number };
-export type GroupSummary = { id: string; name: string; icon: string; currency: string; people: number; role: string; balance: number };
+export type GroupSummary = { id: string; name: string; icon: string; currency: string; people: number; role: string; balance: number; kind?: string };
 export type GroupsResponse = { groups: GroupSummary[]; totals: { currency: string; owed: number; owe: number }[] };
 export type StartInfo = { tour: boolean; steps: { key: "group" | "people" | "expense" | "settle"; done: boolean }[] | null; groupId: string | null };
 export type MeResponse = { user: { id: string; name: string; email: string }; unread: number; start?: StartInfo };
 
-export type GroupMember = { id: string; name: string; role: string; joined: boolean; active: boolean; balance: number };
+export type GroupMember = { id: string; name: string; role: string; joined: boolean; active: boolean; balance: number; job?: string };
+/** Someone an office form can pick. */
+export type OfficeTeamMember = { id: string; name: string; job: string; earns: boolean; percent: number | null };
+export type IncomeResponse = { id: string; description: string; amount: number; date: string; memberId: string | null; memberName: string | null; percent: number | null };
 export type GroupExpense = {
   id: string;
   description: string;
@@ -292,6 +295,8 @@ export type GroupResponse = {
   hasMore: boolean;
   show: number;
   chatUnread?: number;
+  /** Offices: the people the forms can pick (staff only get themselves). */
+  staff?: OfficeTeamMember[];
 };
 
 export type ExpenseResponse = {
@@ -320,6 +325,9 @@ export type ExpenseResponse = {
     splitType: "equal" | "exact";
     payers: { memberId: string; amount: string }[];
     splits: { memberId: string; value: string }[];
+    /** Office expenses. */
+    office?: { ownMoney: boolean; percent: number; members: string[] } | null;
+    staff?: { id: string; name: string }[];
   };
 };
 
@@ -342,6 +350,9 @@ export type RecurringResponse = {
     active: boolean;
     payers: string[];
     splits: string[];
+    ownMoney?: boolean;
+    staffPercent?: number | null;
+    staff?: { memberId: string; amount: number }[];
   }[];
 };
 

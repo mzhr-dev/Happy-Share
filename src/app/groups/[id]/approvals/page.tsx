@@ -13,7 +13,8 @@ const KIND: Record<string, { label: string; tone: string }> = {
   "expense.update": { label: "Edit", tone: "bg-sky-100 text-sky-800" },
   "expense.delete": { label: "Delete", tone: "bg-debit-100 text-debit-800" },
   "payment.create": { label: "New payment", tone: "bg-credit-100 text-credit-800" },
-  "salary.create": { label: "Salary", tone: "bg-amber-100 text-amber-900" },
+  "salary.create": { label: "Pay", tone: "bg-amber-100 text-amber-900" },
+  "income.create": { label: "Income", tone: "bg-credit-100 text-credit-800" },
   "payment.delete": { label: "Delete payment", tone: "bg-debit-100 text-debit-800" },
 };
 const STATUS: Record<string, string> = { approved: "Approved", rejected: "Rejected", cancelled: "Taken back" };

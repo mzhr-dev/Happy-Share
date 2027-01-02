@@ -12,6 +12,7 @@ import { memberBalance } from "@/lib/group-data";
 import { CURRENCIES } from "@/lib/money";
 import type { FormState } from "@/lib/form-state";
 import { isGroupKind, kindLabel } from "@/lib/group-kinds";
+import { officeBills } from "@/lib/office-data";
 import { monthKey, shiftMonth } from "@/lib/report";
 import { canActOn, canManage, ROLES, type Role } from "@/lib/roles";
 
@@ -75,7 +76,12 @@ export async function updateGroup(groupId: string, _: FormState, formData: FormD
     membersSeeAll: formData.has("kind") ? formData.get("membersSeeAll") === "on" : group.membersSeeAll,
     kind: isGroupKind(formData.get("kind")) ? String(formData.get("kind")) : group.kind,
   };
-  await db.group.update({ where: { id: groupId }, data });
+  // An office keeps its own kind of book, so there's no way back from it.
+  if (group.kind === "office" && data.kind !== "office") return { error: "An office group can't be changed into another type." };
+  const becomesOffice = data.kind === "office" && group.kind !== "office";
+  if (becomesOffice && member.role !== "admin") return { error: "Only an admin can turn this group into an office." };
+  if (becomesOffice) Object.assign(data, { requireApproval: true, membersCanAddPeople: false });
+  await db.$transaction([...(becomesOffice ? await officeBills(groupId) : []), db.group.update({ where: { id: groupId }, data })]);
   const changes = [
     data.name !== group.name && `name "${data.name}"`,
     data.currency !== group.currency && `currency ${data.currency}`,
@@ -132,7 +138,9 @@ export async function removeMember(groupId: string, memberId: string): Promise<F
     (await db.fundEntry.count({ where: { memberId } })) + // old group-fund records
     (await db.message.count({ where: { memberId } })) + // chat messages keep their author
     (await db.salaryRate.count({ where: { memberId } })) +
-    (await db.salaryEntry.count({ where: { memberId } }));
+    (await db.salaryEntry.count({ where: { memberId } })) +
+    (await db.staffShare.count({ where: { memberId } })) +
+    (await db.income.count({ where: { memberId } }));
   // Keep people who appear in old expenses (marked inactive) so history stays correct.
   if (used > 0) {
     // Someone who leaves an office earns nothing from next month on; what they're still owed stays.

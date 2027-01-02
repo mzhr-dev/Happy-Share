@@ -17,6 +17,7 @@ import {
 import { watchBudget } from "@/lib/budget-data";
 import { viewerOf } from "@/lib/privacy";
 import { canManage } from "@/lib/roles";
+import { applyIncome, prepareIncome, type IncomeInput } from "@/lib/office-data";
 import { applySalary, prepareSalary, type SalaryInput } from "@/lib/salary-data";
 
 type Result = { error?: string } | undefined;
@@ -46,7 +47,7 @@ export async function approveRequest(groupId: string, requestId: string): Promis
   let checkBudget = async () => {};
   try {
     if (r.kind === "expense.create" || r.kind === "expense.update") {
-      const prep = await prepareExpense(groupId, group.currency, payload.input);
+      const prep = await prepareExpense(groupId, group.currency, payload.input, { kind: group.kind, expenseId: r.targetId });
       if ("prep" in prep) checkBudget = await watchBudget(group, prep.prep.date);
       result = "error" in prep ? prep : await applyExpense(groupId, group.currency, r.kind === "expense.update" ? r.targetId : null, prep.prep, createdBy);
     } else if (r.kind === "expense.delete") {
@@ -59,6 +60,9 @@ export async function approveRequest(groupId: string, requestId: string): Promis
     } else if (r.kind === "salary.create") {
       const prep = await prepareSalary(groupId, payload.input as SalaryInput);
       result = "error" in prep ? prep : await applySalary(groupId, group.currency, prep.prep, user.id);
+    } else if (r.kind === "income.create") {
+      const prep = await prepareIncome(groupId, payload.input as IncomeInput);
+      result = "error" in prep ? prep : await applyIncome(groupId, group.currency, null, prep.prep, createdBy);
     } else {
       result = { error: "Unknown request." };
     }
@@ -71,7 +75,8 @@ export async function approveRequest(groupId: string, requestId: string): Promis
     return { error: `Can't apply this any more: ${result.error} You can reject it instead.` };
   }
   const done = result;
-  const kind = r.kind.split(".")[0] as "expense" | "payment" | "salary";
+  const kind = r.kind.split(".")[0] as "expense" | "payment" | "salary" | "income";
+  const pay = kind === "salary" || kind === "income"; // stays between the person and the managers
   await logActivity(groupId, user, `approved ${r.member.name}'s request and ${done.message}`, {
     kind,
     members: [r.memberId, ...done.members],
@@ -81,11 +86,11 @@ export async function approveRequest(groupId: string, requestId: string): Promis
   await checkBudget();
   await notifyGroup(groupId, user.id, {
     kind: "decision",
-    url: kind === "salary" ? `/groups/${groupId}/salary/${r.memberId}` : `/groups/${groupId}`,
+    url: pay ? `/groups/${groupId}/salary/${r.memberId}` : `/groups/${groupId}`,
     body: (p) => {
       if (p.memberId === r.memberId) return `${user.name} approved your request: ${r.summary}`;
       // Members only hear about it if it involves them. Salaries stay between the person and the managers.
-      const hidden = kind === "salary" ? !canManage(p.role) : !!viewerOf({ id: p.memberId, role: p.role, userId: p.userId, group });
+      const hidden = pay ? !canManage(p.role) : !!viewerOf({ id: p.memberId, role: p.role, userId: p.userId, group });
       return hidden && !done.members.includes(p.memberId) ? null : `${user.name} approved ${r.member.name}'s request and ${done.message}`;
     },
   });

@@ -7,6 +7,7 @@ import { CURRENCIES } from "@shared/money";
 import { ROLES, canActOn, canManage, roleLabel } from "@shared/roles";
 import { currencyOptions } from "@/components/currency";
 import { Field, Hint, Label, Select, Toggle } from "@/components/form";
+import { GROUP_KINDS } from "@shared/group-kinds";
 import { KindPicker } from "@/components/kind-card";
 import { IconPicker } from "@/components/icon-picker";
 import { Sheet, useConfirm } from "@/components/sheet";
@@ -42,7 +43,7 @@ function Body({ id, data, reload, jumpToDelete }: { id: string; data: GroupRespo
 
   return (
     <Page>
-      <PageHeader title="Group settings" subtitle={group.name} />
+      <PageHeader title={group.kind === "office" ? "Office settings" : "Group settings"} subtitle={group.name} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 64, gap: 28, width: "100%", maxWidth: 672, alignSelf: "center" }}>
           <View>
@@ -78,9 +79,9 @@ function Body({ id, data, reload, jumpToDelete }: { id: string; data: GroupRespo
           )}
 
           <View>
-            <SectionTitle style={{ marginBottom: 4 }}>{`People (${active.length})`}</SectionTitle>
+            <SectionTitle style={{ marginBottom: 4 }}>{`${group.kind === "office" ? "Roles" : "People"} (${active.length})`}</SectionTitle>
             <T size={14} color={t.slate500} style={{ marginBottom: 8 }}>
-              {isAdmin ? "Tap ⋯ next to someone to change their role, rename or remove them. Managers can run the group with you." : "Admins and managers run the group and approve changes."}
+              {isAdmin && group.kind === "office" ? "Tap ⋯ next to someone to change their role or remove them. Jobs and pay are under Staff." : isAdmin ? "Tap ⋯ next to someone to change their role, rename or remove them. Managers can run the group with you." : "Admins and managers run the group and approve changes."}
             </T>
             <ListCard>
               {active.map((m) => (
@@ -91,6 +92,7 @@ function Body({ id, data, reload, jumpToDelete }: { id: string; data: GroupRespo
                   cur={group.currency}
                   isMe={m.id === me.memberId}
                   own={data.own}
+                  office={group.kind === "office"}
                   canEdit={m.id === me.memberId || canActOn(me.role, m.role)}
                   canRemove={m.id !== me.memberId && canActOn(me.role, m.role)}
                   canSetRole={isAdmin}
@@ -98,8 +100,15 @@ function Body({ id, data, reload, jumpToDelete }: { id: string; data: GroupRespo
                 />
               ))}
             </ListCard>
-            {canAddPeople && <AddMember id={id} reload={reload} />}
+            {canAddPeople && group.kind !== "office" && <AddMember id={id} reload={reload} />}
           </View>
+
+          {isAdmin && group.kind !== "office" && (
+            <View>
+              <SectionTitle style={{ marginBottom: 8 }}>Turn into an office</SectionTitle>
+              <MakeOffice id={id} name={group.name} />
+            </View>
+          )}
 
           {isAdmin && (
             <View onLayout={(e) => setDeleteY(e.nativeEvent.layout.y)}>
@@ -139,7 +148,16 @@ function GroupForm({ id, data }: { id: string; data: GroupResponse }) {
       </View>
       <View>
         <Label>Group type</Label>
-        <KindPicker value={kind} onChange={setKind} />
+        {g.kind === "office" ? (
+          <View style={{ borderRadius: 16, backgroundColor: t.slate50, paddingHorizontal: 16, paddingVertical: 12 }}>
+            <T size={15}>
+              🏢 <T size={15} weight="700">Office</T>
+              <T size={15} color={t.slate600}>. It keeps its own ledger, so it can&apos;t become another type of group.</T>
+            </T>
+          </View>
+        ) : (
+          <KindPicker value={kind} onChange={setKind} kinds={GROUP_KINDS.filter((k) => k.key !== "office")} />
+        )}
       </View>
       <View>
         <Label>Currency</Label>
@@ -165,12 +183,57 @@ function GroupForm({ id, data }: { id: string; data: GroupResponse }) {
           setError(undefined);
           setSaved(false);
           setBusy(true);
-          const r = await act("updateGroup", { args: [id], form: { icon, name, currency, kind, ...(seeAll ? { membersSeeAll: "on" } : null), ...(approval ? { requireApproval: "on" } : null), ...(addPeople ? { membersCanAddPeople: "on" } : null) } });
+          const r = await act("updateGroup", { args: [id], form: { icon, name, currency, kind: g.kind === "office" ? "office" : kind, ...(seeAll ? { membersSeeAll: "on" } : null), ...(approval ? { requireApproval: "on" } : null), ...(addPeople ? { membersCanAddPeople: "on" } : null) } });
           setBusy(false);
           if (!r.ok) return setError(r.error);
           success();
           setSaved(true);
         }}
+      />
+    </Card>
+  );
+}
+
+/** A one-way change: the group gets a ledger, staff and pay. */
+function MakeOffice({ id, name }: { id: string; name: string }) {
+  const t = useTheme();
+  const act = useAct();
+  const confirm = useConfirm();
+  return (
+    <Card style={{ padding: 20, gap: 12 }}>
+      <T size={15}>Keep a ledger for {name}: income, daily and repeating expenses, and what each person earns.</T>
+      <View style={{ gap: 6 }}>
+        {[
+          "Everything already here stays, including what people still owe each other.",
+          "Repeating bills carry on, paid by the office instead of split.",
+          "What staff add waits for an admin or manager to approve.",
+          "An office can't be changed back into a normal group.",
+        ].map((x) => (
+          <View key={x} style={{ flexDirection: "row", gap: 8 }}>
+            <T size={14} color={t.slate600}>
+              •
+            </T>
+            <T size={14} color={t.slate600} style={{ flex: 1 }}>
+              {x}
+            </T>
+          </View>
+        ))}
+      </View>
+      <Button
+        label="🏢 Turn into an office"
+        kind="secondary"
+        onPress={() =>
+          confirm({
+            message: `Turn "${name}" into an office? You can't change it back.`,
+            confirmLabel: "Turn into an office",
+            tone: "normal",
+            run: async () => {
+              const r = await act("makeOffice", { args: [id] });
+              if (r.ok) goTo(r.go, `/groups/${id}`);
+              return r;
+            },
+          })
+        }
       />
     </Card>
   );
@@ -240,7 +303,7 @@ function RoleChip({ role }: { role: string }) {
   );
 }
 
-function MemberRow(p: { own?: boolean; id: string; m: GroupMember; cur: string; isMe: boolean; canEdit: boolean; canRemove: boolean; canSetRole: boolean; reload: () => void }) {
+function MemberRow(p: { own?: boolean; office?: boolean; id: string; m: GroupMember; cur: string; isMe: boolean; canEdit: boolean; canRemove: boolean; canSetRole: boolean; reload: () => void }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
   const { m } = p;
@@ -261,7 +324,7 @@ function MemberRow(p: { own?: boolean; id: string; m: GroupMember; cur: string; 
           </T>
         </View>
       </View>
-      {(!p.own || p.isMe) && <Balance amount={m.balance} currency={p.cur} size={14} />}
+      {!p.office && (!p.own || p.isMe) && <Balance amount={m.balance} currency={p.cur} size={14} />}
       {can && (
         <Pressable
           accessibilityLabel={`Manage ${m.name}`}

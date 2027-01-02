@@ -1,8 +1,9 @@
 import "server-only";
 import { db } from "./db";
 import { formatMoney, toMinor } from "./money";
-import { monthKey, monthLabel, parseMonth } from "./report";
-import { ASKABLE, isSalaryKind, SALARY_KINDS, salarySheet, type SalaryKind, type SalaryOverview, type SalaryPersonPage } from "./salary";
+import { monthKey, monthLabel, parseMonth, shiftMonth } from "./report";
+import { earned } from "./office";
+import { ASKABLE, ENTRY_KINDS, isSalaryKind, SALARY_KINDS, salarySheet, type SalaryKind, type SalaryOverview, type SalaryPersonPage } from "./salary";
 
 type OfficeGroup = { id: string; name: string; currency: string };
 
@@ -13,16 +14,37 @@ export function salaryMonth(asked: string | undefined | null) {
   return { month: m && m <= thisMonth ? m : thisMonth, thisMonth };
 }
 
+/**
+ * What income and expenses add to people's pay, up to and including a month: commission they earned,
+ * their part of office expenses, and what they paid for with their own money.
+ */
+export async function autoEntries(groupId: string, month: string, memberId?: string) {
+  const before = { lt: new Date(`${shiftMonth(month, 1)}-01T00:00:00Z`) };
+  const [incomes, shares, own] = await Promise.all([
+    db.income.findMany({ where: { groupId, date: before, commission: { gt: 0 }, memberId: memberId ?? { not: null } } }),
+    db.staffShare.findMany({ where: { memberId, expense: { groupId, date: before } }, include: { expense: { select: { id: true, description: true, date: true, createdAt: true } } } }),
+    db.expense.findMany({ where: { groupId, date: before, ownMoney: true, ...(memberId ? { payers: { some: { memberId } } } : {}) }, include: { payers: { select: { memberId: true } } } }),
+  ]);
+  const entry = (id: string, who: string, kind: SalaryKind, amount: number, date: Date, at: Date, note: string, path: string) => ({ id, memberId: who, month: monthKey(date), kind: kind as string, amount, date, createdAt: at, note: note as string | null, path, auto: true });
+  return [
+    ...incomes.map((i) => entry(i.id, i.memberId!, "commission", i.commission, i.date, i.createdAt, `${i.percent ?? 0}% of ${i.description}`, `/groups/${groupId}/income/${i.id}`)),
+    ...shares.map((s) => entry(s.id, s.memberId, "share", s.amount, s.expense.date, s.expense.createdAt, s.expense.description, `/groups/${groupId}/expenses/${s.expense.id}`)),
+    ...own.flatMap((e) => e.payers.slice(0, 1).map((p) => entry(e.id, p.memberId, "spent", e.amount, e.date, e.createdAt, e.description, `/groups/${groupId}/expenses/${e.id}`))),
+  ];
+}
+
 /** Everyone in the office for one month. For admins and managers only. */
 export async function loadSalaries(group: OfficeGroup, asked?: string | null): Promise<SalaryOverview> {
   const { month, thisMonth } = salaryMonth(asked);
-  const [members, rates, entries] = await Promise.all([
-    db.member.findMany({ where: { groupId: group.id }, orderBy: [{ createdAt: "asc" }, { name: "asc" }], select: { id: true, name: true, active: true } }),
+  const [members, rates, typed, auto] = await Promise.all([
+    db.member.findMany({ where: { groupId: group.id }, orderBy: [{ createdAt: "asc" }, { name: "asc" }], select: { id: true, name: true, active: true, role: true, userId: true, job: true, commissionPercent: true } }),
     db.salaryRate.findMany({ where: { groupId: group.id } }),
     db.salaryEntry.findMany({ where: { groupId: group.id, month: { lte: month } }, select: { memberId: true, month: true, kind: true, amount: true } }),
+    autoEntries(group.id, month),
   ]);
+  const entries = [...typed, ...auto];
   const people = members
-    .map((m) => ({ memberId: m.id, name: m.name, active: m.active, ...salarySheet(rates.filter((r) => r.memberId === m.id), entries.filter((e) => e.memberId === m.id), month) }))
+    .map((m) => ({ memberId: m.id, name: m.name, active: m.active, role: m.role, joined: !!m.userId, job: m.job, percent: m.commissionPercent, ...salarySheet(rates.filter((r) => r.memberId === m.id), entries.filter((e) => e.memberId === m.id), month) }))
     .filter((p) => p.active || p.left !== 0);
   const sum = (pick: (p: (typeof people)[number]) => number) => people.reduce((a, p) => a + pick(p), 0);
   return {
@@ -31,30 +53,32 @@ export async function loadSalaries(group: OfficeGroup, asked?: string | null): P
     currency: group.currency,
     groupName: group.name,
     people,
-    totals: { salary: sum((p) => p.salary ?? 0), advance: sum((p) => p.advance), paid: sum((p) => p.paid), left: sum((p) => Math.max(0, p.left)) },
+    totals: { earned: sum(earned), salary: sum((p) => p.salary ?? 0), advance: sum((p) => p.advance), paid: sum((p) => p.paid), left: sum((p) => Math.max(0, p.left)) },
   };
 }
 
 /** One person's month. The caller checks that the viewer may see it. */
 export async function loadSalaryPerson(group: OfficeGroup, memberId: string, me: { id: string }, manages: boolean, asked?: string | null): Promise<SalaryPersonPage | null> {
   const { month, thisMonth } = salaryMonth(asked);
-  const [member, rates, entries, waiting] = await Promise.all([
-    db.member.findFirst({ where: { id: memberId, groupId: group.id }, select: { id: true, name: true } }),
+  const [member, rates, typed, auto, waiting] = await Promise.all([
+    db.member.findFirst({ where: { id: memberId, groupId: group.id }, select: { id: true, name: true, job: true, commissionPercent: true } }),
     db.salaryRate.findMany({ where: { memberId } }),
     db.salaryEntry.findMany({ where: { memberId, month: { lte: month } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }] }),
-    db.changeRequest.findMany({ where: { groupId: group.id, memberId, kind: "salary.create", status: "pending" }, select: { id: true, summary: true }, orderBy: { createdAt: "desc" } }),
+    autoEntries(group.id, month, memberId),
+    db.changeRequest.findMany({ where: { groupId: group.id, memberId, kind: { in: ["salary.create", "income.create"] }, status: "pending" }, select: { id: true, summary: true }, orderBy: { createdAt: "desc" } }),
   ]);
   if (!member) return null;
+  const entries = [...typed.map((e) => ({ ...e, auto: false, path: null })), ...auto].sort((a, b) => b.date.getTime() - a.date.getTime() || b.createdAt.getTime() - a.createdAt.getTime());
   return {
     month,
     thisMonth,
     currency: group.currency,
     groupName: group.name,
-    member,
+    member: { id: member.id, name: member.name, job: member.job, percent: member.commissionPercent },
     isMe: member.id === me.id,
     manages,
     sheet: salarySheet(rates, entries, month),
-    entries: entries.filter((e) => e.month === month).map((e) => ({ id: e.id, kind: e.kind, amount: e.amount, date: e.date.toISOString(), note: e.note })),
+    entries: entries.filter((e) => e.month === month).map((e) => ({ id: e.id, kind: e.kind, amount: e.amount, date: e.date.toISOString(), note: e.note, auto: e.auto, path: e.kind === "commission" && !manages ? null : e.path })),
     waiting,
   };
 }
@@ -65,7 +89,7 @@ export type SalaryInput = { memberId: string; month: string; kind: string; amoun
 export type PreparedSalary = { input: SalaryInput; memberId: string; userId: string | null; name: string; month: string; kind: SalaryKind; amount: number; date: Date; note: string | null };
 
 export async function prepareSalary(groupId: string, input: SalaryInput): Promise<{ error: string } | { prep: PreparedSalary }> {
-  if (!isSalaryKind(input.kind)) return { error: "Pick what this is for." };
+  if (!isSalaryKind(input.kind) || !ENTRY_KINDS.includes(input.kind)) return { error: "Pick what this is for." };
   const amount = toMinor(input.amount);
   if (amount === null || amount <= 0) return { error: "Enter a valid amount." };
   if (amount > 2_000_000_000) return { error: "That amount is too big." };
@@ -93,6 +117,8 @@ export function salaryWords(p: PreparedSalary, currency: string) {
       return `took ${money} off ${p.name}'s salary${note}`;
     case "paid":
       return `paid ${p.name} ${money} for ${monthLabel(p.month)}${note}`;
+    default:
+      return `changed ${p.name}'s pay by ${money}${note}`;
   }
 }
 
@@ -111,6 +137,8 @@ export function salaryWordsToYou(p: PreparedSalary, currency: string, by: string
       return `${by} took ${money} off your salary${note}`;
     case "paid":
       return `${by} paid you ${money} for ${monthLabel(p.month)}${note}`;
+    default:
+      return `${by} changed your pay by ${money}${note}`;
   }
 }
 

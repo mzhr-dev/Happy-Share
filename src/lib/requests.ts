@@ -4,6 +4,7 @@ import { db } from "./db";
 import type { ExpenseInput, PaymentInput } from "./group-ops";
 import { formatMoney, toMinor } from "./money";
 import { monthLabel } from "./report";
+import type { IncomeInput } from "./office-data";
 import type { SalaryInput } from "./salary-data";
 
 const dayFmt = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -31,6 +32,13 @@ export async function requestDetails(groupId: string, currency: string, meId: st
       const old = targets.find((t) => t.id === r.targetId);
       const payers = e.payers.length === 1 ? name(e.payers[0].memberId) : e.payers.map((x) => `${name(x.memberId)} ${m(toMinor(x.amount || "0") ?? 0)}`).join(", ");
       const alone = e.payers.length === 1 && e.splits.length === 1 && e.splits[0].memberId === e.payers[0].memberId;
+      if (e.office)
+        return [
+          `${cat.icon} ${cat.label}, ${day(e.date)}`,
+          e.office.ownMoney ? `${payers === "you" ? "Your" : `${payers}'s`} own money, given back with their pay` : "Paid by the office",
+          e.office.percent ? `Staff cover ${e.office.percent}%: ${e.office.members.map(name).join(", ")}` : null,
+          old ? `Now: "${old.description}" for ${m(old.amount)}` : r.kind === "expense.update" ? "The expense has been deleted since" : null,
+        ].filter(Boolean) as string[];
       return [
         `${cat.icon} ${cat.label}, ${day(e.date)}`,
         `Paid by ${payers}`,
@@ -46,6 +54,7 @@ export async function requestDetails(groupId: string, currency: string, meId: st
       const s = p.input as SalaryInput;
       return [`${monthLabel(s.month)} salary, on ${day(s.date)}`];
     }
+    if (r.kind === "income.create" && p.input) return [`On ${day((p.input as IncomeInput).date)}. Their commission is added when it's approved`];
     if (r.kind === "expense.delete" && !targets.some((t) => t.id === r.targetId)) return ["Already deleted"];
     return [];
   };

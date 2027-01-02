@@ -52,7 +52,7 @@ async function summaryQueries(groupId: string, viewer: Viewer) {
     memberTotals({ groupId }),
     db.expense.aggregate({ where: { groupId, ...expenseWhere(viewer) }, _sum: { amount: true }, _count: true }),
     viewer ? db.expenseSplit.aggregate({ where: { memberId: viewer.memberId, expense: { groupId } }, _sum: { amount: true } }) : null,
-    db.recurringBill.findMany({ where: { groupId, active: true }, select: { payers: true, splits: true, createdById: true } }),
+    db.recurringBill.findMany({ where: { groupId, active: true }, select: { payers: true, splits: true, staffShares: true, createdById: true } }),
   ]);
   const balances = balancesFromTotals(members.map((m) => m.id), totals);
   const transfers = simplifyDebts(balances);

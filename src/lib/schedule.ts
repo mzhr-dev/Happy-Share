@@ -1,8 +1,8 @@
 // Dates for repeating bills. Every date is stored at 12:00 UTC of its day,
 // like expense dates, so it shows as the same day everywhere.
 
-export type Frequency = "weekly" | "monthly";
-export const FREQUENCIES: Frequency[] = ["weekly", "monthly"];
+export type Frequency = "daily" | "weekly" | "monthly";
+export const FREQUENCIES: Frequency[] = ["daily", "weekly", "monthly"];
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -12,6 +12,7 @@ export function atNoonUTC(y: number, m: number, d: number) {
 
 /** The date after `date`. Monthly bills keep their day; the 31st falls on the last day in shorter months. */
 export function nextOccurrence(date: Date, frequency: Frequency, dayOfMonth: number | null): Date {
+  if (frequency === "daily") return new Date(date.getTime() + DAY);
   if (frequency === "weekly") return new Date(date.getTime() + 7 * DAY);
   const y = date.getUTCFullYear();
   const m = date.getUTCMonth() + 1;
@@ -31,7 +32,11 @@ export function firstDueFrom(date: Date, frequency: Frequency, dayOfMonth: numbe
   return d;
 }
 
+/** "every week" */
+export const everyWords = (f: string) => (f === "daily" ? "every day" : f === "weekly" ? "every week" : "every month");
+
 export function describeSchedule(frequency: string, dayOfMonth: number | null, nextDate: Date) {
+  if (frequency === "daily") return "Every day";
   if (frequency === "weekly") {
     return `Every week on ${nextDate.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })}`;
   }

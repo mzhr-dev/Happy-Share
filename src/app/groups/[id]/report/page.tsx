@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { requireMembership } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -20,6 +21,7 @@ export default async function ReportPage({
 }) {
   const { id } = await params;
   const { member: me, group } = await requireMembership(id);
+  if (group.kind === "office") redirect(`/groups/${id}`); // the ledger is an office's report
   const viewer = viewerOf(me);
   const thisMonth = monthKey(new Date());
   const requested = parseMonth((await searchParams).month);

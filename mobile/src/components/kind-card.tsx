@@ -56,10 +56,10 @@ export function KindCard({ card, cur }: { card: CardData; cur: string }) {
 }
 
 /** What the group is for, as three cards. */
-export function KindPicker({ value, onChange }: { value: string; onChange: (k: GroupKind) => void }) {
+export function KindPicker({ value, onChange, kinds = GROUP_KINDS }: { value: string; onChange: (k: GroupKind) => void; kinds?: typeof GROUP_KINDS }) {
   return (
     <View style={{ gap: 8 }}>
-      {GROUP_KINDS.map((k) => (
+      {kinds.map((k) => (
         <RadioCard
           key={k.key}
           on={value === k.key}

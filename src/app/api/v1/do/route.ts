@@ -22,6 +22,7 @@ import { markAllRead } from "@/app/actions/notifications";
 import { finishTour, hideStart } from "@/app/actions/onboarding";
 import { pauseRecurringBill, resumeRecurringBill, stopRecurringBill } from "@/app/actions/recurring";
 import { saveBudget } from "@/app/actions/budget";
+import { deleteIncome, makeOffice, saveBill, saveIncome, saveStaff } from "@/app/actions/office";
 import { addSalaryEntry, deleteSalaryEntry, setSalary } from "@/app/actions/salary";
 import { deleteSettlement, recordSettlement } from "@/app/actions/settlements";
 import { getCurrentUser } from "@/lib/auth";
@@ -68,6 +69,11 @@ const ACTIONS: Record<string, Run> = {
   setSalary: ({ args: [g, m, month], fd }) => setSalary(g, m, month, undefined, fd),
   addSalaryEntry: ({ args: [g, m, month], fd }) => addSalaryEntry(g, m, month, undefined, fd),
   deleteSalaryEntry: ({ args: [g, e] }) => deleteSalaryEntry(g, e),
+  saveStaff: ({ args: [g, m], fd }) => saveStaff(g, m ?? "", undefined, fd),
+  saveIncome: ({ args: [g, i], fd }) => saveIncome(g, i ?? "", undefined, fd),
+  deleteIncome: ({ args: [g, i] }) => deleteIncome(g, i),
+  saveBill: ({ args: [g, b], input }) => saveBill(g, b, input as Parameters<typeof saveBill>[2]),
+  makeOffice: ({ args: [g] }) => makeOffice(g),
   saveBudget: ({ args: [g], fd }) => saveBudget(g, undefined, fd),
   // chat
   sendMessage: ({ args: [g], input }) => sendMessage(g, input as SendInput),

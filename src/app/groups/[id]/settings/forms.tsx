@@ -6,6 +6,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { FormError, SubmitButton } from "@/components/form-bits";
 import { Avatar, Balance } from "@/components/ui";
 import { KindPicker } from "@/components/kind-picker";
+import { GROUP_KINDS } from "@/lib/group-kinds";
 import { IconPicker } from "@/components/icon-picker";
 import { CURRENCIES } from "@/lib/money";
 import { ROLES, roleLabel } from "@/lib/roles";
@@ -370,7 +371,14 @@ export function GroupSettingsForm({
       </div>
       <div>
         <span className="label">Group type</span>
-        <KindPicker initial={kind} />
+        {kind === "office" ? (
+          <p className="rounded-2xl bg-slate-50 px-4 py-3 text-[15px]">
+            <input type="hidden" name="kind" value="office" />
+            🏢 <b>Office</b>. <span className="text-slate-600">It keeps its own ledger, so it can&apos;t become another type of group.</span>
+          </p>
+        ) : (
+          <KindPicker initial={kind} kinds={GROUP_KINDS.filter((k) => k.key !== "office")} />
+        )}
       </div>
       <div>
         <label className="label" htmlFor="gcur">Currency</label>

@@ -4,6 +4,7 @@ import { chatUnread } from "@/lib/chat-data";
 import { db } from "@/lib/db";
 import { loadGroupPage } from "@/lib/group-data";
 import { loadKindCard } from "@/lib/kind-card";
+import { officePeople } from "@/lib/office-data";
 import { viewerOf } from "@/lib/privacy";
 import { canManage } from "@/lib/roles";
 
@@ -17,11 +18,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const { member: me, group } = await apiMembership(id);
     const manages = canManage(me.role);
     const viewer = viewerOf(me);
-    const [data, waiting, chatUnreadCount, card] = await Promise.all([
+    const [data, waiting, chatUnreadCount, card, staff] = await Promise.all([
       loadGroupPage(id, show, viewer),
       db.changeRequest.count({ where: { groupId: id, status: "pending", ...(manages ? {} : { memberId: me.id }) } }),
       chatUnread(id, me.id),
       loadKindCard(group, me, viewer),
+      group.kind === "office" ? officePeople(id, me) : [],
     ]);
     const h = await headers();
     const host = h.get("x-forwarded-host") ?? h.get("host") ?? "happy-share-smoky.vercel.app";
@@ -48,7 +50,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       repeatingCount: data.repeatingCount,
       totalSpent: data.totalSpent,
       expenseCount: data.expenseCount,
-      members: data.members.map((m) => ({ id: m.id, name: m.name, role: m.role, joined: !!m.userId, active: m.active, balance: data.balances.get(m.id) ?? 0 })),
+      members: data.members.map((m) => ({ id: m.id, name: m.name, role: m.role, joined: !!m.userId, active: m.active, balance: data.balances.get(m.id) ?? 0, job: m.job })),
+      /** Offices: the people the forms can pick. */
+      staff,
       transfers: data.transfers,
       expenses: data.expenses.map((e) => ({
         id: e.id,

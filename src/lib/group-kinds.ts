@@ -4,7 +4,7 @@ export type GroupKind = "split" | "office" | "home";
 
 export const GROUP_KINDS: { key: GroupKind; icon: string; label: string; hint: string; names: string }[] = [
   { key: "split", icon: "🧾", label: "Shared expenses", hint: "Flatmates, trips, friends: see who owes whom.", names: "e.g. Flat 4B, Lisbon Trip" },
-  { key: "office", icon: "🏢", label: "Office & salaries", hint: "Salaries, advances and office expenses.", names: "e.g. Main office, Shop staff" },
+  { key: "office", icon: "🏢", label: "Office", hint: "A ledger for income, expenses and staff pay.", names: "e.g. Main office, Shop staff" },
   { key: "home", icon: "🏠", label: "Home budget", hint: "Set a monthly budget and see what's left.", names: "e.g. Our home, Family" },
 ];
 

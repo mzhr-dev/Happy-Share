@@ -11,6 +11,7 @@ import { useDecision } from "@/lib/use-decision";
 
 const KIND = (t: Palette): Record<string, { label: string; tone: [string, string] }> => ({
   "expense.create": { label: "New expense", tone: [t.credit100, t.credit800] },
+  "income.create": { label: "Income", tone: [t.credit100, t.credit800] },
   "expense.update": { label: "Edit", tone: [t.sky100, t.sky800] },
   "expense.delete": { label: "Delete", tone: [t.debit100, t.debit800] },
   "payment.create": { label: "New payment", tone: [t.credit100, t.credit800] },

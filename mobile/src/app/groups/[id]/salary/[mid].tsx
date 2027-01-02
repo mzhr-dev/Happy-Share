@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { CURRENCIES, formatMoney, toMajorString } from "@shared/money";
+import { payWords } from "@shared/office";
 import { monthLabel } from "@shared/report";
-import { ASKABLE, isSalaryKind, SALARY_KIND_KEYS, SALARY_KINDS, type SalaryKind, type SalaryPersonPage } from "@shared/salary";
+import { ASKABLE, ENTRY_KINDS, isSalaryKind, SALARY_KIND_KEYS, SALARY_KINDS, type SalaryKind, type SalaryPersonPage } from "@shared/salary";
 import { ChoiceChips, DateField, Field, Label, todayISO } from "@/components/form";
 import { MonthNav } from "@/components/month-nav";
 import { SalarySkeleton } from "@/components/skeletons";
@@ -12,6 +13,7 @@ import { Button, Card, Chevron, FormError, HAIR, ListCard, LoadError, Page, Page
 import { useAct, useApi } from "@/lib/api";
 import { shortDate } from "@/lib/format";
 import { success, tap } from "@/lib/haptics";
+import { appPath } from "@/lib/nav";
 import { useTheme } from "@/lib/theme";
 
 /** One person's salary for a month, worked out like a payslip. Your own, or anyone's for admins and managers. */
@@ -25,22 +27,23 @@ export default function Salary() {
   if (!d) return q.error ? <LoadError error={q.error} onRetry={q.reload} title="Salary" /> : <SalarySkeleton />;
   const m = (n: number) => formatMoney(n, d.currency);
   const s = d.sheet;
+  const percent = d.member.percent ?? null;
   const lines = [
-    { label: "Salary", value: s.salary ?? 0, show: true },
+    { label: "Salary", value: s.salary ?? 0, show: !!s.salary },
     { label: s.carried > 0 ? "Unpaid from earlier months" : "Taken ahead in earlier months", value: s.carried, show: s.carried !== 0 },
     ...SALARY_KIND_KEYS.map((k) => ({ label: SALARY_KINDS[k].label, value: SALARY_KINDS[k].sign * s[k], show: s[k] > 0 })),
   ].filter((l) => l.show);
 
   return (
     <Page>
-      <PageHeader title={d.isMe ? "My salary" : d.member.name} subtitle={d.groupName} fallback={`/groups/${id}`} />
+      <PageHeader title={d.isMe ? "My pay" : d.member.name} subtitle={d.groupName} fallback={`/groups/${id}`} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <Screen refreshing={q.refreshing} onRefresh={q.refresh}>
           <MonthNav month={d.month} thisMonth={d.thisMonth} onChange={setMonth} />
           <View style={{ gap: 24 }}>
             <Card pad={20}>
               <T size={15} color={t.slate600}>
-                {s.left < 0 ? "Taken more than earned" : s.left === 0 && s.salary ? "All paid" : d.isMe && !d.manages ? "Still to get" : "Left to pay"}
+                {s.left < 0 ? "Taken more than earned" : s.left === 0 && s.paid ? "All paid" : d.isMe && !d.manages ? "Still to get" : "Left to pay"}
               </T>
               <T size={40} weight="600" color={s.left < 0 ? t.debit700 : t.ink} num lh={1.05} style={{ marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
                 {m(Math.abs(s.left))}
@@ -57,14 +60,32 @@ export default function Salary() {
                   </View>
                 ))}
               </View>
-              {s.salary === null && (
-                <T size={14} color={t.slate500} style={{ marginTop: 12 }}>
-                  {d.manages ? "No salary set yet. Set it below." : "An admin or manager hasn't set your salary yet."}
+              {lines.length === 0 && !s.salary && percent === null && (
+                <T size={14} color={t.slate500}>
+                  {d.manages ? "No pay set yet." : "An admin or manager hasn't set your pay yet."}
                 </T>
+              )}
+              {(d.manages || s.salary || percent !== null) && (
+                <View style={{ marginTop: 16, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 12, backgroundColor: t.slate50, paddingHorizontal: 16, paddingVertical: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    <T size={15} weight="500">
+                      {payWords(s.salary, percent, d.currency)}
+                    </T>
+                    {d.member.job ? (
+                      <T size={13} color={t.slate500}>
+                        {d.member.job}
+                      </T>
+                    ) : null}
+                  </View>
+                  {d.manages && (
+                    <T size={14} weight="600" color={t.credit700} accessibilityRole="button" onPress={() => (tap(), router.push(`/groups/${id}/staff/${mid}`))} style={{ paddingVertical: 6 }}>
+                      {s.salary || percent !== null ? "Change pay" : "Set pay"}
+                    </T>
+                  )}
+                </View>
               )}
             </Card>
 
-            {d.manages && s.salary === null && <RateForm key={`r-${d.month}`} id={id} mid={mid} d={d} />}
             <EntryForm key={d.month} id={id} mid={mid} d={d} />
 
             {d.waiting.length > 0 && (
@@ -89,7 +110,7 @@ export default function Salary() {
               {d.entries.length === 0 ? (
                 <Card style={{ paddingHorizontal: 16, paddingVertical: 20 }}>
                   <T size={15} color={t.slate600} center>
-                    No advances or payments yet.
+                    Nothing added or taken off yet.
                   </T>
                 </Card>
               ) : (
@@ -112,11 +133,20 @@ export default function Salary() {
                             {e.note ? `: ${e.note}` : ""}
                           </T>
                         </View>
-                        <T size={14} weight="600" num ls={0}>
+                        <T size={14} weight="600" num ls={0} color={k && k.sign > 0 ? t.credit700 : t.ink}>
+                          {k && k.sign < 0 ? "− " : "+ "}
                           {m(e.amount)}
                         </T>
                       </View>
                     );
+                    if (e.auto)
+                      return e.path ? (
+                        <Pressable key={e.kind + e.id} accessibilityRole="link" onPress={() => (tap(), router.push(appPath(e.path) as never))}>
+                          {row}
+                        </Pressable>
+                      ) : (
+                        <View key={e.kind + e.id}>{row}</View>
+                      );
                     return d.manages ? (
                       <SwipeRow key={e.id} message={`Delete this ${k?.short.toLowerCase() ?? "entry"} of ${m(e.amount)}?`} onDelete={() => act("deleteSalaryEntry", { args: [id, e.id] })}>
                         {row}
@@ -127,14 +157,13 @@ export default function Salary() {
                   })}
                 </ListCard>
               )}
-              {d.manages && d.entries.length > 0 && (
+              {d.manages && d.entries.some((e) => !e.auto) && (
                 <T size={12} color={t.slate500} style={{ marginTop: 8 }}>
-                  Swipe one to the left to delete it.
+                  Swipe one to the left to delete it. Commission and shares change with their income or expense.
                 </T>
               )}
             </View>
 
-            {d.manages && s.salary !== null && <RateForm key={`r-${d.month}`} id={id} mid={mid} d={d} />}
           </View>
         </Screen>
       </KeyboardAvoidingView>
@@ -142,7 +171,7 @@ export default function Salary() {
   );
 }
 
-const MANAGER_KINDS: SalaryKind[] = ["paid", ...SALARY_KIND_KEYS.filter((k) => k !== "paid")];
+const MANAGER_KINDS: SalaryKind[] = ["paid", ...ENTRY_KINDS.filter((k) => k !== "paid")];
 
 /** Pay, give an advance, a bonus... Staff ask for an advance or for money they spent on the office. */
 function EntryForm({ id, mid, d }: { id: string; mid: string; d: SalaryPersonPage }) {
@@ -207,48 +236,6 @@ function EntryForm({ id, mid, d }: { id: string; mid: string; d: SalaryPersonPag
           setTyped(null);
           setNote("");
           setDone(d.manages ? "Saved ✓" : "Sent ✓ An admin or manager will review it.");
-        }}
-      />
-    </Card>
-  );
-}
-
-function RateForm({ id, mid, d }: { id: string; mid: string; d: SalaryPersonPage }) {
-  const t = useTheme();
-  const act = useAct();
-  const [typed, setTyped] = useState<string | null>(null);
-  const [error, setError] = useState<string>();
-  const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const salary = d.sheet.salary === null ? "" : toMajorString(d.sheet.salary);
-  return (
-    <Card style={{ padding: 20, gap: 12 }}>
-      <T size={17} weight="600">
-        Monthly salary
-      </T>
-      <T size={13} color={t.slate500}>
-        Counts from {monthLabel(d.month)} on. Earlier months keep what they had.
-      </T>
-      <Field prefix={CURRENCIES[d.currency]?.symbol ?? d.currency} value={typed ?? salary} onChangeText={setTyped} keyboardType="decimal-pad" placeholder="0" accessibilityLabel="Monthly salary" />
-      <FormError error={error} />
-      {saved && (
-        <T size={14} weight="500" color={t.credit700}>
-          Saved ✓
-        </T>
-      )}
-      <Button
-        kind={salary ? "secondary" : "primary"}
-        label={busy ? "Saving…" : salary ? "Change salary" : "Set salary"}
-        disabled={busy}
-        onPress={async () => {
-          setError(undefined);
-          setSaved(false);
-          setBusy(true);
-          const r = await act("setSalary", { args: [id, mid, d.month], form: { amount: typed ?? salary } });
-          setBusy(false);
-          if (!r.ok) return setError(r.error);
-          success();
-          setSaved(true);
         }}
       />
     </Card>

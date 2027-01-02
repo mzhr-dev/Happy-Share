@@ -58,6 +58,7 @@ model Group {
   salaryRates         SalaryRate[]
   salaryEntries       SalaryEntry[]
   budgets             Budget[]
+  incomes             Income[]
 }
 
 // A person inside a group. userId is empty for "name only" members
@@ -73,6 +74,11 @@ model Member {
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
 
+  // In an office: what they do, and the part they earn of income they bring in (null: no commission).
+  // A monthly salary is in SalaryRate.
+  job               String @default("")
+  commissionPercent Float?
+
   payments       ExpensePayer[]
   shares         ExpenseSplit[]
   settlementsOut Settlement[]    @relation("SettlementFrom")
@@ -83,6 +89,8 @@ model Member {
   chatRead       ChatRead?
   salaryRates    SalaryRate[]
   salaryEntries  SalaryEntry[]
+  staffShares    StaffShare[]
+  incomes        Income[]
 
   @@unique([groupId, userId])
   @@index([groupId])
@@ -108,6 +116,10 @@ model Expense {
   recurringBillId String?
   recurringBill   RecurringBill? @relation(fields: [recurringBillId], references: [id], onDelete: SetNull)
   quotedIn        Message[]
+  // Office groups: one payer who is also the only split, so nobody owes anybody. What staff cover comes off their pay.
+  ownMoney        Boolean        @default(false) // the payer used their own money and gets it back with their pay; false: the office paid
+  staffPercent    Float? // how much of it staff cover together
+  staffShares     StaffShare[]
 
   // A repeating bill adds at most one expense per date, even if two people open the group at once.
   @@unique([recurringBillId, date])
@@ -116,26 +128,62 @@ model Expense {
 
 // A bill that repeats (rent, WiFi, maid). When it's due, the app adds a copy as a normal expense.
 model RecurringBill {
-  id          String    @id @default(cuid())
-  groupId     String
-  group       Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  description String
-  amount      Int
-  category    String    @default("general")
-  splitType   String    @default("equal")
-  fromFund    Boolean   @default(false)
-  frequency   String // "weekly" | "monthly"
-  dayOfMonth  Int? // monthly bills: the day they fall on (29-31 fall on the last day in shorter months)
-  nextDate    DateTime // date of the next copy to add
-  payers      Json // [{ memberId, amount }] exactly as in the expense it was made from
-  splits      Json // [{ memberId, amount, input }]
-  active      Boolean   @default(true) // false = paused
-  createdById String
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  expenses    Expense[]
+  id           String    @id @default(cuid())
+  groupId      String
+  group        Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  description  String
+  amount       Int
+  category     String    @default("general")
+  splitType    String    @default("equal")
+  fromFund     Boolean   @default(false)
+  frequency    String // "daily" | "weekly" | "monthly"
+  dayOfMonth   Int? // monthly bills: the day they fall on (29-31 fall on the last day in shorter months)
+  nextDate     DateTime // date of the next copy to add
+  payers       Json // [{ memberId, amount }] exactly as in the expense it was made from
+  splits       Json // [{ memberId, amount, input }]
+  active       Boolean   @default(true) // false = paused
+  createdById  String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  expenses     Expense[]
+  ownMoney     Boolean   @default(false)
+  staffPercent Float?
+  staffShares  Json      @default("[]") // [{ memberId, amount }]
 
   @@index([groupId, active, nextDate])
+}
+
+// The part of an office expense that comes off one person's pay.
+model StaffShare {
+  id        String  @id @default(cuid())
+  expenseId String
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  amount    Int
+
+  @@index([expenseId])
+  @@index([memberId])
+}
+
+// Money an office took in: a sale, a job, a client's payment.
+model Income {
+  id          String   @id @default(cuid())
+  groupId     String
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  description String
+  amount      Int
+  date        DateTime
+  memberId    String? // who brought it in
+  member      Member?  @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  // Fixed when it's saved, so changing someone's percentage later leaves old months alone.
+  percent     Float?
+  commission  Int      @default(0)
+  createdById String
+  createdAt   DateTime @default(now())
+
+  @@index([groupId, date])
+  @@index([memberId])
 }
 
 model ExpensePayer {
@@ -192,7 +240,7 @@ model Activity {
   createdAt DateTime @default(now())
 
   // Shown in the group's chat too. Empty on entries made before that existed.
-  kind         String? // people | group | expense | payment | bill | request | salary | budget
+  kind         String? // people | group | expense | payment | bill | request | salary | income | budget
   // Who may see it besides admins and managers: everyone, or the people it involves (member ids).
   forAll       Boolean  @default(false)
   memberIds    String[] @default([])
@@ -306,7 +354,7 @@ model ChangeRequest {
   group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
   memberId  String // who asked
   member    Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  kind      String // expense.create | expense.update | expense.delete | payment.create | payment.delete | salary.create
+  kind      String // expense.create | expense.update | expense.delete | payment.create | payment.delete | salary.create | income.create
   targetId  String? // the expense or payment being changed or deleted
   payload   Json // what was entered, checked again when approved
   summary   String // e.g. Add "Groceries" for $86.40

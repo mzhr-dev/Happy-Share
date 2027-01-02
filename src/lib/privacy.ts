@@ -23,7 +23,7 @@ export const viewerOf = (me: Me): Viewer => (canManage(me.role) || me.group.memb
 export const strictViewerOf = (me: Me): Viewer => (canManage(me.role) ? null : { memberId: me.id, userId: me.userId ?? "" });
 
 export const expenseWhere = (v: Viewer): Prisma.ExpenseWhereInput =>
-  v ? { OR: [{ payers: { some: { memberId: v.memberId } } }, { splits: { some: { memberId: v.memberId } } }, { createdById: v.userId }] } : {};
+  v ? { OR: [{ payers: { some: { memberId: v.memberId } } }, { splits: { some: { memberId: v.memberId } } }, { staffShares: { some: { memberId: v.memberId } } }, { createdById: v.userId }] } : {};
 
 export const paymentWhere = (v: Viewer): Prisma.SettlementWhereInput =>
   v ? { OR: [{ fromMemberId: v.memberId }, { toMemberId: v.memberId }, { createdById: v.userId }] } : {};
@@ -96,16 +96,46 @@ export function ownParts<E extends { amount: number; payers: { memberId: string;
 }
 
 /** The ids of everyone a repeating bill involves. */
-export const billPeople = (b: { payers: unknown; splits: unknown }) => [
-  ...new Set([...(b.payers as { memberId: string }[]), ...(b.splits as { memberId: string }[])].map((x) => x.memberId)),
+export const billPeople = (b: { payers: unknown; splits: unknown; staffShares?: unknown }) => [
+  ...new Set([...(b.payers as { memberId: string }[]), ...(b.splits as { memberId: string }[]), ...((b.staffShares ?? []) as { memberId: string }[])].map((x) => x.memberId)),
 ];
-export const seesBill = (v: Viewer, b: { payers: unknown; splits: unknown; createdById: string }) => !v || b.createdById === v.userId || billPeople(b).includes(v.memberId);
+export const seesBill = (v: Viewer, b: { payers: unknown; splits: unknown; staffShares?: unknown; createdById: string }) => !v || b.createdById === v.userId || billPeople(b).includes(v.memberId);
 
 /** Everyone who paid or shares in an expense. */
 export async function expensePeople(expenseId: string) {
-  const [p, s] = await Promise.all([
+  const [p, s, c] = await Promise.all([
     db.expensePayer.findMany({ where: { expenseId }, select: { memberId: true } }),
     db.expenseSplit.findMany({ where: { expenseId }, select: { memberId: true } }),
+    db.staffShare.findMany({ where: { expenseId }, select: { memberId: true } }),
   ]);
-  return [...new Set([...p, ...s].map((x) => x.memberId))];
+  return [...new Set([...p, ...s, ...c].map((x) => x.memberId))];
+}
+
+type OfficeStyle = { payers: { memberId: string }[]; splits: { memberId: string }[] };
+/** Written down the office way: one payer who is also the only split. (Expenses from before a group became an office may be split between people.) */
+export const isOfficeStyle = (kind: string, e: OfficeStyle) => kind === "office" && e.payers.length === 1 && e.splits.length === 1 && e.payers[0]!.memberId === e.splits[0]!.memberId;
+
+/** The people who have to be in the group for a repeating bill to go on. When the office pays, whoever added it may leave. */
+export function billNeeds(kind: string, b: { payers: unknown; splits: unknown; staffShares?: unknown; ownMoney: boolean }) {
+  const style = { payers: b.payers as OfficeStyle["payers"], splits: b.splits as OfficeStyle["splits"] };
+  return isOfficeStyle(kind, style) && !b.ownMoney ? billPeople({ payers: [], splits: [], staffShares: b.staffShares }) : billPeople(b);
+}
+
+/** The lines of an office expense's receipt: who paid, and what the office and each person cover. */
+export function officeReceiptLines(
+  e: { amount: number; ownMoney: boolean; staffPercent: number | null; createdById: string; payers: { memberId: string; member: { name: string } }[]; staffShares: { memberId: string; amount: number; member: { name: string } }[] },
+  me: Me,
+) {
+  const you = (id: string, name: string) => (id === me.id ? `${name} (you)` : name);
+  const covered = e.staffShares.reduce((a, s) => a + s.amount, 0);
+  const all = canManage(me.role) || me.group.membersSeeAll || e.createdById === me.userId;
+  const mine = e.staffShares.filter((s) => s.memberId === me.id);
+  const rest = e.staffShares.filter((s) => s.memberId !== me.id);
+  const line = (s: (typeof rest)[number]) => ({ name: you(s.memberId, s.member.name), amount: s.amount, isMe: s.memberId === me.id });
+  const others = all ? rest.map(line) : rest.length ? [{ name: rest.length === 1 ? "1 other person" : `${rest.length} other people`, amount: rest.reduce((a, s) => a + s.amount, 0), isMe: false }] : [];
+  return {
+    payers: [{ name: e.ownMoney ? `${you(e.payers[0]!.memberId, e.payers[0]!.member.name)}, own money` : "The office", amount: e.amount }],
+    shares: [...(covered < e.amount ? [{ name: "The office", amount: e.amount - covered, isMe: false }] : []), ...mine.map(line), ...others],
+    splitLabel: covered ? `Staff cover ${e.staffPercent ?? Math.round((covered / e.amount) * 100)}%, off their pay` : "Paid for by",
+  };
 }

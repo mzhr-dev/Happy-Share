@@ -343,10 +343,9 @@ export function Button({
   );
 }
 
-/** The big green button pinned to the bottom of the home and group screens. */
-export function BottomAction({ label, onPress, icon = "plus", busy }: { label: string; onPress: () => void; icon?: IconName | null; busy?: boolean }) {
+/** Something pinned to the bottom, over content that fades out behind it. */
+export function Fade({ children }: { children: React.ReactNode }) {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
@@ -359,10 +358,20 @@ export function BottomAction({ label, onPress, icon = "plus", busy }: { label: s
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#fade)" />
       </Svg>
+      {children}
+    </View>
+  );
+}
+
+/** The big green button pinned to the bottom of the home and group screens. */
+export function BottomAction({ label, onPress, icon = "plus", busy }: { label: string; onPress: () => void; icon?: IconName | null; busy?: boolean }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Fade>
       <View style={{ paddingTop: 32, paddingHorizontal: 16, paddingBottom: Math.max(20, insets.bottom + 8), width: "100%", maxWidth: 672, alignSelf: "center" }}>
         <Button label={label} icon={icon ?? undefined} onPress={onPress} size="lg" shadow disabled={busy} />
       </View>
-    </View>
+    </Fade>
   );
 }
 

@@ -5,12 +5,12 @@ import { GROUP_KINDS, type GroupKind } from "@/lib/group-kinds";
 import { haptic } from "@/lib/haptics";
 
 /** What the group is for, as three cards. Sends the choice as `kind`. */
-export function KindPicker({ initial = "split", onPick }: { initial?: string; onPick?: (k: GroupKind) => void }) {
+export function KindPicker({ initial = "split", onPick, kinds = GROUP_KINDS }: { kinds?: typeof GROUP_KINDS; initial?: string; onPick?: (k: GroupKind) => void }) {
   const [kind, setKind] = useState(initial);
   return (
-    <div role="radiogroup" aria-label="Group type" className="grid gap-2 sm:grid-cols-3">
+    <div role="radiogroup" aria-label="Group type" className={`grid gap-2 ${kinds.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
       <input type="hidden" name="kind" value={kind} />
-      {GROUP_KINDS.map((k) => (
+      {kinds.map((k) => (
         <button
           key={k.key}
           type="button"

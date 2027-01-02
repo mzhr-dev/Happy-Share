@@ -14,6 +14,7 @@ import { formatMoney, toMajorString } from "@/lib/money";
 import { loadKindCard } from "@/lib/kind-card";
 import { canChangePayment, viewerOf } from "@/lib/privacy";
 import { KindCard } from "./kind-card";
+import { OfficePage } from "./office-page";
 import { MenuCloser } from "./menu-closer";
 import { SentNotice } from "./sent-notice";
 import { GroupTabs } from "./tabs";
@@ -30,11 +31,14 @@ export default async function GroupPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; show?: string; sent?: string }>;
+  searchParams: Promise<{ tab?: string; show?: string; sent?: string; month?: string; view?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
   const { member: me, group } = await requireMembership(id);
+  // An office keeps a book of its own. Only balances from before it was one still use the old view.
+  const old = group.kind === "office" && sp.view === "balances";
+  if (group.kind === "office" && !old) return <OfficePage member={me} group={group} month={sp.month} sent={!!sp.sent} />;
   const limit = Math.min(Math.max(Number(sp.show) || 30, 30), 1000);
   const viewer = viewerOf(me); // null: may see everything
   const data = await loadGroupPage(id, limit, viewer);
@@ -60,6 +64,17 @@ export default async function GroupPage({
     </Link>
   ) : null;
 
+  if (old)
+    return (
+      <>
+        <PageHeader title="Old balances" back={`/groups/${id}`} subtitle={group.name} />
+        <main className="mx-auto max-w-2xl space-y-5 px-4 pb-24 pt-4 sm:px-6">
+          <p className="text-[15px] text-slate-600">From before this group became an office. Settle them like before; new office expenses don&apos;t add to them.</p>
+          <Balances own={!!viewer} data={data} meId={me.id} id={id} cur={cur} name={name} />
+        </main>
+      </>
+    );
+
   return (
     <>
       <PageHeader
@@ -70,7 +85,7 @@ export default async function GroupPage({
           <div className="flex items-center gap-2">
             <ChatLink href={`/groups/${id}/chat`} unread={unread} always={isNew} />
             <DesktopAction href={`/groups/${id}/expenses/new`}>Add expense</DesktopAction>
-            <GroupMenu id={id} repeating={data.repeatingCount} isAdmin={me.role === "admin"} waiting={waiting} manages={manages} kind={group.kind} meId={me.id} />
+            <GroupMenu id={id} repeating={data.repeatingCount} isAdmin={me.role === "admin"} waiting={waiting} manages={manages} kind={group.kind} />
           </div>
         }
         wide
@@ -132,9 +147,8 @@ function ChatLink({ href, unread, always }: { href: string; unread: number; alwa
 }
 
 /** Everything that isn't daily use lives behind one ⋯ button. */
-function GroupMenu({ id, repeating, isAdmin, waiting, manages, kind, meId }: { kind: string; meId: string; id: string; repeating: number; isAdmin: boolean; waiting: number; manages: boolean }) {
+function GroupMenu({ id, repeating, isAdmin, waiting, manages, kind }: { kind: string; id: string; repeating: number; isAdmin: boolean; waiting: number; manages: boolean }) {
   const items = [
-    ...(kind === "office" ? [{ href: manages ? `/groups/${id}/salary` : `/groups/${id}/salary/${meId}`, icon: "💼", label: manages ? "Salaries" : "My salary" }] : []),
     ...(kind === "home" ? [{ href: `/groups/${id}/budget`, icon: "🏠", label: "Home budget" }] : []),
     { href: `/groups/${id}/settings`, icon: "⚙️", label: "Settings & people" },
     { href: `/groups/${id}/approvals`, icon: "✅", label: `${manages ? "Approvals" : "My requests"}${waiting ? ` (${waiting})` : ""}` },
@@ -179,7 +193,7 @@ function GettingStarted({ kind, id, alone }: { kind: string; id: string; alone: 
   return (
     <section className="card p-6 sm:p-8">
       <h2 className="text-[26px] font-semibold tracking-tight">Set up your group</h2>
-      <p className="mt-1 text-slate-600">{kind === "office" ? "Add your staff, then set what each person earns." : kind === "home" ? "Add your family, then what the home spends." : "Two steps, then Paynest works out who owes whom."}</p>
+      <p className="mt-1 text-slate-600">{kind === "home" ? "Add your family, then what the home spends." : "Two steps, then Paynest works out who owes whom."}</p>
       <ol className="mt-5 space-y-3">
         <li>
           <Link href={`/groups/${id}/settings`} className={`flex items-center gap-4 rounded-2xl border p-4 transition hover:border-credit-700 ${alone ? "border-credit-700 bg-credit-50/50" : "border-rule"}`}>
@@ -187,7 +201,7 @@ function GettingStarted({ kind, id, alone }: { kind: string; id: string; alone: 
               {alone ? "1" : "✓"}
             </span>
             <span className="flex-1">
-              <span className="block font-semibold">{kind === "office" ? "Add your staff" : kind === "home" ? "Add your family" : "Invite friends"}</span>
+              <span className="block font-semibold">{kind === "home" ? "Add your family" : "Invite friends"}</span>
               <span className="text-sm text-slate-500">{alone ? "Share a link on WhatsApp, or just add their names." : "Done. Add more any time."}</span>
             </span>
             <span className="text-slate-400">›</span>
@@ -198,7 +212,7 @@ function GettingStarted({ kind, id, alone }: { kind: string; id: string; alone: 
             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${alone ? "bg-slate-100 text-slate-500" : "bg-credit-700 text-on-accent"}`}>2</span>
             <span className="flex-1">
               <span className="block font-semibold">Add your first expense</span>
-              <span className="text-sm text-slate-500">{kind === "office" ? "Rent, supplies, tea: whatever the office paid for." : "Groceries, rent, a bill: whatever someone paid for."}</span>
+              <span className="text-sm text-slate-500">{"Groceries, rent, a bill: whatever someone paid for."}</span>
             </span>
             <span className="text-slate-400">›</span>
           </Link>

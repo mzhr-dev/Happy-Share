@@ -1,20 +1,26 @@
 /**
  * Office salaries: what someone still has to be paid for a month.
- *   left = carried from earlier months + salary + bonus + spent for the office - advances - deductions - already paid
+ *   left = carried from earlier months + salary + commission + bonus + spent for the office
+ *          - advances - deductions - their share of expenses - already paid
  * Pure functions (no database), shared by the website and the phone app.
  */
 
-export type SalaryKind = "advance" | "spent" | "bonus" | "deduction" | "paid";
+export type SalaryKind = "advance" | "spent" | "bonus" | "deduction" | "paid" | "commission" | "share";
 
 /** sign: whether it adds to what the office still has to pay (+1) or takes off it (-1). */
 export const SALARY_KINDS: Record<SalaryKind, { label: string; short: string; icon: string; sign: 1 | -1; hint: string }> = {
   advance: { label: "Advance taken", short: "Advance", icon: "💸", sign: -1, hint: "Money given early. It comes off the salary." },
   spent: { label: "Spent for the office", short: "Spent for office", icon: "🧾", sign: 1, hint: "Own or advance money used for office costs. It's added to what the office pays." },
-  bonus: { label: "Bonus", short: "Bonus", icon: "🎁", sign: 1, hint: "Overtime, commission or a gift." },
+  bonus: { label: "Bonus", short: "Bonus", icon: "🎁", sign: 1, hint: "Overtime or a gift." },
   deduction: { label: "Deduction", short: "Deduction", icon: "➖", sign: -1, hint: "Unpaid leave or damage." },
+  commission: { label: "Commission", short: "Commission", icon: "📈", sign: 1, hint: "Their part of income they brought in." },
+  share: { label: "Share of expenses", short: "Share of an expense", icon: "➗", sign: -1, hint: "The part of office expenses they cover." },
   paid: { label: "Salary paid", short: "Paid", icon: "✅", sign: -1, hint: "Salary handed over or sent to the bank." },
 };
 export const SALARY_KIND_KEYS = Object.keys(SALARY_KINDS) as SalaryKind[];
+/** Worked out from income and expenses, never typed in by hand. */
+export const AUTO_KINDS: SalaryKind[] = ["commission", "share"];
+export const ENTRY_KINDS = SALARY_KIND_KEYS.filter((k) => !AUTO_KINDS.includes(k));
 export const isSalaryKind = (k: unknown): k is SalaryKind => typeof k === "string" && k in SALARY_KINDS;
 /** What someone may send in for themselves. An admin or manager approves it. */
 export const ASKABLE: SalaryKind[] = ["advance", "spent"];
@@ -29,6 +35,10 @@ export type SalarySheet = {
   spent: number;
   bonus: number;
   deduction: number;
+  /** Earned on income they brought in. */
+  commission: number;
+  /** Their part of office expenses. */
+  share: number;
   paid: number;
   /** Still unpaid from earlier months (above zero), or taken in advance beyond them (below zero). */
   carried: number;
@@ -58,30 +68,31 @@ export function salarySheet(rates: Rate[], entries: Entry[], month: string): Sal
 
   const sum = (kind: SalaryKind) => entries.reduce((a, e) => (e.month === month && e.kind === kind ? a + e.amount : a), 0);
   const salary = rateFor(rates, month);
-  const s = { advance: sum("advance"), spent: sum("spent"), bonus: sum("bonus"), deduction: sum("deduction"), paid: sum("paid") };
-  return { salary, ...s, carried, left: carried + (salary ?? 0) + s.bonus + s.spent - s.advance - s.deduction - s.paid };
+  const s = { advance: sum("advance"), spent: sum("spent"), bonus: sum("bonus"), deduction: sum("deduction"), commission: sum("commission"), share: sum("share"), paid: sum("paid") };
+  return { salary, ...s, carried, left: carried + (salary ?? 0) + s.commission + s.bonus + s.spent - s.advance - s.deduction - s.share - s.paid };
 }
 
 /** The shapes the server sends (website and app). */
-export type SalaryPerson = { memberId: string; name: string; active: boolean } & SalarySheet;
+export type SalaryPerson = { memberId: string; name: string; active: boolean; role: string; joined: boolean; job: string; percent: number | null } & SalarySheet;
 export type SalaryOverview = {
   month: string;
   thisMonth: string;
   currency: string;
   groupName: string;
   people: SalaryPerson[];
-  totals: { salary: number; advance: number; paid: number; left: number };
+  /** earned: salary, commission and bonuses, less deductions. */
+  totals: { earned: number; salary: number; advance: number; paid: number; left: number };
 };
 export type SalaryPersonPage = {
   month: string;
   thisMonth: string;
   currency: string;
   groupName: string;
-  member: { id: string; name: string };
+  member: { id: string; name: string; job: string; percent: number | null };
   isMe: boolean;
   manages: boolean;
   sheet: SalarySheet;
-  entries: { id: string; kind: string; amount: number; date: string; note: string | null }[];
+  entries: { id: string; kind: string; amount: number; date: string; note: string | null; /** Comes from an expense or income: changed there, not here. */ auto?: boolean; path?: string | null }[];
   /** Their own requests still waiting for an admin or manager. */
   waiting: { id: string; summary: string }[];
 };

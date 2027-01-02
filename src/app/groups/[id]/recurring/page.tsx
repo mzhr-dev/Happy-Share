@@ -9,12 +9,14 @@ import { formatMoney } from "@/lib/money";
 import { seesBill, viewerOf } from "@/lib/privacy";
 import { addDueBills, type BillPayer, type BillSplit } from "@/lib/recurring";
 import { describeSchedule } from "@/lib/schedule";
+import { OfficeRepeating } from "./office";
 
 export const metadata = { title: "Repeating bills" };
 
 export default async function RecurringPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { member: me, group } = await requireMembership(id);
+  if (group.kind === "office") return <OfficeRepeating member={me} group={group} />;
   await addDueBills([id]);
   const viewer = viewerOf(me);
   const [all, members] = await Promise.all([

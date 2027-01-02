@@ -6,6 +6,7 @@ import { paperPalette as p, useTheme } from "@/lib/theme";
 import { Label, Segmented } from "./form";
 import { Icon, type IconName } from "./icons";
 import { MenuButton } from "./menu";
+import { Tabs } from "./office/tabs";
 import { PaperSheet, PaperRule } from "./paper";
 import { BackButton, Card, GroupLabel, HAIR, ListCard, Logo, Page, Screen, SectionTitle, T } from "./ui";
 
@@ -464,21 +465,28 @@ export function EditBones() {
   );
 }
 
-export function ExpenseFormSkeleton() {
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
+export function ExpenseFormSkeleton({ title = "Add expense" }: { title?: string }) {
   return (
     <Shell>
-      <Header title="Add expense" />
+      <Header title={title} />
       <Body bottom={24}>
         <ExpenseBones />
       </Body>
-      <View pointerEvents="none" style={{ borderTopWidth: 1, borderTopColor: t.rule, backgroundColor: t.paper, paddingBottom: insets.bottom }}>
-        <View style={{ width: "100%", maxWidth: 672, alignSelf: "center", paddingHorizontal: 16, paddingVertical: 12 }}>
-          <Pill size="lg" />
-        </View>
-      </View>
+      <SaveBar />
     </Shell>
+  );
+}
+
+/** The Save button pinned under a form. */
+function SaveBar() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View pointerEvents="none" style={{ borderTopWidth: 1, borderTopColor: t.rule, backgroundColor: t.paper, paddingBottom: insets.bottom }}>
+      <View style={{ width: "100%", maxWidth: 672, alignSelf: "center", paddingHorizontal: 16, paddingVertical: 12 }}>
+        <Pill size="lg" />
+      </View>
+    </View>
   );
 }
 
@@ -1132,7 +1140,7 @@ export function SecuritySkeleton() {
 }
 
 /** The dark card at the top of the salaries and budget screens. */
-function CoverBones({ label, three }: { label: string; three?: string[] }) {
+function CoverBones({ label }: { label: string }) {
   const t = useTheme();
   const white = "rgba(255,255,255,0.35)";
   return (
@@ -1141,54 +1149,11 @@ function CoverBones({ label, three }: { label: string; three?: string[] }) {
         {label}
       </T>
       <Line size={40} lh={1.05} w="56%" color={white} style={{ marginTop: 4 }} />
-      {three ? (
-        <View style={{ marginTop: 16, flexDirection: "row", gap: 12 }}>
-          {three.map((k) => (
-            <View key={k} style={{ flex: 1 }}>
-              <T size={14} color="rgba(255,255,255,0.85)">
-                {k}
-              </T>
-              <Line size={14} w="70%" color={white} />
-            </View>
-          ))}
-        </View>
-      ) : (
-        <View style={{ marginTop: 16, gap: 8 }}>
-          <Bone h={8} r={4} color={white} />
-          <Line size={14} w={150} color={white} />
-        </View>
-      )}
+      <View style={{ marginTop: 16, gap: 8 }}>
+        <Bone h={8} r={4} color={white} />
+        <Line size={14} w={150} color={white} />
+      </View>
     </View>
-  );
-}
-
-export function SalariesSkeleton() {
-  const t = useTheme();
-  return (
-    <Shell>
-      <Header title="Salaries" />
-      <Body>
-        <View style={{ marginBottom: 16 }}>
-          <MonthBar />
-        </View>
-        <CoverBones label="Left to pay" three={["Salaries", "Advances", "Paid"]} />
-        <T size={14} color={t.slate500} style={{ marginTop: 24, marginBottom: 8 }}>
-          Tap a person to set their salary, pay them or add an advance. Everyone else sees only their own.
-        </T>
-        <ListCard>
-          {rows(4).map((i) => (
-            <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14 }}>
-              <Dot />
-              <View style={{ flex: 1 }}>
-                <Line size={16} w={vary(i, [112, 84, 128, 96])} />
-                <Line size={13} w={vary(i, [140, 168, 120, 152])} />
-              </View>
-              <Line size={14} w={64} />
-            </View>
-          ))}
-        </ListCard>
-      </Body>
-    </Shell>
   );
 }
 
@@ -1254,6 +1219,161 @@ export function BudgetSkeleton() {
           ))}
         </Card>
       </Body>
+    </Shell>
+  );
+}
+
+// ---------- An office ----------
+
+export function OfficeSkeleton() {
+  return (
+    <Shell>
+      <Header sub={false} right="more" />
+      <View pointerEvents="none">
+        <Tabs id="" tab="ledger" manages meId="" />
+      </View>
+      <Body bottom={130}>
+        <LedgerBones manages />
+      </Body>
+      <BottomBar>
+        <View style={{ flex: 1 }}>
+          <Pill size="lg" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Pill size="lg" />
+        </View>
+      </BottomBar>
+    </Shell>
+  );
+}
+
+/** A month's big number with the lines under it. */
+function TotalBones({ lines, bar }: { lines: number; bar?: boolean }) {
+  const t = useTheme();
+  return (
+    <Card pad={20}>
+      <Line size={15} w={124} />
+      <Line size={42} lh={1.05} w="56%" style={{ marginTop: 4 }} />
+      {bar && <Bone h={12} style={{ marginTop: 20 }} />}
+      {lines > 0 && (
+        <View style={{ marginTop: bar ? 16 : 20, gap: bar ? 10 : 8, ...(bar ? null : { borderTopWidth: HAIR, borderTopColor: t.rule, paddingTop: 16 }) }}>
+          {rows(lines).map((i) => (
+            <View key={i} style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <Line size={15} w={vary(i, [84, 104, 72])} />
+              <Line size={15} w={vary(i, [72, 60, 68])} />
+            </View>
+          ))}
+        </View>
+      )}
+    </Card>
+  );
+}
+
+function EntryBones({ n, icon = 40 }: { n: number; icon?: number }) {
+  return (
+    <ListCard>
+      {rows(n).map((i) => (
+        <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
+          <Bone w={icon} h={icon} r={12} />
+          <View style={{ flex: 1 }}>
+            <Line size={16} w={vary(i, NAMES)} />
+            <Line size={13} w={vary(i, ["48%", "66%", "40%"])} />
+          </View>
+          <Line size={15} w={64} />
+        </View>
+      ))}
+    </ListCard>
+  );
+}
+
+/** The ledger of a month, under the office's tabs. */
+export function LedgerBones({ manages }: { manages: boolean }) {
+  return (
+    <Loading>
+      <View style={{ marginBottom: 16 }}>
+        <MonthBar />
+      </View>
+      <TotalBones lines={manages ? 3 : 0} bar={manages} />
+      <Card style={{ marginTop: 16, padding: 12, flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Box h={48} w="70%" />
+        </View>
+        <View style={{ width: 92 }}>
+          <Box h={48} />
+        </View>
+        <Pill w={64} />
+      </Card>
+      <Line size={14} w={64} style={{ marginTop: 20, marginBottom: 8, paddingHorizontal: 4 }} />
+      <EntryBones n={4} />
+    </Loading>
+  );
+}
+
+export function StaffBones() {
+  return (
+    <Loading>
+      <View style={{ marginBottom: 16 }}>
+        <MonthBar />
+      </View>
+      <TotalBones lines={3} />
+      <View style={{ marginTop: 20 }}>
+        <PeopleBones />
+      </View>
+    </Loading>
+  );
+}
+
+export function RepeatingBones() {
+  return (
+    <Loading>
+      <Line size={15} w="92%" />
+      <Line size={15} w="48%" style={{ marginBottom: 16 }} />
+      <EntryBones n={3} icon={44} />
+    </Loading>
+  );
+}
+
+export function IncomeSkeleton({ title }: { title: string }) {
+  return (
+    <Shell>
+      <Header title={title} />
+      <Body bottom={24}>
+        <Card style={{ padding: 20, gap: 20 }}>
+          <Box label="What came in?" w="66%" />
+          <Box label="How much?" h={58} w={64} />
+          <Box label="Date" h={48} w="44%" />
+          <Box label="Who brought it in?" hint="(optional)" h={48} w="56%" />
+        </Card>
+      </Body>
+      <SaveBar />
+    </Shell>
+  );
+}
+
+export function StaffFormSkeleton({ title }: { title: string }) {
+  return (
+    <Shell>
+      <Header title={title} />
+      <Body bottom={24}>
+        <Card style={{ padding: 20, gap: 20 }}>
+          <Box label="Name" w="44%" />
+          <Box label="Job" hint="(optional)" />
+        </Card>
+        <Card style={{ marginTop: 16, padding: 20, gap: 20 }}>
+          <View>
+            <Label>How are they paid?</Label>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", margin: -4 }}>
+              {rows(4).map((i) => (
+                <View key={i} style={{ width: "50%", padding: 4 }}>
+                  <Bone h={52} r={16} />
+                </View>
+              ))}
+            </View>
+          </View>
+          <Box label="Salary a month" h={58} w={64} />
+        </Card>
+      </Body>
+      <SaveBar />
     </Shell>
   );
 }
