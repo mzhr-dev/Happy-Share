@@ -31,7 +31,7 @@ export default async function StatementPage({
 
   return (
     <>
-      <PageHeader title="Statement" back={`/groups/${id}?tab=balances`} subtitle={group.name} />
+      <PageHeader title="Statement" back={group.kind === "office" ? `/groups/${id}/salary/${memberId}` : `/groups/${id}?tab=balances`} subtitle={group.name} />
       <main className="mx-auto max-w-md px-4 pb-40 pt-4">
         {data.people.length > 1 && <PersonPicker
           value={memberId}

@@ -1,11 +1,22 @@
 import "server-only";
+import { balancesFromTotals } from "./balances";
 import { db } from "./db";
+import { memberTotals } from "./group-data";
 import { formatMoney, toMinor } from "./money";
 import { monthKey, monthLabel, parseMonth, shiftMonth } from "./report";
 import { earned } from "./office";
-import { ASKABLE, ENTRY_KINDS, isSalaryKind, SALARY_KINDS, salarySheet, type SalaryKind, type SalaryOverview, type SalaryPersonPage } from "./salary";
+import { ASKABLE, ENTRY_KINDS, isSalaryKind, SALARY_KINDS, salarySheet, type SalaryKind, type SalaryOverview, type SalaryPersonPage, type SharedBook } from "./salary";
+import { loadStatement } from "./statement-data";
 
 type OfficeGroup = { id: string; name: string; currency: string };
+
+/** What someone still has with others from expenses split between people, with every line of it. Null if there never was one. */
+async function loadShared(group: OfficeGroup, memberId: string, me: { id: string; userId?: string | null }, manages: boolean): Promise<SharedBook | null> {
+  const data = await loadStatement({ ...group, kind: "office" }, memberId, "all", manages ? null : { memberId: me.id, userId: me.userId ?? "" });
+  if (!data || (!data.statement.lines.length && !data.statement.balanceNow)) return null;
+  const s = data.statement;
+  return { balance: s.balanceNow, totals: s.totals, lines: [...s.lines].reverse(), hidden: s.hidden, transfers: data.transfers };
+}
 
 /** The month asked for, or this one. Salaries can't be opened for a month that hasn't started. */
 export function salaryMonth(asked: string | undefined | null) {
@@ -36,16 +47,18 @@ export async function autoEntries(groupId: string, month: string, memberId?: str
 /** Everyone in the office for one month. For admins and managers only. */
 export async function loadSalaries(group: OfficeGroup, asked?: string | null): Promise<SalaryOverview> {
   const { month, thisMonth } = salaryMonth(asked);
-  const [members, rates, typed, auto] = await Promise.all([
+  const [members, rates, typed, auto, totals] = await Promise.all([
     db.member.findMany({ where: { groupId: group.id }, orderBy: [{ createdAt: "asc" }, { name: "asc" }], select: { id: true, name: true, active: true, role: true, userId: true, job: true, commissionPercent: true } }),
     db.salaryRate.findMany({ where: { groupId: group.id } }),
     db.salaryEntry.findMany({ where: { groupId: group.id, month: { lte: month } }, select: { memberId: true, month: true, kind: true, amount: true } }),
     autoEntries(group.id, month),
+    memberTotals({ groupId: group.id }),
   ]);
+  const balances = balancesFromTotals(members.map((m) => m.id), totals);
   const entries = [...typed, ...auto];
   const people = members
-    .map((m) => ({ memberId: m.id, name: m.name, active: m.active, role: m.role, joined: !!m.userId, job: m.job, percent: m.commissionPercent, ...salarySheet(rates.filter((r) => r.memberId === m.id), entries.filter((e) => e.memberId === m.id), month) }))
-    .filter((p) => p.active || p.left !== 0);
+    .map((m) => ({ memberId: m.id, name: m.name, active: m.active, role: m.role, joined: !!m.userId, job: m.job, percent: m.commissionPercent, shared: balances.get(m.id) ?? 0, ...salarySheet(rates.filter((r) => r.memberId === m.id), entries.filter((e) => e.memberId === m.id), month) }))
+    .filter((p) => p.active || p.left !== 0 || p.shared !== 0);
   const sum = (pick: (p: (typeof people)[number]) => number) => people.reduce((a, p) => a + pick(p), 0);
   return {
     month,
@@ -58,14 +71,15 @@ export async function loadSalaries(group: OfficeGroup, asked?: string | null): P
 }
 
 /** One person's month. The caller checks that the viewer may see it. */
-export async function loadSalaryPerson(group: OfficeGroup, memberId: string, me: { id: string }, manages: boolean, asked?: string | null): Promise<SalaryPersonPage | null> {
+export async function loadSalaryPerson(group: OfficeGroup, memberId: string, me: { id: string; userId?: string | null }, manages: boolean, asked?: string | null): Promise<SalaryPersonPage | null> {
   const { month, thisMonth } = salaryMonth(asked);
-  const [member, rates, typed, auto, waiting] = await Promise.all([
+  const [member, rates, typed, auto, waiting, shared] = await Promise.all([
     db.member.findFirst({ where: { id: memberId, groupId: group.id }, select: { id: true, name: true, job: true, commissionPercent: true } }),
     db.salaryRate.findMany({ where: { memberId } }),
     db.salaryEntry.findMany({ where: { memberId, month: { lte: month } }, orderBy: [{ date: "desc" }, { createdAt: "desc" }] }),
     autoEntries(group.id, month, memberId),
     db.changeRequest.findMany({ where: { groupId: group.id, memberId, kind: { in: ["salary.create", "income.create"] }, status: "pending" }, select: { id: true, summary: true }, orderBy: { createdAt: "desc" } }),
+    loadShared(group, memberId, me, manages),
   ]);
   if (!member) return null;
   const entries = [...typed.map((e) => ({ ...e, auto: false, path: null })), ...auto].sort((a, b) => b.date.getTime() - a.date.getTime() || b.createdAt.getTime() - a.createdAt.getTime());
@@ -76,10 +90,12 @@ export async function loadSalaryPerson(group: OfficeGroup, memberId: string, me:
     groupName: group.name,
     member: { id: member.id, name: member.name, job: member.job, percent: member.commissionPercent },
     isMe: member.id === me.id,
+    meId: me.id,
     manages,
     sheet: salarySheet(rates, entries, month),
     entries: entries.filter((e) => e.month === month).map((e) => ({ id: e.id, kind: e.kind, amount: e.amount, date: e.date.toISOString(), note: e.note, auto: e.auto, path: e.kind === "commission" && !manages ? null : e.path })),
     waiting,
+    shared,
   };
 }
 

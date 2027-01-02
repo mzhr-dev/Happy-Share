@@ -80,6 +80,8 @@ export type LedgerRow = {
   at: string; // when it was added, for the order within a day
   path: string | null;
   repeating?: boolean;
+  /** Money between two people: neither in nor out for the office. */
+  between?: boolean;
 };
 export type LedgerDay = { day: string; income: number; expenses: number; rows: LedgerRow[] };
 export type LedgerTotals = { income: number; expenses: number; staff: number; pay: number; left: number; toPay: number };
@@ -95,7 +97,10 @@ export type Ledger = {
   /** For admins and managers. */
   totals: LedgerTotals | null;
   categories: { key: string; label: string; icon: string; amount: number; percent: number }[];
+  /** This month, and on the current month the book goes on with the latest days before it. */
   days: LedgerDay[];
+  /** A month with more lines than shown here, when the earlier days were cut off. */
+  more?: string | null;
   /** The viewer's own pay this month. */
   mine: { memberId: string; salary: number | null; percent: number | null; sheet: SalarySheet } | null;
   /** Person-to-person balances left from before this was an office. */
@@ -114,6 +119,28 @@ export function ledgerDays(rows: LedgerRow[]): LedgerDay[] {
   }
   return [...days.values()];
 }
+
+/** The newest whole days that fit in about `limit` lines, and the month to open for the rest. */
+export function latestDays(days: LedgerDay[], limit: number, cut: boolean): { days: LedgerDay[]; more: string | null } {
+  const out: LedgerDay[] = [];
+  let n = 0;
+  for (const d of days) {
+    if (n >= limit) break;
+    out.push(d);
+    n += d.rows.length;
+  }
+  return { days: out, more: cut || out.length < days.length ? (out.at(-1)?.day.slice(0, 7) ?? null) : null };
+}
+
+/** An expense split between people, in a few words. `mine`: the viewer's own part, for someone who sees only that. */
+export function splitWords(payers: string[], people: string[], mine: string | null) {
+  const paid = payers.length === 0 ? "Paid from the group fund" : `${payers.length === 1 ? payers[0] : `${payers.length} people`} paid`;
+  if (mine !== null) return `${paid}, your part ${mine}`;
+  return people.length === 1 ? `${paid}, for ${people[0] === "You" ? "you" : people[0]}` : `${paid}, split between ${people.length}`;
+}
+
+/** In the staff list: "Owes Rs 500 for shared expenses". Empty when there's nothing. */
+export const sharedWords = (balance: number | undefined, currency: string) => (!balance ? "" : `${balance < 0 ? "Owes" : "Gets back"} ${formatMoney(Math.abs(balance), currency)} for shared expenses`);
 
 /** What staff earned in a month: salary, commission and bonuses, less deductions. */
 export const earned = (s: SalarySheet) => (s.salary ?? 0) + s.commission + s.bonus - s.deduction;

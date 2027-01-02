@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commissionOf, dayLabel, earned, ledgerDays, ledgerTotals, monthlyCost, payTypeOf, payWords, staffParts, toPercent, type LedgerRow } from "./office";
+import { commissionOf, dayLabel, earned, latestDays, ledgerDays, sharedWords, splitWords, ledgerTotals, monthlyCost, payTypeOf, payWords, staffParts, toPercent, type LedgerRow } from "./office";
 import { salarySheet } from "./salary";
 import { describeSchedule, nextOccurrence } from "./schedule";
 
@@ -32,6 +32,18 @@ describe("office ledger", () => {
     const d = ledgerDays([row({ amount: 5, day: "2027-01-01" }), row({ type: "income", amount: 9 }), row({ type: "pay", amount: 7 }), row({ amount: 4, staff: 1, at: "2" })]);
     expect(d.map((x) => [x.day, x.income, x.expenses, x.rows.length])).toEqual([["2027-01-02", 9, 4, 3], ["2027-01-01", 0, 5, 1]]);
     expect(d[0]!.rows[0]!.at).toBe("2");
+  });
+  it("goes on with whole earlier days, and says where the rest is", () => {
+    const days = ledgerDays([row({ day: "2026-12-31" }), row({ day: "2026-12-31" }), row({ day: "2026-12-30" }), row({ day: "2026-11-02" })]);
+    expect(latestDays(days, 3, false)).toEqual({ days: days.slice(0, 2), more: "2026-12" });
+    expect(latestDays(days, 10, false)).toEqual({ days, more: null });
+    expect(latestDays([], 10, false)).toEqual({ days: [], more: null });
+  });
+  it("says who shared an expense", () => {
+    expect(splitWords(["You"], ["You", "Mia", "Oli"], null)).toBe("You paid, split between 3");
+    expect(splitWords(["You"], ["Mia"], null)).toBe("You paid, for Mia");
+    expect(splitWords(["Mia", "Oli"], ["You"], "€5")).toBe("2 people paid, your part €5");
+    expect([sharedWords(-500, "EUR"), sharedWords(500, "EUR"), sharedWords(0, "EUR")]).toEqual(["Owes €5 for shared expenses", "Gets back €5 for shared expenses", ""]);
   });
   it("knows how people are paid", () => {
     expect([payTypeOf(100, null), payTypeOf(0, 5), payTypeOf(100, 0), payTypeOf(null, null)]).toEqual(["salary", "commission", "both", "none"]);

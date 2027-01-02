@@ -7,7 +7,7 @@ import { requireMembership } from "@/lib/access";
 import { chatUnread } from "@/lib/chat-data";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
-import { staffLine } from "@/lib/office";
+import { sharedWords, staffLine } from "@/lib/office";
 import { canManage, roleLabel } from "@/lib/roles";
 import { loadSalaries } from "@/lib/salary-data";
 
@@ -57,6 +57,7 @@ export default async function StaffPage({ params, searchParams }: { params: Prom
                     <div className="truncate text-[13px] text-slate-500">
                       {staffLine(p, roleLabel(p.role), d.currency)}
                     </div>
+                    {!!p.shared && <div className={`truncate text-[13px] font-medium ${p.shared < 0 ? "text-debit-700" : "text-credit-700"}`}>{sharedWords(p.shared, d.currency)}</div>}
                   </div>
                   <div className="shrink-0 text-right">
                     {p.left === 0 ? (

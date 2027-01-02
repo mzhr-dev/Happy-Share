@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { categoryOf, guessCategory } from "@shared/categories";
 import { dateFormat } from "@shared/dates";
 import { formatMoney } from "@shared/money";
-import { dayLabel, headline, ledgerText, monthlyCost, staffLine, type Ledger, type LedgerRow } from "@shared/office";
+import { dayLabel, headline, ledgerText, monthlyCost, sharedWords, staffLine, type Ledger, type LedgerRow } from "@shared/office";
 import { monthLabel } from "@shared/report";
 import { canManage, needsApproval, roleLabel } from "@shared/roles";
 import type { SalaryOverview } from "@shared/salary";
@@ -133,7 +133,7 @@ function LedgerTab({ id, g, top }: { id: string; g: GroupResponse; top: React.Re
           )}
           {l.month === l.thisMonth && <QuickAdd id={id} g={g} />}
           {lines ? (
-            <Book l={l} />
+            <Book l={l} onMonth={setMonth} />
           ) : starting ? null : (
             <View style={{ marginTop: 20 }}>
               <EmptyState icon="📒" title={`Nothing in ${monthLabel(l.month)} yet`}>
@@ -267,14 +267,15 @@ function QuickAdd({ id, g }: { id: string; g: GroupResponse }) {
 }
 
 /** The book itself, day by day. */
-function Book({ l }: { l: Ledger }) {
+function Book({ l, onMonth }: { l: Ledger; onMonth: (month: string) => void }) {
   const t = useTheme();
   const m = (n: number) => formatMoney(n, l.currency);
   const today = new Date().toISOString().slice(0, 10);
   return (
     <View style={{ marginTop: 20, gap: 20 }}>
-      {l.days.map((d) => (
+      {l.days.map((d, i) => (
         <View key={d.day}>
+          {d.day.slice(0, 7) !== (l.days[i - 1]?.day.slice(0, 7) ?? l.month) && <SectionTitle style={{ marginBottom: 12, marginTop: i ? 16 : 0 }}>{monthLabel(d.day.slice(0, 7))}</SectionTitle>}
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 12, marginBottom: 8, paddingHorizontal: 4 }}>
             <T size={14} weight="600" color={t.slate600} style={{ flex: 1 }}>
               {dayLabel(d.day, today)}
@@ -297,6 +298,7 @@ function Book({ l }: { l: Ledger }) {
           </ListCard>
         </View>
       ))}
+      {l.more ? <Button label={`See all of ${monthLabel(l.more)}`} kind="secondary" onPress={() => onMonth(l.more!)} /> : null}
     </View>
   );
 }
@@ -321,7 +323,7 @@ function BookRow({ r, m }: { r: LedgerRow; m: (n: number) => string }) {
         </T>
       </View>
       <T size={15} weight="600" num ls={0} color={isIn ? t.credit700 : r.type === "pay" ? t.slate500 : t.ink}>
-        {isIn ? "+ " : "− "}
+        {r.between ? "" : isIn ? "+ " : "− "}
         {m(r.amount)}
       </T>
     </Row>
@@ -441,6 +443,11 @@ function StaffTab({ id, g, top }: { id: string; g: GroupResponse; top: React.Rea
                   <T size={13} color={t.slate500} numberOfLines={1}>
                     {staffLine(p, roleLabel(p.role ?? "member"), d.currency)}
                   </T>
+                  {p.shared ? (
+                    <T size={13} weight="500" color={p.shared < 0 ? t.debit700 : t.credit700} numberOfLines={1}>
+                      {sharedWords(p.shared, d.currency)}
+                    </T>
+                  ) : null}
                 </View>
                 {p.left !== 0 ? (
                   <View style={{ alignItems: "flex-end" }}>

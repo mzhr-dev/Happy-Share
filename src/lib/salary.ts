@@ -5,6 +5,8 @@
  * Pure functions (no database), shared by the website and the phone app.
  */
 
+import type { Statement, StatementLine } from "./statement";
+
 export type SalaryKind = "advance" | "spent" | "bonus" | "deduction" | "paid" | "commission" | "share";
 
 /** sign: whether it adds to what the office still has to pay (+1) or takes off it (-1). */
@@ -72,8 +74,19 @@ export function salarySheet(rates: Rate[], entries: Entry[], month: string): Sal
   return { salary, ...s, carried, left: carried + (salary ?? 0) + s.commission + s.bonus + s.spent - s.advance - s.deduction - s.share - s.paid };
 }
 
+/** Expenses split between people, and payments between them: kept apart from pay. */
+export type SharedBook = {
+  balance: number;
+  totals: Statement["totals"];
+  /** Newest first. */
+  lines: StatementLine[];
+  hidden: number;
+  /** The payments that would clear it. */
+  transfers: { from: string; to: string; fromName: string; toName: string; amount: number }[];
+};
+
 /** The shapes the server sends (website and app). */
-export type SalaryPerson = { memberId: string; name: string; active: boolean; role: string; joined: boolean; job: string; percent: number | null } & SalarySheet;
+export type SalaryPerson = { memberId: string; name: string; active: boolean; role: string; joined: boolean; job: string; percent: number | null; /** From expenses split between people: above 0 they get money back, below 0 they owe. */ shared?: number } & SalarySheet;
 export type SalaryOverview = {
   month: string;
   thisMonth: string;
@@ -90,9 +103,11 @@ export type SalaryPersonPage = {
   groupName: string;
   member: { id: string; name: string; job: string; percent: number | null };
   isMe: boolean;
+  meId?: string;
   manages: boolean;
   sheet: SalarySheet;
   entries: { id: string; kind: string; amount: number; date: string; note: string | null; /** Comes from an expense or income: changed there, not here. */ auto?: boolean; path?: string | null }[];
   /** Their own requests still waiting for an admin or manager. */
   waiting: { id: string; summary: string }[];
+  shared?: SharedBook | null;
 };

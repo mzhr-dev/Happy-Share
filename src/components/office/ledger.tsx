@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { formatMoney } from "@/lib/money";
+import { monthLabel } from "@/lib/report";
+import { OlderMonth } from "./shared-book";
 import { dayLabel, headline, type Ledger, type LedgerRow } from "@/lib/office";
 
 /** The month at a glance: what came in, where it went, and what's left. */
@@ -72,14 +74,15 @@ export function Categories({ l }: { l: Ledger }) {
 }
 
 /** The book itself, day by day. On wider screens it has an In and an Out column. */
-export function LedgerBook({ l, today }: { l: Ledger; today: string }) {
+export function LedgerBook({ l, today, id }: { l: Ledger; today: string; id: string }) {
   const m = (n: number) => formatMoney(n, l.currency);
   return (
     <div className="space-y-5">
-      {l.days.map((d) => (
+      {l.days.map((d, i) => (
         <section key={d.day}>
+          {d.day.slice(0, 7) !== (l.days[i - 1]?.day.slice(0, 7) ?? l.month) && <h2 className={`mb-3 px-1 section-title ${i ? "pt-4" : ""}`}>{monthLabel(d.day.slice(0, 7))}</h2>}
           <div className="mb-2 flex items-baseline gap-3 px-1 sm:grid sm:gap-0 sm:grid-cols-[minmax(0,1fr)_7.5rem_7.5rem] sm:px-4">
-            <h2 className="flex-1 text-sm font-semibold text-slate-600">{dayLabel(d.day, today)}</h2>
+            <h3 className="flex-1 text-sm font-semibold text-slate-600">{dayLabel(d.day, today)}</h3>
             <span className={`num text-right text-[13px] ${d.income ? "text-credit-700" : "text-transparent max-sm:hidden"}`}>{d.income ? `In ${m(d.income)}` : ""}</span>
             <span className="num text-right text-[13px] text-slate-500">{d.expenses ? `Out ${m(d.expenses)}` : ""}</span>
           </div>
@@ -88,6 +91,7 @@ export function LedgerBook({ l, today }: { l: Ledger; today: string }) {
           </ul>
         </section>
       ))}
+      {l.more && <OlderMonth id={id} month={l.more} />}
     </div>
   );
 }
@@ -104,7 +108,7 @@ function Row({ r, m }: { r: LedgerRow; m: (n: number) => string }) {
         </span>
       </div>
       <span className={`num text-right text-[15px] font-semibold ${tone} ${r.type === "income" ? "sm:col-start-2" : "sm:col-start-3"}`}>
-        <span className="sm:hidden">{r.type === "income" ? "+ " : "− "}</span>{m(r.amount)}
+        {!r.between && <span className="sm:hidden">{r.type === "income" ? "+ " : "− "}</span>}{m(r.amount)}
       </span>
     </div>
   );

@@ -7,6 +7,7 @@ import { monthLabel } from "@shared/report";
 import { ASKABLE, ENTRY_KINDS, isSalaryKind, SALARY_KIND_KEYS, SALARY_KINDS, type SalaryKind, type SalaryPersonPage } from "@shared/salary";
 import { ChoiceChips, DateField, Field, Label, todayISO } from "@/components/form";
 import { MonthNav } from "@/components/month-nav";
+import { SharedExpenses } from "@/components/office/shared-book";
 import { SalarySkeleton } from "@/components/skeletons";
 import { SwipeRow } from "@/components/swipe-row";
 import { Button, Card, Chevron, FormError, HAIR, ListCard, LoadError, Page, PageHeader, Row, Screen, SectionTitle, T } from "@/components/ui";
@@ -85,6 +86,8 @@ export default function Salary() {
                 </View>
               )}
             </Card>
+
+            {d.shared ? <SharedExpenses b={d.shared} groupId={id} memberId={mid} currency={d.currency} isMe={d.isMe} meId={d.meId} /> : null}
 
             <EntryForm key={d.month} id={id} mid={mid} d={d} />
 

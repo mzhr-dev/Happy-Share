@@ -50,7 +50,7 @@ export async function OfficePage({ member: me, group, month, sent }: Pick<Member
           {starting && <OfficeStart id={id} l={l} />}
           {l.month === l.thisMonth && <QuickAdd key={`${lines}-${waiting}`} groupId={id} meId={me.id} currency={l.currency} approval={needsApproval(group, me.role)} />}
           {lines > 0 ? (
-            <LedgerBook l={l} today={today} />
+            <LedgerBook l={l} today={today} id={id} />
           ) : starting ? null : (
             <EmptyState icon="📒" title={`Nothing in ${monthLabel(l.month)} yet`}>
               {manages ? "Income, expenses and pay show up here, day by day." : "Expenses you added, income you brought in and money you got show up here. Only managers see the whole book."}

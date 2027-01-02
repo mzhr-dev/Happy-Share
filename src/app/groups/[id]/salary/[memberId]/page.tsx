@@ -4,6 +4,7 @@ import { deleteSalaryEntry } from "@/app/actions/salary";
 import { ConfirmButton } from "@/components/confirm-button";
 import { MonthNav } from "@/components/month-nav";
 import { OfficeShell } from "@/components/office/shell";
+import { SharedExpenses } from "@/components/office/shared-book";
 import { PageHeader } from "@/components/ui";
 import { chatUnread } from "@/lib/chat-data";
 import { db } from "@/lib/db";
@@ -60,6 +61,8 @@ export default async function SalaryPage({ params, searchParams }: { params: Pro
             )}
           </section>
         </div>
+
+        {d.shared && <SharedExpenses b={d.shared} groupId={id} memberId={memberId} currency={d.currency} isMe={d.isMe} meId={me.id} />}
 
         <EntryForm key={`${d.month}-${s.left}`} groupId={id} memberId={memberId} month={d.month} currency={d.currency} manages={manages} left={s.left > 0 ? toMajorString(s.left) : ""} name={d.isMe ? "you" : d.member.name} />
 
